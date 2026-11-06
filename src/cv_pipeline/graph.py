@@ -230,6 +230,34 @@ class EscoGraph:
         scored.sort(key=lambda row: (-row["jaccard"], -row["shared"]))
         return scored[:limit]
 
+    def expand_skills(self, skill_uris, hops: int = 1):
+        """Walk HAS_BROADER up from each skill: {broader_uri: [source_uri, ...]}.
+
+        A CV says "Java", "Python", "MySQL"; an occupation requires "computer
+        programming" and "database management systems". They are different ESCO
+        nodes, so comparing them directly returns nothing. The hierarchy is what
+        bridges them, and it keeps the provenance so a recommendation can say
+        *why* a requirement counts as met.
+
+        Neo4j only: the 24,467 HAS_BROADER edges are not in the CSV export, so
+        the CSV backend returns {} and the caller falls back to direct matching.
+        """
+        wanted = [u for u in skill_uris if u]
+        if not wanted or self._driver is None:
+            return {}
+        depth = max(1, min(int(hops), 4))
+        rows = self._run(
+            f"""
+            UNWIND $skills AS source
+            MATCH (a:ESCO:Skill {{uri: source}})-[:HAS_BROADER*1..{depth}]->(b:ESCO:Skill)
+            RETURN source, b.uri AS uri
+            """,
+            skills=wanted)
+        out: dict[str, list] = {}
+        for row in rows:
+            out.setdefault(row["uri"], []).append(row["source"])
+        return out
+
     def occupations_for_skills(self, skill_uris, limit: int = 10,
                                relation: str = "essential"):
         """Occupations that require the most of these skills."""

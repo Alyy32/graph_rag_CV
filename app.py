@@ -172,6 +172,89 @@ def analyse(raw: str, top_n: int, use_reranker: bool, threshold: float, show_ski
     return render(results, show_skills, matcher)
 
 
+_EXTRACTOR = None
+_LAST_CV_TEXT = ""
+
+
+def get_extractor():
+    global _EXTRACTOR
+    if _EXTRACTOR is None:
+        from src.cv_pipeline.skills import SkillExtractor
+        _EXTRACTOR = SkillExtractor(encoder=get_matcher().retriever)
+    return _EXTRACTOR
+
+
+def chips(labels, dim: bool = False) -> str:
+    opacity = ";opacity:.6" if dim else ""
+    return "".join(
+        f'<span style="display:inline-block;border:1px solid var(--border-color-primary);'
+        f'border-radius:999px;padding:2px 9px;margin:2px 4px 2px 0;font-size:11px{opacity}">'
+        f'{html.escape(str(label))}</span>' for label in labels)
+
+
+def render_skills(target_title: str) -> str:
+    """Skills read from the last imported CV, and the gap against a target job."""
+    if not _LAST_CV_TEXT.strip():
+        return "<p>Import a CV in the <b>CV (PDF)</b> tab first.</p>"
+
+    matcher = get_matcher()
+    extractor = get_extractor()
+    found = extractor.extract(_LAST_CV_TEXT)
+
+    exact = [s for s in found.skills if s.method == "exact"]
+    semantic = [s for s in found.skills if s.method == "semantic"]
+    out = [f'<div style="font-size:14px;line-height:1.5;color:var(--body-text-color)">']
+    out.append(f'<b>{len(found.skills)} ESCO skills</b> read from the CV '
+               f'({len(exact)} matched a label, {len(semantic)} matched by meaning), '
+               f'{len(found.unmatched)} phrases ESCO has no entry for.')
+
+    out.append('<div style="margin-top:12px"><div style="font-size:11px;'
+               'text-transform:uppercase;letter-spacing:.04em;opacity:.55">'
+               'Linked to ESCO</div>'
+               + chips(f"{s.label}" for s in exact))
+    if semantic:
+        out.append('<div style="font-size:11px;text-transform:uppercase;'
+                   'letter-spacing:.04em;opacity:.55;margin-top:8px">By meaning — check these</div>'
+                   + chips(f"{s.evidence} → {s.label} ({s.score:.2f})" for s in semantic))
+    if found.unmatched:
+        out.append('<div style="font-size:11px;text-transform:uppercase;'
+                   'letter-spacing:.04em;opacity:.55;margin-top:8px">'
+                   'Not in ESCO at all</div>' + chips(found.unmatched[:20], dim=True))
+    out.append("</div>")
+
+    target = (target_title or "").strip()
+    if target:
+        match = matcher.match([target], top_n=1)
+        if match:
+            top = match[0].matches[0]
+            gap = extractor.gap_against(matcher.graph, top.uri, found, hops=1)
+            out.append(
+                f'<div style="margin-top:16px;padding-top:12px;border-top:1px solid '
+                f'var(--border-color-primary)"><b>Target: {html.escape(top.title)}</b> '
+                f'&nbsp;·&nbsp; {gap["coverage"]:.0%} of its {gap["required"]} essential '
+                f'skills covered</div>')
+            if not gap["expansion_available"]:
+                out.append('<div style="font-size:11px;opacity:.6;margin-top:4px">'
+                           'Neo4j is off, so only direct matches count — a CV naming '
+                           'technologies will score near zero.</div>')
+            if gap["covered"]:
+                rows = "".join(
+                    f'<tr><td style="padding:3px 10px 3px 0;vertical-align:top">'
+                    f'{html.escape(c["label"])}</td>'
+                    f'<td style="padding:3px 0;font-size:12px;opacity:.7">'
+                    f'{"directly" if c["via"] == "direct" else "via"} '
+                    f'{html.escape(", ".join(c["because"][:3]))}</td></tr>'
+                    for c in gap["covered"])
+                out.append('<div style="font-size:11px;text-transform:uppercase;'
+                           'letter-spacing:.04em;opacity:.55;margin-top:10px">Already covered'
+                           '</div><table style="border-collapse:collapse">' + rows + "</table>")
+            out.append('<div style="font-size:11px;text-transform:uppercase;'
+                       'letter-spacing:.04em;opacity:.55;margin-top:10px">Still missing'
+                       '</div>' + chips(s["label"] for s in gap["missing"]))
+    out.append("</div>")
+    return "".join(out)
+
+
 def graph_badge() -> str:
     """One line saying which ESCO backend answered, so the demo is never ambiguous."""
     try:
@@ -190,9 +273,18 @@ def graph_badge() -> str:
 # ------------------------------------------------------------------ pdf import
 def import_pdf(file):
     """Extract the text, detect the job titles, and let the user correct them."""
+    global _LAST_CV_TEXT
     if not file:
         return "", "Upload a PDF first."
-    titles, note = parse_cv(file if isinstance(file, str) else file.name)
+    path = file if isinstance(file, str) else file.name
+    from src.cv_pipeline.cv_parser import pdf_text
+    try:
+        _LAST_CV_TEXT = pdf_text(path)
+    except Exception:
+        _LAST_CV_TEXT = ""
+    titles, note = parse_cv(path)
+    if _LAST_CV_TEXT.strip():
+        note += "  Skills are read in the **Skills** tab."
     return "\n".join(titles[:25]), note
 
 
@@ -300,6 +392,18 @@ def build(use_reranker_default: bool = True) -> gr.Blocks:
                         notice = gr.Markdown()
                         gr.Markdown("The CV never leaves your machine; nothing is stored.")
 
+                    with gr.Tab("Skills"):
+                        gr.Markdown(
+                            "Reads the skills the CV claims and links them to ESCO, "
+                            "then compares them with what a target job requires. "
+                            "Import a CV in the **CV (PDF)** tab first.")
+                        target = gr.Textbox(
+                            label="Target job", placeholder="software developer",
+                            info="Matched to an ESCO occupation, then its essential "
+                                 "skills are compared with the CV's")
+                        read_skills = gr.Button("Read the skills", variant="primary")
+                        skills_out = gr.HTML()
+
                     with gr.Tab("Performance"):
                         gr.Markdown(PERFORMANCE)
 
@@ -325,6 +429,8 @@ def build(use_reranker_default: bool = True) -> gr.Blocks:
         # the previous CV's results and the user reads them as the new answer
         extract.click(import_pdf, inputs=upload, outputs=[box, notice]).then(
             analyse, inputs=inputs, outputs=output)
+        read_skills.click(render_skills, inputs=target, outputs=skills_out)
+        target.submit(render_skills, inputs=target, outputs=skills_out)
         upload.change(lambda: ("", "", ""), outputs=[box, notice, output])
     return demo
 
