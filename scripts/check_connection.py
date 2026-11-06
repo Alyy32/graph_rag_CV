@@ -4,7 +4,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 from neo4j import GraphDatabase
 
-load_dotenv(Path(__file__).with_name(".env"))
+load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
 with GraphDatabase.driver(
     os.environ["NEO4J_URI"],

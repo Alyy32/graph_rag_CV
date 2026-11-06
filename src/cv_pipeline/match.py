@@ -180,7 +180,7 @@ class OccupationMatcher:
     def __init__(self, retriever=DEFAULT_RETRIEVER, reranker=DEFAULT_RERANKER,
                  occupations_csv=None, device=None, top_k=TOP_K, weight=BLEND_WEIGHT,
                  scale=RETRIEVER_SCALE, use_reranker=True, abstain_below=ABSTAIN_BELOW,
-                 temperature=TEMPERATURE, cache=True):
+                 temperature=TEMPERATURE, cache=True, use_neo4j=True):
         import torch
         from sentence_transformers import SentenceTransformer
 
@@ -222,8 +222,8 @@ class OccupationMatcher:
             self.reranker.to(self.device)
             self.reranker.eval()
 
-        self._skills_by_occupation = None
-        self._skill_labels = None
+        self.use_neo4j = use_neo4j
+        self._graph = None
 
     # ---------------------------------------------------------------- loading
     def _catalogue_embeddings(self, retriever: Path, cache: bool) -> np.ndarray:
@@ -319,54 +319,25 @@ class OccupationMatcher:
         return results
 
     # ----------------------------------------------------------------- skills
-    def _load_skills(self) -> None:
-        if self._skills_by_occupation is not None:
-            return
-        self._skills_by_occupation = {}
-        self._skill_labels = {}
-        if SKILLS_CSV.exists():
-            with SKILLS_CSV.open(encoding="utf-8", newline="") as stream:
-                for row in csv.DictReader(stream):
-                    uri = (row.get("conceptUri") or "").strip()
-                    if uri:
-                        self._skill_labels[uri] = {
-                            "label": (row.get("preferredLabel_en") or "").strip(),
-                            "label_fr": (row.get("preferredLabel_fr") or "").strip(),
-                            "type": (row.get("skillType_en") or "").strip(),
-                        }
-        if RELATIONS_CSV.exists():
-            with RELATIONS_CSV.open(encoding="utf-8", newline="") as stream:
-                for row in csv.DictReader(stream):
-                    occupation = (row.get("occupationUri") or "").strip()
-                    self._skills_by_occupation.setdefault(occupation, []).append(
-                        ((row.get("skillUri") or "").strip(),
-                         (row.get("relationType") or "").strip()))
+    @property
+    def graph(self):
+        """The ESCO knowledge graph, opened on first use (Neo4j, else the CSV export)."""
+        if self._graph is None:
+            from src.cv_pipeline.graph import EscoGraph
+            self._graph = EscoGraph(prefer_neo4j=self.use_neo4j)
+        return self._graph
 
     def skills(self, uri: str, relation: str = "essential", limit=None):
-        """ESCO skills attached to an occupation, through the knowledge-graph relations."""
-        self._load_skills()
-        out = []
-        for skill_uri, rel in self._skills_by_occupation.get(uri, []):
-            if relation not in ("", "all") and rel != relation:
-                continue
-            info = self._skill_labels.get(skill_uri)
-            if info and info["label"]:
-                out.append({"uri": skill_uri, "relation": rel, **info})
-        out.sort(key=lambda skill: skill["label"])
-        return out[:limit] if limit else out
+        """ESCO skills required by an occupation, through the graph relations."""
+        return self.graph.skills(uri, relation=relation, limit=limit)
 
     def skill_gap(self, uri: str, candidate_skills, relation: str = "essential"):
         """Which skills the target occupation requires that the candidate does not list."""
-        have = {s.strip().lower() for s in candidate_skills if s and s.strip()}
-        required = self.skills(uri, relation=relation)
-        covered = [s for s in required if s["label"].lower() in have]
-        missing = [s for s in required if s["label"].lower() not in have]
-        return {
-            "required": len(required),
-            "covered": covered,
-            "missing": missing,
-            "coverage": round(len(covered) / len(required), 3) if required else 0.0,
-        }
+        return self.graph.skill_gap(uri, candidate_skills, relation=relation)
+
+    def related_occupations(self, uri: str, limit: int = 10):
+        """Occupations sharing the most skills with this one (two-hop graph query)."""
+        return self.graph.related_occupations(uri, limit=limit)
 
 
 # ------------------------------------------------------------------------ cli

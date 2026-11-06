@@ -120,6 +120,17 @@ def render(results, show_skills: bool, matcher: OccupationMatcher) -> str:
                        f'{html.escape(top.description)}</div>')
 
         if show_skills:
+            neighbours = matcher.related_occupations(top.uri, limit=5)
+            if neighbours:
+                items = " &nbsp;·&nbsp; ".join(
+                    f'{html.escape(n["title"] or n["uri"].rsplit("/", 1)[-1])} '
+                    f'<span style="opacity:.55">{n["jaccard"]:.0%}</span>'
+                    for n in neighbours)
+                out.append(f'<div style="margin-top:10px;font-size:12px">'
+                           f'<span style="text-transform:uppercase;letter-spacing:.04em;'
+                           f'opacity:.55;font-size:11px">Occupations partageant ses '
+                           f'compétences</span><br>{items}</div>')
+
             names = [s["label"] for s in matcher.skills(top.uri, limit=12)]
             if names:
                 chips = "".join(
@@ -159,6 +170,21 @@ def analyse(raw: str, top_n: int, use_reranker: bool, threshold: float, show_ski
     matcher.abstain_below = float(threshold)
     results = matcher.match(experiences, top_n=int(top_n), use_reranker=use_reranker)
     return render(results, show_skills, matcher)
+
+
+def graph_badge() -> str:
+    """One line saying which ESCO backend answered, so the demo is never ambiguous."""
+    try:
+        stats = get_matcher().graph.stats()
+    except Exception as error:
+        return f"*Graphe ESCO indisponible : {type(error).__name__}*"
+    size = (f'{stats.get("occupations", 0):,} occupations · '
+            f'{stats.get("skills", 0):,} compétences · '
+            f'{stats.get("relations", 0):,} relations').replace(",", " ")
+    if stats["backend"] == "neo4j":
+        return f"**Graphe ESCO : Neo4j** — {size}"
+    return (f"**Graphe ESCO : export CSV** (repli) — {size}. "
+            f"Neo4j injoignable : {stats.get('reason', 'inconnu')}")
 
 
 # ------------------------------------------------------------------ pdf import
@@ -249,6 +275,7 @@ def build(use_reranker_default: bool = True) -> gr.Blocks:
                     "Matches each work experience against the **3,039 ESCO occupations**. "
                     "Two stages: bi-encoder retrieval, then cross-encoder re-ranking of the "
                     "top 20. Confidence is calibrated — 70% really means right 70% of the time.")
+        gr.Markdown(graph_badge())
 
         with gr.Row():
             with gr.Column(scale=3):
