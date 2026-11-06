@@ -9,7 +9,7 @@ import csv
 import shutil
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data/processed/anonymous-working-histories"
 ESCO = ROOT / "data/processed/occupations.csv"
 JOBBERT = ROOT / "data/external/jobbert"
@@ -34,7 +34,7 @@ def main() -> None:
     for split in ("val", "test"):  # external JobBERT data (val = extra training, test = external test)
         shutil.copy2(JOBBERT / f"jobbert_ds_{split}.csv", OUT / f"jobbert_ds_{split}.csv")
     for script in ("train_occupation_v2.py", "train_reranker.py", "lenient_eval.py"):
-        shutil.copy2(ROOT / script, OUT / script)
+        shutil.copy2(ROOT / "training" / script, OUT / script)
     archive = shutil.make_archive(str(OUT), "zip", OUT)
     for f in sorted(OUT.iterdir()):
         print(f"{f.name:28s} {f.stat().st_size / 1e6:6.2f} MB")

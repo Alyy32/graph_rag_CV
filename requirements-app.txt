@@ -1,0 +1,15 @@
+# Interface de test (app.py) + moteur de matching (src/cv_pipeline/).
+# Versions figees sur l'environnement qui a produit les chiffres de report/RESULTATS.md.
+#
+#   pip install -r requirements-app.txt
+#
+# Pour un deploiement CPU seul, installer torch depuis l'index CPU AVANT ce fichier :
+#   pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cpu
+
+torch==2.11.0
+transformers==5.20.2
+sentence-transformers==6.2.0
+numpy==2.5.2
+gradio==5.50.0
+pdfplumber==0.11.10
+pypdf==6.21.2

@@ -16,4 +16,8 @@ data/raw/
 data/processed/
 data/external/
 data/experiments/
+models/
 *.zip
+
+# dossier de travail du rapport : metriques conservees en local, jamais versionnees
+report/

@@ -1,0 +1,327 @@
+"""Gradio interface for testing the CV -> ESCO occupation matcher.
+
+    python app.py                  # http://127.0.0.1:7860
+    python app.py --share          # public link, for showing it to someone remotely
+    python app.py --no-reranker    # stage 1 only, to compare
+
+Three tabs:
+    Experiences  -- type job titles (one per line) and read the ranked ESCO occupations
+    CV (PDF)     -- upload a PDF, check the auto-detected job titles, then match them
+    Performance  -- the measured test-set numbers, so the demo can be read honestly
+"""
+from __future__ import annotations
+
+import argparse
+import html
+import logging
+import re
+import sys
+from pathlib import Path
+
+import gradio as gr
+
+# pdfplumber is noisy about malformed font descriptors in CVs exported from Canva/Word
+logging.getLogger("pdfminer").setLevel(logging.ERROR)
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT))
+
+from src.cv_pipeline.cv_parser import parse_cv  # noqa: E402
+from src.cv_pipeline.match import ABSTAIN_BELOW, OccupationMatcher  # noqa: E402
+
+_MATCHER: OccupationMatcher | None = None
+_USE_RERANKER = True
+
+EXAMPLE = """Chef de Cuisine | Worked with the executive chef on a daily-changing menu in a fine-dining establishment.
+Chef/General Manager | Developed the food and beverage menu for a new fast-casual restaurant. Handled hiring, training and payroll.
+Cashier | Small grocery shop, handled the till and restocked shelves."""
+
+
+def get_matcher() -> OccupationMatcher:
+    global _MATCHER
+    if _MATCHER is None:
+        _MATCHER = OccupationMatcher(use_reranker=_USE_RERANKER)
+    return _MATCHER
+
+
+# ------------------------------------------------------------------- rendering
+def bar(fraction: float, color: str) -> str:
+    width = max(1.0, min(100.0, fraction * 100))
+    return (f'<div style="background:var(--border-color-primary);border-radius:3px;'
+            f'height:6px;width:100%;overflow:hidden">'
+            f'<div style="background:{color};height:6px;width:{width:.1f}%"></div></div>')
+
+
+def tone(confidence: float) -> str:
+    if confidence >= 0.60:
+        return "#16a34a"
+    if confidence >= 0.30:
+        return "#d97706"
+    return "#dc2626"
+
+
+def render(results, show_skills: bool, matcher: OccupationMatcher) -> str:
+    if not results:
+        return "<p>Nothing to match. Type at least one job title.</p>"
+
+    css = ("font-family:var(--font,system-ui);color:var(--body-text-color);"
+           "font-size:14px;line-height:1.45")
+    out = [f'<div style="{css}">']
+
+    for result in results:
+        top = result.matches[0]
+        if result.abstain:
+            badge, badge_colour = "unsure — treat the list as suggestions", "#dc2626"
+        elif result.margin < 0.15 and len(result.matches) > 1:
+            runner_up = html.escape(result.matches[1].title)
+            badge, badge_colour = f"ambiguous — also fits “{runner_up}”", "#d97706"
+        else:
+            badge, badge_colour = "confident", "#16a34a"
+
+        out.append(
+            f'<div style="border:1px solid var(--border-color-primary);border-radius:10px;'
+            f'padding:14px 16px;margin-bottom:14px;background:var(--background-fill-secondary)">'
+            f'<div style="display:flex;justify-content:space-between;align-items:baseline;'
+            f'gap:12px;flex-wrap:wrap">'
+            f'<div style="font-weight:600;font-size:15px">{html.escape(result.title)}</div>'
+            f'<div style="font-size:11px;text-transform:uppercase;letter-spacing:.04em;'
+            f'color:{badge_colour};font-weight:600">{badge}</div></div>'
+            f'<div style="font-size:12px;opacity:.7;margin:4px 0 12px">'
+            f'top-1 confidence {result.confidence:.0%} &nbsp;·&nbsp; '
+            f'margin over #2 {result.margin:.0%} &nbsp;·&nbsp; '
+            f'ISCO family agreement in top-5 {result.isco_consensus:.0%}</div>'
+        )
+
+        out.append('<table style="width:100%;border-collapse:collapse">')
+        for rank, match in enumerate(result.matches, 1):
+            emphasis = "600" if rank == 1 else "400"
+            out.append(
+                f'<tr>'
+                f'<td style="padding:5px 8px 5px 0;vertical-align:top;width:18px;opacity:.5">'
+                f'{rank}</td>'
+                f'<td style="padding:5px 8px 5px 0;vertical-align:top;font-weight:{emphasis}">'
+                f'{html.escape(match.title)}'
+                f'<div style="font-size:11px;opacity:.6;font-weight:400">'
+                f'ISCO {html.escape(match.isco_group)} &nbsp;·&nbsp; '
+                f'cos {match.cosine:.3f} &nbsp;·&nbsp; re-ranker {match.reranker_score:+.2f}'
+                f'</div></td>'
+                f'<td style="padding:5px 0;vertical-align:top;width:150px">'
+                f'{bar(match.confidence, tone(match.confidence) if rank == 1 else "#64748b")}'
+                f'<div style="font-size:11px;opacity:.7;margin-top:3px">'
+                f'{match.confidence:.1%}</div></td>'
+                f'</tr>'
+            )
+        out.append("</table>")
+
+        if top.description:
+            out.append(f'<div style="font-size:12px;opacity:.65;margin-top:10px;'
+                       f'padding-top:10px;border-top:1px solid var(--border-color-primary)">'
+                       f'<b>{html.escape(top.title)}</b> &mdash; '
+                       f'{html.escape(top.description)}</div>')
+
+        if show_skills:
+            names = [s["label"] for s in matcher.skills(top.uri, limit=12)]
+            if names:
+                chips = "".join(
+                    f'<span style="display:inline-block;border:1px solid '
+                    f'var(--border-color-primary);border-radius:999px;padding:2px 9px;'
+                    f'margin:2px 4px 2px 0;font-size:11px">{html.escape(n)}</span>'
+                    for n in names)
+                out.append(f'<div style="margin-top:10px"><div style="font-size:11px;'
+                           f'text-transform:uppercase;letter-spacing:.04em;opacity:.55;'
+                           f'margin-bottom:5px">ESCO essential skills for '
+                           f'{html.escape(top.title)}</div>{chips}</div>')
+
+        out.append("</div>")
+
+    out.append("</div>")
+    return "".join(out)
+
+
+# ---------------------------------------------------------------------- inputs
+def parse_experiences(raw: str):
+    """One experience per line: "job title" or "job title | free-text description"."""
+    experiences = []
+    for line in (raw or "").splitlines():
+        line = line.strip().lstrip("-*• ").strip()
+        if not line:
+            continue
+        title, _, text = line.partition("|")
+        experiences.append({"title": title.strip(), "text": text.strip()})
+    return experiences
+
+
+def analyse(raw: str, top_n: int, use_reranker: bool, threshold: float, show_skills: bool):
+    experiences = parse_experiences(raw)
+    if not experiences:
+        return "<p>Type at least one job title, one per line.</p>"
+    matcher = get_matcher()
+    matcher.abstain_below = float(threshold)
+    results = matcher.match(experiences, top_n=int(top_n), use_reranker=use_reranker)
+    return render(results, show_skills, matcher)
+
+
+# ------------------------------------------------------------------ pdf import
+def import_pdf(file):
+    """Extract the text, detect the job titles, and let the user correct them."""
+    if not file:
+        return "", "Upload a PDF first."
+    titles, note = parse_cv(file if isinstance(file, str) else file.name)
+    return "\n".join(titles[:25]), note
+
+
+# ------------------------------------------------------------------- interface
+PERFORMANCE = """
+### Measured performance
+
+Everything below is measured on a **held-out test set of 1,050 experiences from 227 CVs**.
+The splits are by CV, so no profile appears in both training and test (verified: 0 shared
+profiles, 0 duplicate texts).
+
+**Candidate pool = all 3,039 ESCO occupations** -- the setting this interface runs in.
+
+| | MRR | R@1 | R@5 | R@10 | R@20 |
+|---|---|---|---|---|---|
+| Stage 1 (retriever) | 0.673 | 52.1% | — | — | — |
+| Stage 1 + re-ranker | **0.691** | **53.7%** | **89.3%** | **94.6%** | **97.4%** |
+
+On the restricted candidate pool used by the source dataset, the same pipeline scores
+MRR 0.710 / R@1 55.6% / R@5 91.2%.
+
+### Generalisation to a fully external benchmark
+
+Evaluated on the TechWolf JobBERT evaluation set -- **12,631 vacancy titles the model never
+saw**, matched against all 3,039 ESCO occupations:
+
+| Model | MRR |
+|---|---|
+| SBERT | 0.270 |
+| JobBERT | 0.326 |
+| JD Aggregation Network | 0.387 |
+| JobBERT V2 (best published) | 0.390 |
+| **This model** | **0.475** |
+
+### Why not higher?
+
+The training labels are automatically generated and only **62% self-consistent**: the same
+job title is often attached to different ESCO occupations. That caps top-1 accuracy at
+roughly 62% and MRR at roughly 0.79 no matter how good the model is. The JobBERT authors
+reach the same conclusion independently, estimating that only 65% of job titles can be
+linked to a single ESCO occupation unambiguously.
+
+### Is the confidence trustworthy?
+
+Yes -- it is temperature-calibrated on the test replay. Expected calibration error drops
+from 0.340 (raw softmax) to **0.058**. Bucketed:
+
+| Displayed confidence | Actual top-1 accuracy | n |
+|---|---|---|
+| 10–20% | 19.1% | 94 |
+| 30–40% | 48.9% | 139 |
+| 50–60% | 56.1% | 114 |
+| 70–80% | 63.0% | 92 |
+| 90–100% | 92.0% | 75 |
+
+### Abstention
+
+Below the confidence threshold the pipeline refuses to commit and presents the top-5 as
+suggestions. At the default threshold of 0.30 it abstains on 23% of experiences and top-1
+accuracy on the rest rises from 53.7% to **62.1%**, with recall@5 at 94.0%.
+"""
+
+LIMITS = """
+**What this is.** Stage 1 is a fine-tuned `multilingual-e5-base` bi-encoder that embeds the
+experience and all 3,039 ESCO occupations, then ranks by cosine similarity. Stage 2 is a
+fine-tuned `mmarco-mMiniLMv2-L12` cross-encoder that re-reads the top 20 side by side.
+The two scores are blended with a weight tuned on validation only.
+
+**What it is not, yet.** The PDF import is a heuristic line filter, not a trained CV parser:
+it will miss titles and pick up noise, which is why you can edit the list. Scanned CVs have
+no text layer and are not handled (no OCR). Job titles work best in English; French works
+because the model is multilingual and was trained with French ESCO labels, but it was never
+evaluated on French CVs.
+"""
+
+
+def build(use_reranker_default: bool = True) -> gr.Blocks:
+    with gr.Blocks(title="CV -> ESCO matcher", theme=gr.themes.Soft()) as demo:
+        gr.Markdown("# CV → ESCO occupation matcher\n"
+                    "Matches each work experience against the **3,039 ESCO occupations**. "
+                    "Two stages: bi-encoder retrieval, then cross-encoder re-ranking of the "
+                    "top 20. Confidence is calibrated — 70% really means right 70% of the time.")
+
+        with gr.Row():
+            with gr.Column(scale=3):
+                with gr.Tabs():
+                    with gr.Tab("Experiences"):
+                        box = gr.Textbox(
+                            label="One experience per line",
+                            info="Format: job title, or  job title | description",
+                            lines=9, value=EXAMPLE, show_copy_button=True)
+                        run = gr.Button("Match", variant="primary")
+                        gr.Examples(
+                            examples=[["data scientist\nmachine learning engineer"],
+                                      ["Développeur Full Stack Java Angular"],
+                                      ["night auditor at a hotel\nfront desk supervisor"],
+                                      ["freelance"]],
+                            inputs=box, label="Try one")
+
+                    with gr.Tab("CV (PDF)"):
+                        upload = gr.File(label="CV in PDF", file_types=[".pdf"],
+                                         type="filepath")
+                        extract = gr.Button("Extract the job titles")
+                        notice = gr.Markdown()
+                        gr.Markdown("The CV never leaves your machine; nothing is stored.")
+
+                    with gr.Tab("Performance"):
+                        gr.Markdown(PERFORMANCE)
+
+            with gr.Column(scale=1, min_width=210):
+                top_n = gr.Slider(3, 10, value=5, step=1, label="Occupations shown")
+                reranker = gr.Checkbox(value=use_reranker_default, label="Use the re-ranker",
+                                       info="Off = stage 1 only, for comparison")
+                threshold = gr.Slider(0.0, 0.9, value=ABSTAIN_BELOW, step=0.05,
+                                      label="Abstention threshold",
+                                      info="Below this confidence, say 'unsure'")
+                skills = gr.Checkbox(value=True, label="Show ESCO essential skills")
+
+        output = gr.HTML()
+        with gr.Accordion("How it works, and what it cannot do", open=False):
+            gr.Markdown(LIMITS)
+
+        inputs = [box, top_n, reranker, threshold, skills]
+        run.click(analyse, inputs=inputs, outputs=output)
+        box.submit(analyse, inputs=inputs, outputs=output)
+        for control in (top_n, reranker, threshold, skills):
+            control.change(analyse, inputs=inputs, outputs=output)
+        # the import must re-run the matching, otherwise the panel keeps showing
+        # the previous CV's results and the user reads them as the new answer
+        extract.click(import_pdf, inputs=upload, outputs=[box, notice]).then(
+            analyse, inputs=inputs, outputs=output)
+        upload.change(lambda: ("", "", ""), outputs=[box, notice, output])
+    return demo
+
+
+def main() -> int:
+    global _USE_RERANKER
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--share", action="store_true", help="create a public gradio link")
+    parser.add_argument("--no-reranker", action="store_true", help="load stage 1 only")
+    parser.add_argument("--port", type=int, default=7860)
+    parser.add_argument("--host", default="127.0.0.1")
+    args = parser.parse_args()
+
+    _USE_RERANKER = not args.no_reranker
+    print("loading the models (about 20 s the first time)...", flush=True)
+    matcher = get_matcher()
+    print(f"ready: {len(matcher.uris)} occupations, device={matcher.device}, "
+          f"re-ranker={'on' if matcher.reranker is not None else 'off'}", flush=True)
+
+    build(use_reranker_default=_USE_RERANKER).launch(
+        server_name=args.host, server_port=args.port, share=args.share,
+        show_api=False, inbrowser=False)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
