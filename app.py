@@ -216,10 +216,18 @@ def render_skills(target_title: str) -> str:
         out.append('<div style="font-size:11px;text-transform:uppercase;'
                    'letter-spacing:.04em;opacity:.55;margin-top:8px">By meaning — check these</div>'
                    + chips(f"{s.evidence} → {s.label} ({s.score:.2f})" for s in semantic))
+    if found.technologies:
+        linked = sum(1 for t in found.technologies if t.esco_uri)
+        out.append(f'<div style="font-size:11px;text-transform:uppercase;'
+                   f'letter-spacing:.04em;opacity:.55;margin-top:8px">'
+                   f'Technologies (O*NET) — {linked}/{len(found.technologies)} reach an '
+                   f'ESCO skill</div>'
+                   + chips(f'{t.name}{" ★" if t.hot else ""} · {t.category}'
+                           for t in found.technologies[:20]))
     if found.unmatched:
         out.append('<div style="font-size:11px;text-transform:uppercase;'
                    'letter-spacing:.04em;opacity:.55;margin-top:8px">'
-                   'Not in ESCO at all</div>' + chips(found.unmatched[:20], dim=True))
+                   'In neither ESCO nor O*NET</div>' + chips(found.unmatched[:20], dim=True))
     out.append("</div>")
 
     target = (target_title or "").strip()

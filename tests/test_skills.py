@@ -91,12 +91,44 @@ def test_sentences_are_not_treated_as_skill_items(extractor):
 
 # ------------------------------------------------------------------ unmatched
 @needs_data
-def test_skills_absent_from_esco_are_reported_not_hidden(extractor):
-    """ESCO has no Docker, Spring Boot or Neo4j. Silence would overstate coverage."""
+def test_technologies_absent_from_esco_are_recognised_by_onet(extractor):
+    """ESCO classifies competences, not software products, so it has no Docker,
+    Spring Boot or Neo4j. O*NET does. They must be recognised as technologies
+    rather than dropped into the unknown bucket."""
+    if not extractor.onet:
+        pytest.skip("O*NET technology catalogue not downloaded")
+    result = extractor.extract(CV, False)
+    names = {t.name.lower() for t in result.technologies}
+    assert {"docker", "spring boot", "neo4j"} <= names
+    unmatched = {item.lower() for item in result.unmatched}
+    assert not ({"docker", "spring boot", "neo4j"} & unmatched)
+
+
+@needs_data
+def test_technologies_carry_their_category_and_demand(extractor):
+    if not extractor.onet:
+        pytest.skip("O*NET technology catalogue not downloaded")
+    by_name = {t.name: t for t in extractor.extract(CV, False).technologies}
+    docker = by_name.get("Docker")
+    assert docker is not None
+    assert docker.category == "Application server software"
+    assert docker.hot is True
+    assert docker.onet_occupations > 0
+
+
+@needs_data
+def test_truly_unknown_terms_still_surface(extractor):
+    """Neither ESCO nor O*NET has RxJS. It must not be silently dropped."""
     unmatched = {item.lower() for item in extractor.extract(CV, False).unmatched}
-    assert "docker" in unmatched
-    assert "spring boot" in unmatched
-    assert "neo4j" in unmatched
+    assert "rxjs" in unmatched
+
+
+@needs_data
+def test_contact_line_links_are_not_skills(extractor):
+    """A contact line naming LinkedIn and GitHub lists links, not technologies."""
+    text = "Ali Ben Najjar\nali@example.com | LinkedIn | GitHub: Alyy32\n"
+    result = extractor.extract(text, False)
+    assert not result.technologies
 
 
 @needs_data

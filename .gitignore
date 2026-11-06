@@ -14,7 +14,11 @@ data/cvs/
 # jeux de donnees et sorties d'entrainement (regenerables, trop volumineux)
 data/raw/
 data/processed/
-data/external/
+# jeux externes telecharges : ignores, SAUF la passerelle validee a la main
+data/external/*
+!data/external/onet/
+data/external/onet/*
+!data/external/onet/category_to_esco.csv
 data/experiments/
 models/
 *.zip

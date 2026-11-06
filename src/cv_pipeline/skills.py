@@ -30,6 +30,8 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
 SKILLS_CSV = ROOT / "data" / "processed" / "skills.csv"
+ONET_TECH = ROOT / "data" / "external" / "onet" / "technology_skills.txt"
+ONET_CROSSWALK = ROOT / "data" / "external" / "onet" / "category_to_esco.csv"
 CACHE_DIR = ROOT / "models" / ".cache"
 
 PASSAGE_PREFIX = "passage: "
@@ -63,6 +65,7 @@ OTHER_SECTION_RE = re.compile(
     r"|projects?|certifications?|contact|profil|profile|summary|int[ée]r[êe]ts"
     r"|hobbies|loisirs|r[ée]f[ée]rences|distinctions|awards)\b", re.IGNORECASE)
 SPLIT_RE = re.compile(r"[,;|/•·●▪\t]|\s{3,}|\s[-–—]\s")
+CONTACT_LINE_RE = re.compile(r"@|https?://|www\.|\+\d{2}[\s\d]{6}", re.IGNORECASE)
 
 # A single word is weak evidence. Outside a skills section it is only taken as a
 # skill when the CV capitalises it (technology names are capitalised: Angular,
@@ -116,13 +119,38 @@ class ExtractedSkill:
 
 
 @dataclass
+class RecognisedTech:
+    """A named technology from O*NET: a tool, not an ESCO competence.
+
+    ESCO has no Docker or Kubernetes by design -- it classifies competences, not
+    software products. O*NET does, with the UNSPSC category each belongs to, and
+    that category is what bridges back to an ESCO skill.
+    """
+    name: str
+    category: str
+    unspsc: str
+    hot: bool
+    onet_occupations: int
+    evidence: str
+    esco_uri: str = ""      # filled once the category crosswalk is validated
+    esco_label: str = ""
+
+    def as_dict(self) -> dict:
+        return asdict(self)
+
+
+@dataclass
 class SkillExtraction:
     skills: list = field(default_factory=list)
+    technologies: list = field(default_factory=list)
     unmatched: list = field(default_factory=list)
 
     @property
     def uris(self):
-        return [s.uri for s in self.skills]
+        """ESCO skill URIs, including those reached through a technology."""
+        out = [s.uri for s in self.skills]
+        out += [t.esco_uri for t in self.technologies if t.esco_uri]
+        return list(dict.fromkeys(out))
 
     @property
     def labels(self):
@@ -130,6 +158,7 @@ class SkillExtraction:
 
     def as_dict(self) -> dict:
         return {"skills": [s.as_dict() for s in self.skills],
+                "technologies": [t.as_dict() for t in self.technologies],
                 "unmatched": list(self.unmatched)}
 
 
@@ -139,6 +168,43 @@ def load_skill_rows(path=SKILLS_CSV):
         return [row for row in csv.DictReader(stream)
                 if (row.get("conceptUri") or "").strip()
                 and (row.get("preferredLabel_en") or "").strip()]
+
+
+def load_onet(path=ONET_TECH, crosswalk=ONET_CROSSWALK):
+    """O*NET technology name -> {category, unspsc, hot, occupations, esco_uri}.
+
+    The crosswalk file is optional: without it technologies are still recognised
+    and reported, they just do not yet reach an ESCO skill.
+    """
+    path = Path(path)
+    if not path.exists():
+        return {}
+
+    bridge = {}
+    crosswalk = Path(crosswalk)
+    if crosswalk.exists():
+        with crosswalk.open(encoding="utf-8-sig", newline="") as stream:
+            for row in csv.DictReader(stream):
+                chosen = (row.get("chosen_esco_uri") or "").strip()
+                category = (row.get("category") or "").strip()
+                if category and chosen and chosen.upper() != "SKIP":
+                    bridge[category] = chosen
+
+    out: dict[str, dict] = {}
+    with path.open(encoding="utf-8", newline="") as stream:
+        for row in csv.DictReader(stream, delimiter="\t"):
+            name = (row.get("Example") or "").strip()
+            category = (row.get("Commodity Title") or "").strip()
+            if not name:
+                continue
+            entry = out.setdefault(name, {
+                "category": category, "unspsc": (row.get("Commodity Code") or "").strip(),
+                "hot": False, "occupations": 0, "esco_uri": bridge.get(category, ""),
+            })
+            entry["occupations"] += 1
+            if (row.get("Hot Technology") or "") == "Y":
+                entry["hot"] = True
+    return out
 
 
 def build_lexicon(rows, languages=("en", "fr")):
@@ -173,6 +239,8 @@ class SkillExtractor:
         }
         self.lexicon = build_lexicon(self.rows)
         self.uris = sorted(self.info)
+        self.onet = load_onet()
+        self.tech_lexicon = {fold(name): name for name in self.onet}
         self.threshold = threshold
         self.encoder = encoder
         self._embeddings = None
@@ -250,10 +318,19 @@ class SkillExtractor:
         return phrase[:1].isupper() or phrase.isupper() or len(key) >= MIN_BARE_WORD
 
     def sweep_lexicon(self, text: str):
-        """Longest-match n-gram sweep of the whole CV against the ESCO lexicon."""
+        """Longest-match n-gram sweep of the CV against ESCO, then against O*NET.
+
+        Returns (esco_uri -> evidence, technology_name -> evidence). ESCO wins
+        when both know a phrase, because an ESCO link is worth more than a tool
+        name: it connects to the occupation requirements.
+        """
         section_lines = {fold(line) for line in self.skill_section_lines(text)}
         found: dict[str, str] = {}
+        tech: dict[str, str] = {}
         for raw_line in text.splitlines():
+            # the contact line names LinkedIn and GitHub as links, not as skills
+            if CONTACT_LINE_RE.search(raw_line):
+                continue
             in_section = fold(raw_line) in section_lines
             words = re.findall(r"[0-9A-Za-zÀ-ÿ#+.&'-]+", raw_line)
             if not words:
@@ -264,18 +341,19 @@ class SkillExtractor:
                 for size in range(min(MAX_NGRAM, len(words) - index), 0, -1):
                     phrase = " ".join(words[index:index + size])
                     key = fold(phrase)
-                    if key not in self.lexicon:
+                    in_esco, in_tech = key in self.lexicon, key in self.tech_lexicon
+                    if not (in_esco or in_tech):
                         continue
                     if size == 1 and not self._accept_bare_word(phrase, key, in_section):
                         continue
-                    hit = (self.lexicon[key], phrase, size)
+                    if in_esco:
+                        found.setdefault(self.lexicon[key], phrase)
+                    else:
+                        tech.setdefault(self.tech_lexicon[key], phrase)
+                    hit = size
                     break
-                if hit:
-                    found.setdefault(hit[0], hit[1])
-                    index += hit[2]
-                else:
-                    index += 1
-        return found
+                index += hit if hit else 1
+        return found, tech
 
     # ----------------------------------------------------------------- extract
     def extract(self, text: str, use_semantic: bool = True) -> SkillExtraction:
@@ -283,7 +361,7 @@ class SkillExtractor:
         if not (text or "").strip():
             return SkillExtraction()
 
-        matched = self.sweep_lexicon(text)
+        matched, tech_hits = self.sweep_lexicon(text)
         skills = [
             ExtractedSkill(uri=uri, **{k: self.info[uri][k2] for k, k2 in
                                        (("label", "label"), ("label_fr", "label_fr"))},
@@ -292,11 +370,25 @@ class SkillExtractor:
             for uri, evidence in matched.items()
         ]
 
+        technologies = []
+        for name, evidence in tech_hits.items():
+            entry = self.onet[name]
+            uri = entry["esco_uri"]
+            technologies.append(RecognisedTech(
+                name=name, category=entry["category"], unspsc=entry["unspsc"],
+                hot=entry["hot"], onet_occupations=entry["occupations"],
+                evidence=evidence, esco_uri=uri,
+                esco_label=self.info.get(uri, {}).get("label", "")))
+        technologies.sort(key=lambda t: (not t.hot, -t.onet_occupations, t.name))
+
         # items declared in a skills section that no label matched
+        known = {fold(t.evidence) for t in technologies} | {fold(t.name) for t in technologies}
         leftovers, seen = [], set()
         for item in self.listed_items(text):
             key = fold(item)
             if not key or key in seen or key in self.lexicon or key in STOPWORDS:
+                continue
+            if key in self.tech_lexicon or key in known:
                 continue
             if any(key in fold(evidence) or fold(evidence) in key
                    for evidence in matched.values()):
@@ -326,7 +418,8 @@ class SkillExtractor:
             leftovers = still_unmatched
 
         skills.sort(key=lambda s: (s.method != "exact", -s.score, s.label))
-        return SkillExtraction(skills=skills, unmatched=leftovers)
+        return SkillExtraction(skills=skills, technologies=technologies,
+                               unmatched=leftovers)
 
     # -------------------------------------------------------------- comparison
     def gap_against(self, graph, occupation_uri: str, extraction: SkillExtraction,
