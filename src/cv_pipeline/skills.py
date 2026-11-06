@@ -52,6 +52,35 @@ QUERY_PREFIX = "query: "
 # Kubernetes, Spring Boot, React, Neo4j), and for those every match is wrong at
 # any threshold. A strict cut keeps them in `unmatched`, where they belong.
 SEMANTIC_THRESHOLD = 0.75
+
+# Threshold for linking a whole sentence of a CV's experience section to an ESCO
+# competence. Measured separately because sentences score differently from terms
+# (scripts/bench_sentence_to_skill.py, 2,000 ESCO activity descriptions used as
+# queries over all 13,939 skills): top-1 62.0%, top-5 82.9%, and
+#
+#     0.65 -> 68% accepted, 74% precision
+#     0.70 -> 42% accepted, 83% precision
+#     0.75 -> 17% accepted, 92% precision
+#
+# Those figures are English text against English labels. French CVs pay for the
+# mismatch, so the catalogue is embedded in both languages and a query is scored
+# against the better of the two (scripts/bench_crosslingual.py, 1,500 skills):
+#
+#     EN query -> EN labels            top-1 0.610, top-5 0.825
+#     FR query -> EN labels            top-1 0.479, top-5 0.718
+#     FR query -> max(EN, FR labels)   top-1 0.562, top-5 0.788
+#
+# French costs 13 points of top-1; the French labels win 8 of them back. At 0.70
+# the bilingual catalogue accepts 30% of sentences at 83% precision, against 12%
+# at 86% for English alone -- two and a half times the yield for the same
+# precision, which is why the threshold is 0.70 and not 0.75.
+#
+# The measured precision is a floor: the best-scoring "errors" are ESCO splitting
+# hairs (disinfect surfaces vs clean surfaces, oversee maintenance work vs manage
+# maintenance operations), which count as right for a skill gap.
+SENTENCE_THRESHOLD = 0.70
+MIN_SENTENCE_WORDS = 5
+MAX_SENTENCES = 60
 MAX_NGRAM = 6
 
 csv.field_size_limit(min(sys.maxsize, 2 ** 31 - 1))
@@ -66,6 +95,16 @@ OTHER_SECTION_RE = re.compile(
     r"|hobbies|loisirs|r[ée]f[ée]rences|distinctions|awards)\b", re.IGNORECASE)
 SPLIT_RE = re.compile(r"[,;|/•·●▪\t]|\s{3,}|\s[-–—]\s")
 CONTACT_LINE_RE = re.compile(r"@|https?://|www\.|\+\d{2}[\s\d]{6}", re.IGNORECASE)
+# lines that look like sentences but describe the CV's structure, not the work
+NON_DUTY_RE = re.compile(
+    r"\b(certifications?|dipl[ôo]mes?|licence|master|baccalaur[ée]at|bachelor"
+    r"|cycle\s+ing[ée]nieur|[ée]change\s+acad[ée]mique|recherche\s+(un\s+)?stage"
+    r"|mobilit[ée]|disponible|r[ée]f[ée]rences\s+disponibles)\b", re.IGNORECASE)
+DATE_RANGE_RE = re.compile(
+    r"(?:jan|f[ée]v|feb|mar|avr|apr|mai|may|juin|jun|juil|jul|ao[ûu]t|aug|sep|oct"
+    r"|nov|d[ée]c|dec)\w*\.?\s*(?:(?:19|20)[\dxX]{2})?\s*[-–—/]"
+    r"|\b(?:19|20)[\dxX]{2}\s*[-–—/]\s*(?:(?:19|20)[\dxX]{2}|present"
+    r"|pr[ée]sent|aujourd[’']hui|current|ongoing)", re.IGNORECASE)
 
 # A single word is weak evidence. Outside a skills section it is only taken as a
 # skill when the CV capitalises it (technology names are capitalised: Angular,
@@ -227,7 +266,9 @@ class SkillExtractor:
     """Link the skills written in a CV to ESCO skills."""
 
     def __init__(self, encoder=None, skills_csv=SKILLS_CSV,
-                 threshold: float = SEMANTIC_THRESHOLD, cache: bool = True):
+                 threshold: float = SEMANTIC_THRESHOLD,
+                 sentence_threshold: float = SENTENCE_THRESHOLD,
+                 cache: bool = True):
         self.rows = load_skill_rows(skills_csv)
         self.info = {
             row["conceptUri"].strip(): {
@@ -242,31 +283,57 @@ class SkillExtractor:
         self.onet = load_onet()
         self.tech_lexicon = {fold(name): name for name in self.onet}
         self.threshold = threshold
+        self.sentence_threshold = sentence_threshold
         self.encoder = encoder
         self._embeddings = None
+        self._embeddings_fr = None
         self._cache = cache
 
     # ------------------------------------------------------------- embeddings
+    def _encode_labels(self, language: str):
+        """Embed every ESCO skill label in one language, cached on disk (43 MB)."""
+        path = CACHE_DIR / f"skills_{language}_{len(self.uris)}.npy"
+        if self._cache and path.exists():
+            loaded = np.load(path)
+            if loaded.shape[0] == len(self.uris):
+                return loaded
+        key = "label" if language == "en" else "label_fr"
+        texts = [PASSAGE_PREFIX + (self.info[u][key] or self.info[u]["label"])
+                 for u in self.uris]
+        out = self.encoder.encode(texts, batch_size=128, normalize_embeddings=True,
+                                  convert_to_numpy=True,
+                                  show_progress_bar=False).astype(np.float32)
+        if self._cache:
+            CACHE_DIR.mkdir(parents=True, exist_ok=True)
+            np.save(path, out)
+        return out
+
     @property
     def embeddings(self):
-        """ESCO skill embeddings, computed once and cached on disk (43 MB)."""
-        if self._embeddings is None:
-            if self.encoder is None:
-                return None
-            path = CACHE_DIR / f"skills_{len(self.uris)}.npy"
-            if self._cache and path.exists():
-                loaded = np.load(path)
-                if loaded.shape[0] == len(self.uris):
-                    self._embeddings = loaded
-                    return self._embeddings
-            texts = [PASSAGE_PREFIX + self.info[u]["label"] for u in self.uris]
-            self._embeddings = self.encoder.encode(
-                texts, batch_size=128, normalize_embeddings=True,
-                convert_to_numpy=True, show_progress_bar=False).astype(np.float32)
-            if self._cache:
-                CACHE_DIR.mkdir(parents=True, exist_ok=True)
-                np.save(path, self._embeddings)
+        """English skill embeddings."""
+        if self._embeddings is None and self.encoder is not None:
+            self._embeddings = self._encode_labels("en")
         return self._embeddings
+
+    @property
+    def embeddings_fr(self):
+        """French skill embeddings, so French CV text is not matched across a
+        language gap it does not need to cross."""
+        if self._embeddings_fr is None and self.encoder is not None:
+            self._embeddings_fr = self._encode_labels("fr")
+        return self._embeddings_fr
+
+    def similarity(self, texts, batch_size: int = 32):
+        """Cosine of each text against every skill, taking the better language."""
+        vectors = self.encoder.encode([QUERY_PREFIX + t for t in texts],
+                                      batch_size=batch_size, normalize_embeddings=True,
+                                      convert_to_numpy=True)
+        vectors = np.asarray(vectors, dtype=np.float32)
+        scores = vectors @ self.embeddings.T
+        french = self.embeddings_fr
+        if french is not None:
+            scores = np.maximum(scores, vectors @ french.T)
+        return scores
 
     # -------------------------------------------------------------- candidates
     @staticmethod
@@ -316,6 +383,44 @@ class SkillExtractor:
             return True
         # outside a skills section: capitalised (Angular, Jenkins) or a long term
         return phrase[:1].isupper() or phrase.isupper() or len(key) >= MIN_BARE_WORD
+
+    def activity_sentences(self, text: str):
+        """Sentences describing what the candidate did, from outside the skills lists.
+
+        ESCO essential skills are competences -- debug software, analyse software
+        specifications -- that a CV demonstrates in its experience bullets and
+        almost never names in its skills section. Reading only the skills section
+        reports every one of them as missing.
+        """
+        listed = {fold(line) for line in self.skill_section_lines(text)}
+        out, seen = [], set()
+        for raw in text.splitlines():
+            line = raw.strip().lstrip("-*•●▪◦> ").strip()
+            if not line or fold(line) in listed:
+                continue
+            if CONTACT_LINE_RE.search(line) or len(line) > 300:
+                continue
+            words = line.split()
+            if len(words) < MIN_SENTENCE_WORDS:
+                continue           # a short line is a heading or a job title
+            if SKILL_SECTION_RE.search(line) and len(line) <= 55:
+                continue
+            # a job header carries a date range and often a pipe; it names the
+            # post, it does not describe the work
+            if DATE_RANGE_RE.search(line) or NON_DUTY_RE.search(line):
+                continue
+            # "Langues : Français B2, Anglais C1" is a list, not an activity
+            head, sep, _ = line.partition(":")
+            if sep and len(head.split()) <= 3:
+                continue
+            key = fold(line)
+            if key in seen:
+                continue
+            seen.add(key)
+            out.append(line)
+            if len(out) >= MAX_SENTENCES:
+                break
+        return out
 
     def sweep_lexicon(self, text: str):
         """Longest-match n-gram sweep of the CV against ESCO, then against O*NET.
@@ -397,10 +502,7 @@ class SkillExtractor:
             leftovers.append(item)
 
         if leftovers and use_semantic and self.embeddings is not None:
-            vectors = self.encoder.encode([QUERY_PREFIX + item for item in leftovers],
-                                          batch_size=32, normalize_embeddings=True,
-                                          convert_to_numpy=True)
-            similarity = np.asarray(vectors, dtype=np.float32) @ self.embeddings.T
+            similarity = self.similarity(leftovers)
             still_unmatched = []
             for item, row in zip(leftovers, similarity):
                 best = int(np.argmax(row))
@@ -417,7 +519,26 @@ class SkillExtractor:
                     still_unmatched.append(item)
             leftovers = still_unmatched
 
-        skills.sort(key=lambda s: (s.method != "exact", -s.score, s.label))
+        # competences demonstrated in the experience text rather than listed
+        if use_semantic and self.embeddings is not None:
+            sentences = self.activity_sentences(text)
+            if sentences:
+                similarity = self.similarity(sentences)
+                for sentence, row in zip(sentences, similarity):
+                    best = int(np.argmax(row))
+                    score = float(row[best])
+                    uri = self.uris[best]
+                    if score >= self.sentence_threshold and uri not in matched:
+                        matched[uri] = sentence
+                        skills.append(ExtractedSkill(
+                            uri=uri, label=self.info[uri]["label"],
+                            label_fr=self.info[uri]["label_fr"],
+                            skill_type=self.info[uri]["type"],
+                            evidence=sentence[:120], method="activity",
+                            score=round(score, 4)))
+
+        order = {"exact": 0, "semantic": 1, "activity": 2}
+        skills.sort(key=lambda s: (order.get(s.method, 3), -s.score, s.label))
         return SkillExtraction(skills=skills, technologies=technologies,
                                unmatched=leftovers)
 

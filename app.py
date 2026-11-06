@@ -192,14 +192,16 @@ def chips(labels, dim: bool = False) -> str:
         f'{html.escape(str(label))}</span>' for label in labels)
 
 
-def render_skills(target_title: str) -> str:
-    """Skills read from the last imported CV, and the gap against a target job."""
-    if not _LAST_CV_TEXT.strip():
-        return "<p>Import a CV in the <b>CV (PDF)</b> tab first.</p>"
+def render_skills(target_title: str, pasted: str = "") -> str:
+    """Skills read from pasted text, or from the last imported CV, and the gap
+    against a target job."""
+    source = pasted if (pasted or "").strip() else _LAST_CV_TEXT
+    if not source.strip():
+        return ("<p>Paste a CV below, or import one in the <b>CV (PDF)</b> tab.</p>")
 
     matcher = get_matcher()
     extractor = get_extractor()
-    found = extractor.extract(_LAST_CV_TEXT)
+    found = extractor.extract(source)
 
     exact = [s for s in found.skills if s.method == "exact"]
     semantic = [s for s in found.skills if s.method == "semantic"]
@@ -409,6 +411,10 @@ def build(use_reranker_default: bool = True) -> gr.Blocks:
                             label="Target job", placeholder="software developer",
                             info="Matched to an ESCO occupation, then its essential "
                                  "skills are compared with the CV's")
+                        pasted = gr.Textbox(
+                            label="Or paste a CV here", lines=8,
+                            placeholder="Paste the whole CV text. Leave empty to use "
+                                        "the PDF imported in the CV tab.")
                         read_skills = gr.Button("Read the skills", variant="primary")
                         skills_out = gr.HTML()
 
@@ -437,8 +443,8 @@ def build(use_reranker_default: bool = True) -> gr.Blocks:
         # the previous CV's results and the user reads them as the new answer
         extract.click(import_pdf, inputs=upload, outputs=[box, notice]).then(
             analyse, inputs=inputs, outputs=output)
-        read_skills.click(render_skills, inputs=target, outputs=skills_out)
-        target.submit(render_skills, inputs=target, outputs=skills_out)
+        read_skills.click(render_skills, inputs=[target, pasted], outputs=skills_out)
+        target.submit(render_skills, inputs=[target, pasted], outputs=skills_out)
         upload.change(lambda: ("", "", ""), outputs=[box, notice, output])
     return demo
 
