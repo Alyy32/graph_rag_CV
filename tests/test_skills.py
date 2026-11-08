@@ -8,6 +8,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import numpy
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -201,3 +202,124 @@ def test_gap_arithmetic_holds(extractor, neo_graph):
         pytest.skip("software developer URI not in this ESCO build")
     assert len(gap["covered"]) + len(gap["missing"]) == gap["required"]
     assert gap["coverage"] == pytest.approx(len(gap["covered"]) / gap["required"], abs=1e-3)
+
+
+# -------------------------------------------------------------- activity tier
+#
+# The gate is two signals and the order they apply in is the point: the
+# retriever's cosine vetoes sentences that resemble nothing in ESCO, and only
+# what survives is worth a cross-encoder forward pass. A stub linker lets that
+# logic be tested without loading a 470 MB checkpoint.
+class StubLinker:
+    """Scripted cross-encoder: records what it was asked, returns fixed logits."""
+
+    def __init__(self, logits):
+        self.logits = numpy.asarray(logits, dtype=numpy.float32)
+        self.asked = []
+
+    @property
+    def present(self):
+        return True
+
+    def rank(self, sentences, candidates, labels):
+        self.asked.append(list(sentences))
+        return self.logits[:len(sentences)]
+
+
+def _fake_similarity(extractor, best_per_sentence):
+    """Make extractor.similarity return a matrix with chosen top cosines."""
+    width = len(extractor.uris)
+    matrix = numpy.full((len(best_per_sentence), width), 0.1, dtype=numpy.float32)
+    for row, best in enumerate(best_per_sentence):
+        matrix[row, row] = best              # sentence i prefers skill i
+        matrix[row, row + 1] = best - 0.05   # a runner-up, so the pool is real
+    extractor.similarity = lambda texts, batch_size=32: matrix[:len(texts)]
+    extractor._embeddings = numpy.zeros((width, 2), dtype=numpy.float32)
+
+
+@needs_data
+def test_cosine_floor_runs_before_the_linker():
+    """A sentence below the floor must never reach the cross-encoder."""
+    extractor = SkillExtractor(linker=None)
+    _fake_similarity(extractor, [0.90, 0.30])
+    # one confident row is enough: only the first sentence should be ranked
+    stub = StubLinker([[9.0] + [0.0] * 19])
+    extractor.linker = stub
+    extractor.linker_cosine_floor = 0.60
+    extractor.linker_threshold = 0.95
+
+    linked = extractor.link_sentences(["clears the floor", "does not"])
+
+    assert stub.asked == [["clears the floor"]], "the floor must filter first"
+    assert [sentence for sentence, _, _, _ in linked] == ["clears the floor"]
+    assert all(scorer == "linker" for _, _, _, scorer in linked)
+
+
+@needs_data
+def test_probability_threshold_refuses_an_unconvinced_pick():
+    """Clearing the floor is not enough: the linker must also commit."""
+    extractor = SkillExtractor(linker=None)
+    _fake_similarity(extractor, [0.90])
+    # twenty near-equal logits -> a softmax close to 1/20, far below 0.95
+    extractor.linker = StubLinker([[1.0] * 20])
+    extractor.linker_cosine_floor = 0.60
+    extractor.linker_threshold = 0.95
+
+    assert extractor.link_sentences(["plausible but ambiguous"]) == []
+
+
+@needs_data
+def test_linker_none_falls_back_to_the_cosine():
+    """Without a checkpoint the tier still works, on the measured cosine gate."""
+    extractor = SkillExtractor(linker=None)
+    _fake_similarity(extractor, [0.90, 0.30])
+    extractor.sentence_threshold = 0.70
+
+    linked = extractor.link_sentences(["well above", "well below"])
+
+    assert [sentence for sentence, _, _, _ in linked] == ["well above"]
+    assert all(scorer == "cosine" for _, _, _, scorer in linked)
+
+
+@needs_data
+def test_a_broken_linker_degrades_instead_of_raising():
+    """A corrupt checkpoint must cost accuracy, not the whole extraction."""
+    class Exploding:
+        present = True
+
+        def rank(self, *args, **kwargs):
+            raise RuntimeError("checkpoint is corrupt")
+
+    extractor = SkillExtractor(linker=None)
+    _fake_similarity(extractor, [0.90])
+    extractor.linker = Exploding()
+    extractor.sentence_threshold = 0.70
+
+    linked = extractor.link_sentences(["well above the cosine gate"])
+
+    assert len(linked) == 1
+    assert linked[0][3] == "cosine"
+    assert extractor.linker is None, "a failed linker should be dropped"
+
+
+@needs_data
+def test_link_sentences_is_quiet_without_an_encoder():
+    """No embeddings means no activity tier, not a crash."""
+    assert SkillExtractor(linker=None).link_sentences(["anything at all"]) == []
+
+
+def test_softmax_rows_are_distributions():
+    from src.cv_pipeline.skill_linker import softmax
+    rows = softmax(numpy.array([[1.0, 2.0, 3.0], [0.0, 0.0, 0.0]]), axis=1)
+    assert rows.shape == (2, 3)
+    assert numpy.allclose(rows.sum(axis=1), 1.0)
+    assert rows[0, 2] > rows[0, 0]
+    assert numpy.allclose(rows[1], 1 / 3)
+
+
+def test_softmax_survives_large_logits():
+    """Shifting by the row max is what keeps this from overflowing to nan."""
+    from src.cv_pipeline.skill_linker import softmax
+    rows = softmax(numpy.array([[1000.0, 999.0, -1000.0]]), axis=1)
+    assert numpy.isfinite(rows).all()
+    assert numpy.allclose(rows.sum(), 1.0)

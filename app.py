@@ -205,9 +205,11 @@ def render_skills(target_title: str, pasted: str = "") -> str:
 
     exact = [s for s in found.skills if s.method == "exact"]
     semantic = [s for s in found.skills if s.method == "semantic"]
+    activity = [s for s in found.skills if s.method == "activity"]
     out = [f'<div style="font-size:14px;line-height:1.5;color:var(--body-text-color)">']
     out.append(f'<b>{len(found.skills)} ESCO skills</b> read from the CV '
-               f'({len(exact)} matched a label, {len(semantic)} matched by meaning), '
+               f'({len(exact)} matched a label, {len(semantic)} matched by meaning, '
+               f'{len(activity)} demonstrated in the experience text), '
                f'{len(found.unmatched)} phrases ESCO has no entry for.')
 
     out.append('<div style="margin-top:12px"><div style="font-size:11px;'
@@ -218,6 +220,20 @@ def render_skills(target_title: str, pasted: str = "") -> str:
         out.append('<div style="font-size:11px;text-transform:uppercase;'
                    'letter-spacing:.04em;opacity:.55;margin-top:8px">By meaning — check these</div>'
                    + chips(f"{s.evidence} → {s.label} ({s.score:.2f})" for s in semantic))
+    if activity:
+        # the competences nobody wrote down: read from what the work describes.
+        # The sentence is shown because this tier is the least certain and the
+        # evidence is what lets the reader overrule it.
+        how = "cross-encoder" if activity[0].scorer == "linker" else "cosine only"
+        out.append(f'<div style="font-size:11px;text-transform:uppercase;'
+                   f'letter-spacing:.04em;opacity:.55;margin-top:8px">'
+                   f'Demonstrated, not listed — {how}</div>'
+                   + "".join(
+                       f'<div style="margin-top:4px;font-size:12px">'
+                       f'<b>{html.escape(s.label)}</b> '
+                       f'<span style="opacity:.55">({s.score:.2f})</span><br>'
+                       f'<span style="opacity:.6">{html.escape(s.evidence)}</span>'
+                       f'</div>' for s in activity))
     if found.technologies:
         linked = sum(1 for t in found.technologies if t.esco_uri)
         out.append(f'<div style="font-size:11px;text-transform:uppercase;'

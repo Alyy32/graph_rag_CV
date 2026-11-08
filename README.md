@@ -61,6 +61,52 @@ dans `report/RESULTATS.md` (non versionne). Pour tout reproduire :
 python evaluate.py
 ```
 
+### Lecture des competences demontrees (objectif 2)
+
+Un CV **liste** des technologies et **decrit** des competences : « Conception du
+backend Flask, 30 endpoints » demontre `design software architecture` sans le
+nommer. Sans lire ces phrases, chacune de ces competences est comptee comme
+manquante.
+
+Le retriever trouve bien mais choisit mal : la bonne competence est dans son
+top 20 pour 90,9 % des phrases, mais en premiere position seulement 59,3 % du
+temps. Un cross-encoder, entraine sur les descriptions ESCO elles-memes (25 876
+paires EN/FR, aucune ecrite a la main), re-classe ces 20 candidats.
+
+Mesure sur 2 596 phrases decrivant 1 363 competences jamais vues a
+l'entrainement (decoupage par competence, donc les versions EN et FR d'une meme
+competence ne se retrouvent jamais de part et d'autre) :
+
+| | top-1 | top-5 |
+|---|---|---|
+| retriever seul | 0,593 | 0,811 |
+| + cross-encoder | **0,672** | **0,865** |
+| plafond du retriever | 0,909 | - |
+
+Soit +7,9 points, 8,6 ecarts-types, 25 % de l'ecart au plafond.
+
+**Rien n'est genere.** Le modele note une paire (phrase, competence) et rend un
+nombre, sur des candidats fournis par le graphe : il ne peut pas inventer une
+competence absente d'ESCO.
+
+Le resultat le plus utile est negatif : la probabilite du cross-encoder ne sait
+pas **refuser**. En supprimant la bonne reponse du pool et en re-classant les 20
+mauvaises qui restent, une probabilite >= 0,80 en accepte encore 44 %. Le gate
+garde donc le cosinus du retriever comme plancher — le seul signal absolu
+disponible — et n'utilise la probabilite que pour choisir a l'interieur.
+
+```bash
+python scripts/bench_skill_linker.py        # le choix, sur donnees tenues a l'ecart
+python scripts/bench_cv_activity_gate.py    # le plancher, sur de vrais CV
+```
+
+Entrainement : `training/train_skill_linker_kaggle.py`, ou le notebook
+`kaggle/skill_linker_sweep.ipynb` (4 configurations sur 2 GPU T4). Les quatre
+arrivent entre 0,660 et 0,667 — un demi ecart-type — donc le reglage des
+hyperparametres n'est pas le levier ; la supervision l'est. Le checkpoint retenu
+se decompresse dans `models/skill_linker/` ; absent, l'etage retombe sur le
+cosinus seul.
+
 ## Tests
 
 ```bash
@@ -82,7 +128,7 @@ Depuis PowerShell, dans la racine du projet :
 
 ```powershell
 .\.venv312\Scripts\python.exe .\scripts\prepare_occupation_dataset.py
-.\.venv312\Scripts\python.exe .	raining\train_occupation_retrieval.py --device cuda --epochs 15 --batch-size 32
+.\.venv312\Scripts\python.exe .\training\train_occupation_retrieval.py --device cuda --epochs 15 --batch-size 32
 ```
 
 Le pipeline conserve les sources dans `data/raw/anonymous-working-histories`,
@@ -103,7 +149,7 @@ seul titre ESCO. Ajoute aussi fp16, warmup et une évaluation triée par
 longueur (époques bien plus rapides).
 
 ```powershell
-.\.venv312\Scripts\python.exe .	raining\train_occupation_v2.py
+.\.venv312\Scripts\python.exe .\training\train_occupation_v2.py
 ```
 
 Options principales : hard negatives minés à chaque époque (`--hard-negatives-k 10`),
@@ -115,7 +161,7 @@ Qwen3-Embedding (préfixes automatiques), IC à 95 % par bootstrap sur les CV et
 Étape 2 (re-ranking) : un cross-encoder ré-ordonne le top-20 du retriever.
 
 ```powershell
-.\.venv312\Scripts\python.exe .	raining\train_reranker.py --retriever <run>\best_checkpoint
+.\.venv312\Scripts\python.exe .\training\train_reranker.py --retriever <run>\best_checkpoint
 ```
 
 Protocole : sélection de l'époque et du poids de mélange retriever / re-ranker
@@ -133,8 +179,8 @@ de poste (bruit d'annotation) ou synonyme ESCO. Le test est aussi rapporté sur 
 Exactitude « tolérante » (revue manuelle des erreurs) :
 
 ```powershell
-.\.venv312\Scripts\python.exe .	raining\lenient_eval.py export <run>\test_predictions.csv --n 150
-.\.venv312\Scripts\python.exe .	raining\lenient_eval.py score <run>\errors_to_review.csv
+.\.venv312\Scripts\python.exe .\training\lenient_eval.py export <run>\test_predictions.csv --n 150
+.\.venv312\Scripts\python.exe .\training\lenient_eval.py score <run>\errors_to_review.csv
 ```
 
 Kaggle : `python scripts/make_kaggle_dataset.py` crée
@@ -145,7 +191,7 @@ Pour le contrôle d'overfitting, lancer les trois interventions contrôlées
 (gel des couches basses, weight decay et dropout) depuis le modèle pré-entraîné :
 
 ```powershell
-.\.venv312\Scripts\python.exe .	raining\run_occupation_regularization.py --device cuda --epochs 15 --batch-size 32
+.\.venv312\Scripts\python.exe .\training\run_occupation_regularization.py --device cuda --epochs 15 --batch-size 32
 ```
 
 Cette commande crée un nouveau dossier UTC par exécution sous
@@ -156,8 +202,8 @@ chaque variante. Après une amélioration prometteuse, une stabilité multi-seed
 peut être exécutée uniquement pour la référence et le dropout :
 
 ```powershell
-.\.venv312\Scripts\python.exe .	raining\run_occupation_regularization.py --device cuda --epochs 15 --batch-size 32 --seed 43 --variants reference,dropout
-.\.venv312\Scripts\python.exe .	raining\run_occupation_regularization.py --device cuda --epochs 15 --batch-size 32 --seed 44 --variants reference,dropout
+.\.venv312\Scripts\python.exe .\training\run_occupation_regularization.py --device cuda --epochs 15 --batch-size 32 --seed 43 --variants reference,dropout
+.\.venv312\Scripts\python.exe .\training\run_occupation_regularization.py --device cuda --epochs 15 --batch-size 32 --seed 44 --variants reference,dropout
 ```
 
 Les résultats CUDA exécutés sont conservés dans

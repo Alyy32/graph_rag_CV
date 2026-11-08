@@ -10,6 +10,10 @@ Three tiers, reported separately, because they do not deserve equal trust:
              security. High precision, works in English and French.
   semantic   no label matches, so the phrase is embedded and compared with the
              13,939 ESCO skills. Accepted above a similarity threshold.
+  activity   the competence is not listed anywhere, it is described: "Conception
+             du backend Flask, 30 endpoints" demonstrates `design software
+             architecture` without naming it. The retriever proposes 20
+             candidates and a fine-tuned cross-encoder picks among them.
   unmatched  neither worked. This bucket is kept and shown rather than hidden:
              ESCO has no Docker, Kubernetes, Spring Boot, React or Neo4j, so a
              developer CV will always leave some skills here. Dropping them
@@ -79,6 +83,82 @@ SEMANTIC_THRESHOLD = 0.75
 # hairs (disinfect surfaces vs clean surfaces, oversee maintenance work vs manage
 # maintenance operations), which count as right for a skill gap.
 SENTENCE_THRESHOLD = 0.70
+
+# The cosine above is the fallback. When models/skill_linker holds a trained
+# cross-encoder, the activity tier re-ranks the retriever's 20 candidates with
+# it -- but the gate below needs BOTH signals, and the reason is the most useful
+# thing this benchmark found.
+#
+# The retriever is a good search engine and a poor chooser: it puts the right
+# competence in its top 20 for 90.9% of activity sentences but ranks it first
+# only 59.3% of the time. scripts/bench_skill_linker.py measures the
+# cross-encoder on 2,596 sentences describing 1,363 skills it never trained on:
+#
+#     retriever   top-1 0.593   top-5 0.811
+#     linker      top-1 0.672   top-5 0.865      +7.9 points, 8.6 standard errors
+#     ceiling     top-1 0.909                    25% of the gap closed
+#
+# It overrules the retriever on 42% of sentences and is right to do so 66% of
+# those times (430 wrong->right against 225 right->wrong). English gains most
+# (0.613 -> 0.719) because the candidate labels are English; French still gains
+# (0.576 -> 0.630).
+#
+# All of which is conditional on the right answer being in the pool. On a real
+# CV most lines demonstrate no competence at all -- a company name, a date, a
+# degree -- and the linker's probability CANNOT detect that, because a softmax
+# only says which of the twenty candidates it prefers, never whether any of them
+# belongs. Measured by deleting the correct answer from the pool and re-ranking
+# the twenty wrong ones that remain:
+#
+#     probability >= 0.80 still accepts 44% of answer-less pools
+#     probability >= 0.95 still accepts 25% of them
+#
+# Gating on the probability alone therefore reads nonsense off real CVs: it
+# linked "Seasoned SRE/DevOps leader currently on a career sabbatical" to Hadoop
+# at 0.86. The retriever's cosine is the only absolute signal in the system --
+# it says whether anything in ESCO resembles the sentence at all -- so the gate
+# keeps it as a floor and uses the probability only to choose within it.
+#
+#     floor  p     accept  precision  yield  accepts answer-less pools
+#     ----   ----  ------  ---------  -----  ------------------------
+#     cosine >= 0.70, retriever picks   0.371   0.816  0.302   0.135   <- old
+#     0.00   0.80  0.717      0.813    0.583            0.437
+#     0.60   0.95  0.546      0.885    0.483            0.192
+#     0.65   0.95  0.449      0.897    0.403            0.123
+#
+# The probability is set from that table: 0.95 is where precision and refusal
+# are both best, and every lower value pays for recall with false accepts.
+#
+# The floor is NOT set from that table, and the distinction matters. Those
+# sentences are ESCO's own descriptions -- dense definitional prose that scores
+# far higher against ESCO labels than a CV bullet does. Across the 329 activity
+# sentences the parser pulls from data/cvs/samples the best cosine runs:
+#
+#     p25 0.529   p50 0.571   p75 0.613   p90 0.647   p95 0.682
+#
+# so a 0.65 floor sits at the 90th percentile of real CV text and reads almost
+# nothing: it cut the sample CVs from 11 competences to 6. 0.60 is the 75th
+# percentile, and of the twelve sentences it admits at p >= 0.95, eight are
+# right, three come from fr-aup-guide.pdf (a guide to writing CVs, not a CV)
+# and one from a line the PDF reader garbled.
+#
+# That last paragraph is inspection, not measurement: there is no labelled set
+# of CV-sentence-to-competence pairs, which is exactly why ESCO's descriptions
+# were used as a proxy in the first place. So the floor is a judgement made on
+# the input distribution and twelve read lines, and the honest reading of the
+# grid above is that at floor 0.60 its false-accept column (0.192) is an upper
+# bound: a CV line demonstrating no competence also scores a low cosine, so on
+# real text the floor refuses far more than it does on the proxy.
+#
+# Building that labelled set is the way to replace this judgement with a number.
+#
+# As with the cosine, this precision is a floor. The confident "errors" are ESCO
+# splitting hairs -- liaise with politicians vs liaise with government officials,
+# problem gambling vs problem betting -- which are the same requirement.
+LINKER_THRESHOLD = 0.95
+LINKER_COSINE_FLOOR = 0.60   # the retriever's veto: is this sentence ESCO-like?
+LINKER_TOP_K = 20            # candidates re-ranked; training used 20
+
 MIN_SENTENCE_WORDS = 5
 MAX_SENTENCES = 60
 MAX_NGRAM = 6
@@ -150,8 +230,12 @@ class ExtractedSkill:
     label_fr: str
     skill_type: str
     evidence: str       # the words in the CV this came from
-    method: str         # "exact" | "semantic"
+    method: str         # "exact" | "semantic" | "activity"
     score: float        # 1.0 for a label match, cosine for a semantic one
+    # How `score` was produced, because the numbers are not comparable: a
+    # cosine of 0.72 and a linker probability of 0.72 mean different things, and
+    # a report that averaged them would be meaningless.
+    scorer: str = "cosine"      # "exact" | "cosine" | "linker"
 
     def as_dict(self) -> dict:
         return asdict(self)
@@ -268,7 +352,11 @@ class SkillExtractor:
     def __init__(self, encoder=None, skills_csv=SKILLS_CSV,
                  threshold: float = SEMANTIC_THRESHOLD,
                  sentence_threshold: float = SENTENCE_THRESHOLD,
+                 linker="auto", linker_threshold: float = LINKER_THRESHOLD,
+                 linker_cosine_floor: float = LINKER_COSINE_FLOOR,
                  cache: bool = True):
+        """`linker` is "auto" to use models/skill_linker when it exists, None to
+        stay on the cosine, or a SkillLinker instance."""
         self.rows = load_skill_rows(skills_csv)
         self.info = {
             row["conceptUri"].strip(): {
@@ -282,12 +370,33 @@ class SkillExtractor:
         self.uris = sorted(self.info)
         self.onet = load_onet()
         self.tech_lexicon = {fold(name): name for name in self.onet}
+        self.labels_en = [self.info[u]["label"] for u in self.uris]
         self.threshold = threshold
         self.sentence_threshold = sentence_threshold
+        self.linker_threshold = linker_threshold
+        self.linker_cosine_floor = linker_cosine_floor
         self.encoder = encoder
         self._embeddings = None
         self._embeddings_fr = None
         self._cache = cache
+        self.linker = self._resolve_linker(linker)
+
+    @staticmethod
+    def _resolve_linker(linker):
+        """Attach the cross-encoder if there is one, and never fail over it.
+
+        A missing or broken checkpoint drops the activity tier back to the
+        cosine, which is worse but correct, rather than taking the whole
+        extractor down with it.
+        """
+        if linker != "auto":
+            return linker
+        try:
+            from .skill_linker import SkillLinker
+        except ImportError:          # transformers absent, e.g. a bare test run
+            return None
+        candidate = SkillLinker()
+        return candidate if candidate.present else None
 
     # ------------------------------------------------------------- embeddings
     def _encode_labels(self, language: str):
@@ -460,6 +569,63 @@ class SkillExtractor:
                 index += hit if hit else 1
         return found, tech
 
+    # ----------------------------------------------------------- activity tier
+    def link_sentences(self, sentences):
+        """Link sentences describing work to the competences they demonstrate.
+
+        Returns (sentence, uri, score, scorer) for the sentences that pass the
+        gate, in the order given. Sentences that pass nothing are dropped: a
+        guess below the threshold is worse than silence, because a wrong
+        competence is then reported as held and a real gap goes unseen.
+
+        The linker only re-orders what the retriever proposed, so it can return
+        a competence ESCO does not define no more than the retriever can.
+        """
+        if not sentences or self.embeddings is None:
+            return []
+        similarity = self.similarity(sentences)
+
+        if self.linker is None:
+            out = []
+            for sentence, row in zip(sentences, similarity):
+                best = int(np.argmax(row))
+                score = float(row[best])
+                if score >= self.sentence_threshold:
+                    out.append((sentence, self.uris[best], round(score, 4), "cosine"))
+            return out
+
+        width = min(LINKER_TOP_K, similarity.shape[1])
+        candidates = np.argsort(-similarity, axis=1)[:, :width]
+        # the retriever's own best cosine: its vote on whether this sentence
+        # resembles anything in ESCO. Checked before the linker runs, so lines
+        # that are plainly not competences cost nothing.
+        best_cosine = np.take_along_axis(similarity, candidates[:, :1], axis=1)[:, 0]
+        worth_ranking = [i for i, value in enumerate(best_cosine)
+                         if value >= self.linker_cosine_floor]
+        if not worth_ranking:
+            return []
+
+        shortlist = [sentences[i] for i in worth_ranking]
+        try:
+            logits = self.linker.rank(shortlist, candidates[worth_ranking],
+                                      self.labels_en)
+        except Exception as problem:            # noqa: BLE001 - degrade, don't die
+            print(f"skill linker unavailable ({problem}); falling back to cosine",
+                  file=sys.stderr)
+            self.linker = None
+            return self.link_sentences(sentences)
+
+        from .skill_linker import softmax
+        probabilities = softmax(logits, axis=1)
+        out = []
+        for position, index in enumerate(worth_ranking):
+            pick = int(np.argmax(logits[position]))
+            confidence = float(probabilities[position][pick])
+            if confidence >= self.linker_threshold:
+                uri = self.uris[int(candidates[index][pick])]
+                out.append((sentences[index], uri, round(confidence, 4), "linker"))
+        return out
+
     # ----------------------------------------------------------------- extract
     def extract(self, text: str, use_semantic: bool = True) -> SkillExtraction:
         """Read a CV and return the ESCO skills it demonstrates."""
@@ -471,7 +637,7 @@ class SkillExtractor:
             ExtractedSkill(uri=uri, **{k: self.info[uri][k2] for k, k2 in
                                        (("label", "label"), ("label_fr", "label_fr"))},
                            skill_type=self.info[uri]["type"], evidence=evidence,
-                           method="exact", score=1.0)
+                           method="exact", score=1.0, scorer="exact")
             for uri, evidence in matched.items()
         ]
 
@@ -521,21 +687,17 @@ class SkillExtractor:
 
         # competences demonstrated in the experience text rather than listed
         if use_semantic and self.embeddings is not None:
-            sentences = self.activity_sentences(text)
-            if sentences:
-                similarity = self.similarity(sentences)
-                for sentence, row in zip(sentences, similarity):
-                    best = int(np.argmax(row))
-                    score = float(row[best])
-                    uri = self.uris[best]
-                    if score >= self.sentence_threshold and uri not in matched:
-                        matched[uri] = sentence
-                        skills.append(ExtractedSkill(
-                            uri=uri, label=self.info[uri]["label"],
-                            label_fr=self.info[uri]["label_fr"],
-                            skill_type=self.info[uri]["type"],
-                            evidence=sentence[:120], method="activity",
-                            score=round(score, 4)))
+            for sentence, uri, score, scorer in self.link_sentences(
+                    self.activity_sentences(text)):
+                if uri in matched:
+                    continue
+                matched[uri] = sentence
+                skills.append(ExtractedSkill(
+                    uri=uri, label=self.info[uri]["label"],
+                    label_fr=self.info[uri]["label_fr"],
+                    skill_type=self.info[uri]["type"],
+                    evidence=sentence[:120], method="activity",
+                    score=score, scorer=scorer))
 
         order = {"exact": 0, "semantic": 1, "activity": 2}
         skills.sort(key=lambda s: (order.get(s.method, 3), -s.score, s.label))
