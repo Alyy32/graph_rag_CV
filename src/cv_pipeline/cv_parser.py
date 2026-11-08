@@ -208,6 +208,24 @@ def extract_by_column(path):
     return "\n".join(out).strip(), found
 
 
+def repair_hyphens(text: str) -> str:
+    """Turn the hyphens a PDF font hid into ordinary ones.
+
+    Some CV templates encode a plain hyphen as U+00AD SOFT HYPHEN, which is
+    invisible to every regex and splits words silently: one sample CV carried 46
+    of them, giving "start<ad>up", "hands<ad>on", "open<ad>source", and a job
+    header reading "DevOps Engineer Sep. 2023 <ad> Mar. 2024" -- so the date
+    range did not match, the header was mistaken for a duty, and the activity
+    tier linked a job title to a code editor.
+
+    Replacing with "-" rather than deleting is deliberate: at a line break the
+    character is a hyphenation hint and should vanish, but these sit mid-line
+    where the author wrote a real hyphen, and "hands-on" beats "handson".
+    U+2011 is the non-breaking hyphen, which has the same problem.
+    """
+    return text.replace("­", "-").replace("‑", "-")
+
+
 def pdf_text(path) -> str:
     """Extract text, trying several readers, and keep the most usable output.
 
@@ -222,7 +240,7 @@ def pdf_text(path) -> str:
     except Exception:
         pass
     if found_columns and column_text:
-        return column_text
+        return repair_hyphens(column_text)
 
     plain = []
     try:
@@ -246,8 +264,8 @@ def pdf_text(path) -> str:
     plain = [c for c in plain if c]
     best_plain = max(plain, key=space_ratio) if plain else ""
     if column_text and space_ratio(column_text) >= 0.8 * space_ratio(best_plain):
-        return column_text
-    return best_plain
+        return repair_hyphens(column_text)
+    return repair_hyphens(best_plain)
 
 
 # ------------------------------------------------------------------ title rules

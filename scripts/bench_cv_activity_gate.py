@@ -30,7 +30,8 @@ sys.path.insert(0, str(ROOT))
 CVS = ROOT / "data" / "cvs" / "samples"
 OUT = ROOT / "report" / "metrics" / "cv_activity_gate.json"
 FLOORS = (0.50, 0.55, 0.60, 0.65, 0.70)
-PROBABILITY = 0.95
+PROBABILITIES = (0.50, 0.60, 0.70, 0.80, 0.90, 0.95)
+PROBABILITY = 0.80       # only for the detailed listing at the end
 
 
 def main() -> int:
@@ -81,16 +82,30 @@ def main() -> int:
         percentiles[f"p{quantile}"] = round(value, 3)
         print(f"  p{quantile:<3} {value:.3f}")
 
-    print("\nwhat each floor admits, at linker probability >= "
-          f"{PROBABILITY:.2f}")
-    print(f"  {'floor':>6} {'lines past floor':>17} {'competences read':>17}")
+    # The probability distribution does not survive the move from ESCO's
+    # descriptions to CV text either, so it has to be read here too and not
+    # carried over from scripts/bench_skill_linker.py.
+    probabilities = np.array([r["probability"] for r in rows])
+    print("\nlinker probability on the lines that pass a 0.60 floor")
+    past_floor = probabilities[cosines >= 0.60]
+    for quantile in (25, 50, 75, 90):
+        print(f"  p{quantile:<3} {float(np.percentile(past_floor, quantile)):.3f}")
+    print(f"  ({len(past_floor)} lines)")
+
+    print("\ncompetences read, floor (rows) x probability (columns)")
+    header = "  ".join(f"{p:>5.2f}" for p in PROBABILITIES)
+    print(f"  {'floor':>6} {'past':>5}  {header}")
     summary = {}
     for floor in FLOORS:
         past = int(np.sum(cosines >= floor))
-        read = sum(1 for r in rows
-                   if r["cosine"] >= floor and r["probability"] >= PROBABILITY)
-        summary[f"{floor:.2f}"] = {"lines_past_floor": past, "competences_read": read}
-        print(f"  {floor:>6.2f} {past:>17} {read:>17}")
+        counts = [sum(1 for r in rows if r["cosine"] >= floor
+                      and r["probability"] >= p) for p in PROBABILITIES]
+        summary[f"{floor:.2f}"] = {
+            "lines_past_floor": past,
+            "competences_read": dict(zip((f"{p:.2f}" for p in PROBABILITIES),
+                                         counts))}
+        cells = "  ".join(f"{c:>5}" for c in counts)
+        print(f"  {floor:>6.2f} {past:>5}  {cells}")
 
     from src.cv_pipeline.skills import LINKER_COSINE_FLOOR, LINKER_THRESHOLD
     print(f"\nchosen: cosine >= {LINKER_COSINE_FLOOR:.2f} and probability >= "
@@ -110,7 +125,7 @@ def main() -> int:
     OUT.write_text(json.dumps({
         "n_cvs": len(pdfs), "n_sentences": len(rows),
         "cosine_percentiles": percentiles,
-        "probability": PROBABILITY,
+        "probabilities": list(PROBABILITIES),
         "by_floor": summary,
         "chosen": {"cosine_floor": LINKER_COSINE_FLOOR,
                    "probability": LINKER_THRESHOLD,

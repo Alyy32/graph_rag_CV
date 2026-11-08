@@ -126,36 +126,48 @@ SENTENCE_THRESHOLD = 0.70
 #     0.60   0.95  0.546      0.885    0.483            0.192
 #     0.65   0.95  0.449      0.897    0.403            0.123
 #
-# The probability is set from that table: 0.95 is where precision and refusal
-# are both best, and every lower value pays for recall with false accepts.
+# That table gives the SHAPE of the trade -- precision and refusal both improve
+# as the probability rises, and the floor buys refusal cheaply -- but it cannot
+# set either number, and assuming it could was a mistake worth recording.
 #
-# The floor is NOT set from that table, and the distinction matters. Those
-# sentences are ESCO's own descriptions -- dense definitional prose that scores
-# far higher against ESCO labels than a CV bullet does. Across the 329 activity
-# sentences the parser pulls from data/cvs/samples the best cosine runs:
+# Its sentences are ESCO's own descriptions: dense definitional prose. Neither
+# score distribution survives the move to a CV bullet. Measured on the 329
+# activity sentences the parser pulls from data/cvs/samples
+# (scripts/bench_cv_activity_gate.py):
 #
-#     p25 0.529   p50 0.571   p75 0.613   p90 0.647   p95 0.682
+#     best cosine     p25 0.529  p50 0.571  p75 0.613  p90 0.647  p95 0.682
+#     probability     p25 0.289  p50 0.512  p75 0.783  p90 0.971
+#     (the probability row is over the 106 lines that pass a 0.60 floor)
 #
-# so a 0.65 floor sits at the 90th percentile of real CV text and reads almost
-# nothing: it cut the sample CVs from 11 competences to 6. 0.60 is the 75th
-# percentile, and of the twelve sentences it admits at p >= 0.95, eight are
-# right, three come from fr-aup-guide.pdf (a guide to writing CVs, not a CV)
-# and one from a line the PDF reader garbled.
+# So on real CV text a 0.65 floor is the 90th percentile and a 0.95 probability
+# is roughly the 90th too. Setting both from the proxy stacked two 90th
+# percentiles and the tier went nearly silent: on a nurse CV it refused all
+# seven sentences, including `follow-up after patients' surgery` (p 0.56),
+# `administer prescribed medication` (0.60) and `interpret hematological test
+# results` (0.83) -- three correct links thrown away.
 #
-# That last paragraph is inspection, not measurement: there is no labelled set
-# of CV-sentence-to-competence pairs, which is exactly why ESCO's descriptions
-# were used as a proxy in the first place. So the floor is a judgement made on
-# the input distribution and twelve read lines, and the honest reading of the
-# grid above is that at floor 0.60 its false-accept column (0.192) is an upper
-# bound: a CV line demonstrating no competence also scores a low cosine, so on
-# real text the floor refuses far more than it does on the proxy.
+# Both numbers are therefore set on the distribution above. Floor 0.60 is the
+# 75th cosine percentile; probability 0.80 is a little above the 75th. Together
+# they read 24 competences from the 11 sample CVs, about two per CV, and those
+# 24 were read by eye: roughly 14 right, 4 from fr-aup-guide.pdf (a guide to
+# writing CVs, not a CV), 1 from a line the PDF reader garbled, and the rest
+# near-misses such as SAS read as SAP R3.
 #
-# Building that labelled set is the way to replace this judgement with a number.
+# That paragraph is inspection, not measurement. There is no labelled set of
+# CV-sentence-to-competence pairs -- which is exactly why ESCO's descriptions
+# are used as a proxy -- so both thresholds are judgements made on the input
+# distribution and 24 read lines. Building that labelled set is what would
+# replace them with numbers.
+#
+# One consolation from the grid: at floor 0.60 its false-accept column (0.192)
+# is an upper bound, because a CV line that demonstrates no competence also
+# scores a low cosine, so the floor refuses far more on real text than on the
+# proxy.
 #
 # As with the cosine, this precision is a floor. The confident "errors" are ESCO
 # splitting hairs -- liaise with politicians vs liaise with government officials,
 # problem gambling vs problem betting -- which are the same requirement.
-LINKER_THRESHOLD = 0.95
+LINKER_THRESHOLD = 0.80
 LINKER_COSINE_FLOOR = 0.60   # the retriever's veto: is this sentence ESCO-like?
 LINKER_TOP_K = 20            # candidates re-ranked; training used 20
 

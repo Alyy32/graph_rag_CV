@@ -242,24 +242,44 @@ def main() -> int:
     print("  pools it wrongly accepts (lower is better)\n")
     correct_ce = ce_top == gold
     correct_bi = bi_top == gold
-    print(f"  {'floor':>6} {'p':>5} | {'accept':>7} {'prec':>6} {'yield':>6} "
-          f"| {'false accept':>12}")
-    print("  " + "-" * 56)
-    grid = {}
-    for floor in COSINE_FLOORS:
-        for probability in PROBABILITIES:
-            keep = (cosine[:, 0] >= floor) & (confidence >= probability)
-            bad = (absent_cosine[:, 0] >= floor) & (absent_confidence >= probability)
-            precision = float(correct_ce[keep].mean()) if keep.sum() else 0.0
-            row = {"accepted": round(float(keep.mean()), 3),
-                   "precision": round(precision, 3),
-                   "yield": round(float((correct_ce & keep).mean()), 3),
-                   "false_accept": round(float(bad[reachable].mean()), 3)}
-            grid[f"{floor:.2f}/{probability:.2f}"] = row
-            print(f"  {floor:>6.2f} {probability:>5.2f} | {row['accepted']:>7.3f} "
-                  f"{row['precision']:>6.3f} {row['yield']:>6.3f} "
-                  f"| {row['false_accept']:>12.3f}")
-    results["gate_grid"] = grid
+
+    def sweep(where, title):
+        """The grid, restricted to a subset of the pairs."""
+        print(f"\n  {title} ({int(where.sum())} pairs)")
+        print(f"  {'floor':>6} {'p':>5} | {'accept':>7} {'prec':>6} {'yield':>6} "
+              f"| {'false accept':>12}")
+        print("  " + "-" * 56)
+        out = {}
+        for floor in COSINE_FLOORS:
+            for probability in PROBABILITIES:
+                keep = where & (cosine[:, 0] >= floor) & (confidence >= probability)
+                bad = (where & reachable & (absent_cosine[:, 0] >= floor)
+                       & (absent_confidence >= probability))
+                scale = max(1, int(where.sum()))
+                reach = max(1, int((where & reachable).sum()))
+                row = {"accepted": round(float(keep.sum() / scale), 3),
+                       "precision": round(float(correct_ce[keep].mean())
+                                          if keep.sum() else 0.0, 3),
+                       "yield": round(float((correct_ce & keep).sum() / scale), 3),
+                       "false_accept": round(float(bad.sum() / reach), 3)}
+                out[f"{floor:.2f}/{probability:.2f}"] = row
+                print(f"  {floor:>6.2f} {probability:>5.2f} | {row['accepted']:>7.3f} "
+                      f"{row['precision']:>6.3f} {row['yield']:>6.3f} "
+                      f"| {row['false_accept']:>12.3f}")
+        return out
+
+    everything = np.ones(len(held_out), dtype=bool)
+    results["gate_grid"] = sweep(everything, "all pairs")
+
+    # One threshold cannot serve both languages. The candidate labels are
+    # English, so a French query has to cross a language gap that an English one
+    # does not, and the margin it wins by is smaller -- which is exactly what the
+    # probability measures. Swept separately, or the French half is silently
+    # starved by a threshold tuned on the English half.
+    print("\n  --- the same grid, per language ---")
+    results["gate_grid_by_language"] = {
+        language: sweep(languages == language, f"{language} only")
+        for language in ("en", "fr")}
 
     old = {"accepted": round(float((cosine[:, 0] >= 0.70).mean()), 3),
            "precision": round(float(correct_bi[cosine[:, 0] >= 0.70].mean()), 3),

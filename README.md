@@ -95,6 +95,12 @@ mauvaises qui restent, une probabilite >= 0,80 en accepte encore 44 %. Le gate
 garde donc le cosinus du retriever comme plancher — le seul signal absolu
 disponible — et n'utilise la probabilite que pour choisir a l'interieur.
 
+Les deux seuils (plancher 0,60, probabilite 0,80) sont calibres sur la
+distribution des **vrais CV**, pas sur le benchmark : la prose definitionnelle
+d'ESCO note bien plus haut qu'une puce de CV, et des seuils repris du benchmark
+rendaient l'etage quasi muet. Ce sont des jugements, pas des mesures, faute d'un
+jeu etiquete phrase-de-CV → competence — le construire est la suite logique.
+
 ```bash
 python scripts/bench_skill_linker.py        # le choix, sur donnees tenues a l'ecart
 python scripts/bench_cv_activity_gate.py    # le plancher, sur de vrais CV
