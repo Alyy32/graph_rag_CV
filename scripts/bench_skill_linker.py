@@ -176,6 +176,46 @@ def main() -> int:
                  "standard_error": round(standard_error, 4)})
     results["all_held_out"] = allp
 
+    # --------------------------------- 2b. the pairs no selection ever touched
+    #
+    # Everything above is reported on a pool that includes the 1,200 Kaggle
+    # validated on -- and those 1,200 chose the early-stopping epoch AND the
+    # winning configuration out of four. Taking the best of four noisy numbers
+    # on one set biases that number upward: the winner's curse. The only way to
+    # know by how much is to score pairs that no decision was ever made on.
+    #
+    # Two cuts, because they answer different questions:
+    #   untouched pairs   never scored during selection, but a skill's English
+    #                     description may have been in the 1,200 while its
+    #                     French one landed here
+    #   untouched skills  the stricter cut: no pair of this skill was in the
+    #                     1,200 at all, so the skill itself is new to selection
+    print("\n=== 2b. PAIRS NO SELECTION EVER TOUCHED ===")
+    print(f"  selection used {int(mask.sum())} pairs (early stopping + picking "
+          "group32 out of four)")
+    selected_skills = {held_out[i][1] for i in np.where(mask)[0]}
+    untouched_skill = np.array([p[1] not in selected_skills for p in held_out])
+    cuts = {}
+    for name, where in (("untouched pairs", ~mask),
+                        ("untouched skills", untouched_skill)):
+        if where.sum() < 50:
+            print(f"  {name}: only {int(where.sum())} pairs, too few to report")
+            continue
+        sub = {}
+        base = accuracy(f"{name}: bi-encoder ({int(where.sum())})", gold[where],
+                        candidates[where], bi_order[where], sub)
+        here = accuracy(f"{name}: cross-encoder", gold[where], candidates[where],
+                        ce_order[where], sub)
+        error = (here * (1 - here) / int(where.sum())) ** 0.5
+        sub["gain"] = round(here - base, 4)
+        sub["standard_error"] = round(error, 4)
+        sub["vs_selection_set"] = round(here - parity["cross-encoder"]["top1"], 4)
+        print(f"    gain +{here - base:.4f}   vs the 1,200 used for selection "
+              f"{here - parity['cross-encoder']['top1']:+.4f} "
+              f"(standard error {error:.4f})")
+        cuts[name] = sub
+    results["untouched_by_selection"] = cuts
+
     print("\n  by language")
     per_language = {}
     for language in ("en", "fr"):
