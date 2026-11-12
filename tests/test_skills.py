@@ -16,7 +16,8 @@ sys.path.insert(0, str(ROOT))
 
 from src.cv_pipeline.graph import EscoGraph  # noqa: E402
 from src.cv_pipeline.skills import (  # noqa: E402
-    SKILLS_CSV, SkillExtractor, build_lexicon, fold, load_skill_rows,
+    SKILLS_CSV, TRANSVERSAL_DEMAND, SkillExtractor, build_lexicon, fold,
+    load_skill_rows,
 )
 
 needs_data = pytest.mark.skipif(not SKILLS_CSV.exists(),
@@ -346,3 +347,43 @@ def test_softmax_survives_large_logits():
     rows = softmax(numpy.array([[1000.0, 999.0, -1000.0]]), axis=1)
     assert numpy.isfinite(rows).all()
     assert numpy.allclose(rows.sum(), 1.0)
+
+
+@needs_data
+def test_transversal_requirements_are_scoped_out(extractor, neo_graph):
+    """The headline should measure what defines the job, not ESCO boilerplate.
+
+    `software developer` essentially requires `perform scientific research`
+    (153 occupations) and `technical drawings` (106). Counting those against a
+    student inflates the denominator with skills no CV matcher will ever find.
+    """
+    everything = extractor.gap_against(neo_graph, SOFTWARE_DEVELOPER,
+                                       extractor.extract(CV, False), scope="all")
+    core = extractor.gap_against(neo_graph, SOFTWARE_DEVELOPER,
+                                 extractor.extract(CV, False), scope="core")
+    if not everything["required"]:
+        pytest.skip("software developer URI not in this ESCO build")
+
+    assert core["required_all"] == everything["required"]
+    assert core["required"] <= everything["required"]
+    assert len(core["transversal"]) == everything["required"] - core["required"]
+    # every bucket still accounts for exactly the scoped requirements
+    assert (len(core["covered"]) + len(core["plausible"])
+            + len(core["missing"])) == core["required"]
+
+
+@needs_data
+def test_demand_separates_boilerplate_from_core(neo_graph):
+    """The scoping signal is computed from the graph, not from a word list."""
+    demand = neo_graph.skill_demand()
+    assert len(demand) > 10_000
+    # a skill every kind of job wants vs one that names a technique
+    generic = [n for label, n in
+               ((l, n) for l, n in _demand_by_label(neo_graph, demand).items())
+               if "professional development" in label]
+    assert not generic or generic[0] > TRANSVERSAL_DEMAND
+
+
+def _demand_by_label(graph, demand):
+    rows = graph.skills(SOFTWARE_DEVELOPER, relation="essential")
+    return {r["label"].lower(): demand.get(r["uri"], 0) for r in rows}

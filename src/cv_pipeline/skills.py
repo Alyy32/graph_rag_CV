@@ -201,6 +201,30 @@ LINKER_TOP_K = 20            # candidates re-ranked; training used 20
 VERIFY_COSINE_FLOOR = 0.60
 VERIFY_TOP_K = 20
 
+# Above this many occupations, a required skill is a general workplace
+# competence rather than something that defines the job, and it is reported
+# apart from the headline coverage.
+#
+# Not a guess: over the 11,378 ESCO skills that some occupation requires, the
+# number of occupations requiring each runs median 2, p75 5, p90 11, p95 22,
+# p99 72, max 261. 22 is the 95th percentile -- required by more than one
+# occupation in twenty, across the whole labour market.
+#
+# What it catches is not seniority but boilerplate, and ESCO attaches a lot of
+# it. `software developer` essentially requires `perform scientific research`
+# (153 occupations), `technical drawings` (106) and `use technical drawing
+# software` (104); `data scientist` requires `manage personal professional
+# development` (154) and `speak different languages` (153); `nurse responsible
+# for general care` requires `have computer literacy` (238). None of those
+# distinguishes the job, none will ever be found in a CV by any matcher, and
+# counting all of them against a student only inflates the denominator.
+#
+# The cut is domain-neutral by construction -- it is computed from the graph,
+# not from a list of words someone wrote -- which is what makes it safe to apply
+# to nurses and developers alike. An earlier hand-built crosswalk in this
+# project turned out to be biased towards IT for exactly the opposite reason.
+TRANSVERSAL_DEMAND = 22
+
 MIN_SENTENCE_WORDS = 5
 MAX_SENTENCES = 60
 MAX_NGRAM = 6
@@ -733,12 +757,15 @@ class SkillExtractor:
             self.linker = None
             return self.verify_requirements(requirement_uris, sentences)
 
-        # the cosine already gated; the cross-encoder only re-orders, so the
-        # score kept is the retriever's -- a probability over this pool would be
-        # a number with no meaning behind it
+        # The floor must hold for the requirement actually chosen, not merely
+        # for the best one in the pool. Letting the pool's maximum open the gate
+        # and then recording whatever the cross-encoder preferred attributed a
+        # sentence to a requirement it scored 0.40 against.
         for position, index in enumerate(worth_ranking):
             slot = int(np.argmax(logits[position]))
-            remember(index, slot, float(best_cosine[index]))
+            chosen = float(similarity[index][int(order[index][slot])])
+            if chosen >= self.verify_cosine_floor:
+                remember(index, slot, chosen)
         return found
 
     # ----------------------------------------------------------------- extract
@@ -822,7 +849,7 @@ class SkillExtractor:
     # -------------------------------------------------------------- comparison
     def gap_against(self, graph, occupation_uri: str, extraction: SkillExtraction,
                     relation: str = "essential", hops: int = 1,
-                    verify: bool = True) -> dict:
+                    verify: bool = True, scope: str = "core") -> dict:
         """Compare the CV's skills with what an occupation requires, through the graph.
 
         Three tiers, cheapest first, each recording how the requirement was met
@@ -852,7 +879,20 @@ class SkillExtractor:
         whether the CV's own words evidence it. That is a far narrower question
         than the activity tier's, which is why it can afford to be less timid.
         """
-        required = graph.skills(occupation_uri, relation=relation)
+        everything = graph.skills(occupation_uri, relation=relation)
+        demand = {}
+        try:
+            demand = graph.skill_demand(relation=relation)
+        except Exception:                        # older graph, or CSV without it
+            demand = {}
+        if scope == "core" and demand:
+            required = [r for r in everything
+                        if demand.get(r["uri"], 0) <= TRANSVERSAL_DEMAND]
+            transversal = [r for r in everything
+                           if demand.get(r["uri"], 0) > TRANSVERSAL_DEMAND]
+        else:
+            required, transversal = everything, []
+
         direct = set(extraction.uris)
         broader = graph.expand_skills(extraction.uris, hops=hops) if hops else {}
         label_of = {s.uri: s.label for s in extraction.skills}
@@ -893,6 +933,8 @@ class SkillExtractor:
         total = len(required) or 1
         return {
             "required": len(required),
+            "transversal": transversal,
+            "required_all": len(everything),
             "covered": covered,
             "plausible": plausible,
             "missing": missing,

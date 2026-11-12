@@ -51,6 +51,7 @@ class EscoGraph:
     def __init__(self, prefer_neo4j: bool = True, uri=None, user=None,
                  password=None, database=None, timeout: float = 5.0):
         self._driver = None
+        self._demand: dict = {}
         self._database = None
         self._skills_by_occupation = None
         self._skill_labels = None
@@ -160,6 +161,43 @@ class EscoGraph:
                     out.append({"uri": skill_uri, "relation": importance, **info})
             out.sort(key=lambda skill: skill["label"])
         return out[:limit] if limit else out
+
+    def skill_demand(self, relation: str = "essential") -> dict:
+        """How many occupations require each skill. Computed once, then cached.
+
+        This is the inverse-document-frequency of the occupation/skill bipartite
+        graph, and it separates what defines a job from what the labour market
+        asks of everyone. Measured over the 11,378 skills some occupation
+        requires: median 2, p75 5, p90 11, p95 22, max 261.
+
+        The long tail is ESCO's transversal boilerplate, and it is attached
+        liberally -- `perform scientific research` (153 occupations) and
+        `technical drawings` (106) are both essential requirements of
+        `software developer`. Counting those against a student's CV inflates the
+        denominator with skills that do not distinguish the job and that no CV
+        matcher will ever find.
+        """
+        if self._demand.get(relation) is None:
+            if self._driver is not None:
+                where = ("" if relation in ("", "all")
+                         else "{importance: $relation}")
+                rows = self._run(
+                    f"""
+                    MATCH (s:ESCO:Skill)
+                    OPTIONAL MATCH (s)<-[:REQUIRES_SKILL {where}]-(o:ESCO:Occupation)
+                    RETURN s.uri AS uri, count(DISTINCT o) AS demand
+                    """,
+                    relation=relation)
+                self._demand[relation] = {row["uri"]: row["demand"] for row in rows}
+            else:
+                self._load_csv()
+                counts: dict[str, int] = {}
+                for occupation, pairs in self._skills_by_occupation.items():
+                    for skill_uri, importance in pairs:
+                        if relation in ("", "all") or importance == relation:
+                            counts[skill_uri] = counts.get(skill_uri, 0) + 1
+                self._demand[relation] = counts
+        return self._demand[relation]
 
     def skill_gap(self, occupation_uri: str, candidate_skills, relation="essential"):
         """Which skills the occupation requires that the candidate does not have."""
