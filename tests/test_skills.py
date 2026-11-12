@@ -204,7 +204,8 @@ def test_gap_arithmetic_holds(extractor, neo_graph):
     # every requirement lands in exactly one bucket. `plausible` is the third,
     # and leaving it out of this sum let the test pass only while that tier
     # happened to find nothing.
-    buckets = len(gap["covered"]) + len(gap["plausible"]) + len(gap["missing"])
+    buckets = (len(gap["covered"]) + len(gap["plausible"])
+               + len(gap["deduced"]) + len(gap["missing"]))
     assert buckets == gap["required"]
     assert gap["coverage"] == pytest.approx(len(gap["covered"]) / gap["required"], abs=1e-3)
     assert gap["coverage_with_plausible"] == pytest.approx(
@@ -369,7 +370,7 @@ def test_transversal_requirements_are_scoped_out(extractor, neo_graph):
     assert len(core["transversal"]) == everything["required"] - core["required"]
     # every bucket still accounts for exactly the scoped requirements
     assert (len(core["covered"]) + len(core["plausible"])
-            + len(core["missing"])) == core["required"]
+            + len(core["deduced"]) + len(core["missing"])) == core["required"]
 
 
 @needs_data

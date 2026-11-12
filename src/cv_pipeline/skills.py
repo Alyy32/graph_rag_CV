@@ -424,7 +424,7 @@ class SkillExtractor:
                  sentence_threshold: float = SENTENCE_THRESHOLD,
                  linker="auto", linker_threshold: float = LINKER_THRESHOLD,
                  linker_cosine_floor: float = LINKER_COSINE_FLOOR,
-                 cache: bool = True):
+                 reasoner=None, cache: bool = True):
         """`linker` is "auto" to use models/skill_linker when it exists, None to
         stay on the cosine, or a SkillLinker instance."""
         self.rows = load_skill_rows(skills_csv)
@@ -447,6 +447,9 @@ class SkillExtractor:
         self.linker_threshold = linker_threshold
         self.linker_cosine_floor = linker_cosine_floor
         self.verify_cosine_floor = VERIFY_COSINE_FLOOR
+        # off unless a caller supplies one: deduction costs seconds, not
+        # milliseconds, so benchmarks and tests must not pay for it by accident
+        self.reasoner = reasoner
         self.encoder = encoder
         self._embeddings = None
         self._embeddings_fr = None
@@ -849,7 +852,8 @@ class SkillExtractor:
     # -------------------------------------------------------------- comparison
     def gap_against(self, graph, occupation_uri: str, extraction: SkillExtraction,
                     relation: str = "essential", hops: int = 1,
-                    verify: bool = True, scope: str = "core") -> dict:
+                    verify: bool = True, scope: str = "core",
+                    reason: bool = True) -> dict:
         """Compare the CV's skills with what an occupation requires, through the graph.
 
         Three tiers, cheapest first, each recording how the requirement was met
@@ -930,6 +934,19 @@ class SkillExtractor:
             else:
                 missing.append(requirement)
 
+        # Last and only generative step, over what the first three tiers could
+        # not settle. The model picks from these requirements by index and can
+        # return nothing else, so a deduction is wrong or absent -- never
+        # invented. Kept in its own bucket for the same reason `plausible` is.
+        deduced = []
+        if reason and self.reasoner is not None and missing and extraction.sentences:
+            accepted = self.reasoner.deduce(missing, extraction.sentences)
+            claimed = {d.uri for d in accepted}
+            deduced = [{**r, "via": "deduced",
+                        "because": [d.sentence[:160]]}
+                       for r in missing for d in accepted if d.uri == r["uri"]]
+            missing = [r for r in missing if r["uri"] not in claimed]
+
         total = len(required) or 1
         return {
             "required": len(required),
@@ -937,10 +954,14 @@ class SkillExtractor:
             "required_all": len(everything),
             "covered": covered,
             "plausible": plausible,
+            "deduced": deduced,
             "missing": missing,
             "coverage": round(len(covered) / total, 3) if required else 0.0,
             "coverage_with_plausible":
                 round((len(covered) + len(plausible)) / total, 3) if required else 0.0,
+            "coverage_with_deduced":
+                round((len(covered) + len(plausible) + len(deduced)) / total, 3)
+                if required else 0.0,
             "expansion_available": bool(broader) or graph.backend == "neo4j",
             "extra": [s for s in extraction.skills
                       if s.uri not in {r["uri"] for r in required}],
