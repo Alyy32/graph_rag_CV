@@ -200,8 +200,31 @@ def test_gap_arithmetic_holds(extractor, neo_graph):
     gap = extractor.gap_against(neo_graph, SOFTWARE_DEVELOPER, result, hops=1)
     if not gap["required"]:
         pytest.skip("software developer URI not in this ESCO build")
-    assert len(gap["covered"]) + len(gap["missing"]) == gap["required"]
+    # every requirement lands in exactly one bucket. `plausible` is the third,
+    # and leaving it out of this sum let the test pass only while that tier
+    # happened to find nothing.
+    buckets = len(gap["covered"]) + len(gap["plausible"]) + len(gap["missing"])
+    assert buckets == gap["required"]
     assert gap["coverage"] == pytest.approx(len(gap["covered"]) / gap["required"], abs=1e-3)
+    assert gap["coverage_with_plausible"] == pytest.approx(
+        (len(gap["covered"]) + len(gap["plausible"])) / gap["required"], abs=1e-3)
+    assert gap["coverage_with_plausible"] >= gap["coverage"]
+
+
+@needs_data
+def test_plausible_tier_is_evidenced_and_separate(extractor, neo_graph):
+    """Anything inferred from a sentence must quote that sentence, and must not
+    be counted as certain -- a skill wrongly marked as held hides a real gap."""
+    result = extractor.extract(CV, False)
+    gap = extractor.gap_against(neo_graph, SOFTWARE_DEVELOPER, result, hops=1)
+    if not gap["required"]:
+        pytest.skip("software developer URI not in this ESCO build")
+    for entry in gap["plausible"]:
+        assert entry["via"] == "evidence"
+        assert entry["because"] and entry["because"][0].strip()
+        assert 0.0 <= entry["score"] <= 1.0
+    certain = {c["uri"] for c in gap["covered"]}
+    assert not (certain & {p["uri"] for p in gap["plausible"]})
 
 
 # -------------------------------------------------------------- activity tier

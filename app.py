@@ -277,6 +277,21 @@ def render_skills(target_title: str, pasted: str = "") -> str:
             out.append('<div style="font-size:11px;text-transform:uppercase;'
                        'letter-spacing:.04em;opacity:.55;margin-top:10px">Still missing'
                        '</div>' + chips(s["label"] for s in gap["missing"]))
+            if gap.get("plausible"):
+                # shown apart from `covered`: these come from a model reading a
+                # sentence, not from an edge in the graph, so the student is
+                # asked to confirm rather than told
+                out.append(
+                    f'<div style="font-size:11px;text-transform:uppercase;'
+                    f'letter-spacing:.04em;opacity:.55;margin-top:8px">'
+                    f'Probablement acquises — à confirmer '
+                    f'({gap["coverage_with_plausible"]:.0%} au total)</div>'
+                    + "".join(
+                        f'<div style="margin-top:4px;font-size:12px">'
+                        f'<b>{html.escape(p["label"])}</b> '
+                        f'<span style="opacity:.55">({p["score"]:.2f})</span><br>'
+                        f'<span style="opacity:.6">{html.escape(p["because"][0])}</span>'
+                        f'</div>' for p in gap["plausible"][:8]))
     out.append("</div>")
     return "".join(out)
 

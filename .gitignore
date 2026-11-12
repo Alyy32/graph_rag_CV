@@ -25,3 +25,16 @@ models/
 
 # dossier de travail du rapport : metriques conservees en local, jamais versionnees
 report/
+
+# collecte emails candidatures : cache et resultats locaux, jamais versionnes
+data/cache/
+data/companies.csv
+data/emails_found.jsonl
+data/domains_done.txt
+data/*.log
+emails/
+data/sirene*_raw.jsonl
+
+# recherche de stage personnelle : outil separe du PFE, jamais versionne ici
+scraper/
+data/fr_check.json

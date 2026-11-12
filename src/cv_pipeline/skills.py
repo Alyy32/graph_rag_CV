@@ -171,6 +171,36 @@ LINKER_THRESHOLD = 0.80
 LINKER_COSINE_FLOOR = 0.60   # the retriever's veto: is this sentence ESCO-like?
 LINKER_TOP_K = 20            # candidates re-ranked; training used 20
 
+# Thresholds for the verification tier of the gap (see gap_against). They are
+# SEPARATE constants from the three above, even where a value coincides, because
+# a threshold is a property of its candidate pool. The activity tier ranks 20
+# candidates drawn from all 13,939 skills; verification ranks only what one
+# occupation requires. Drawing 20 out of 63 gives weaker candidates on average
+# than drawing 20 out of 13,939, so cosines sit lower and the softmax is flatter.
+# Carrying a threshold across that change is the mistake that silenced the
+# activity tier once already -- see the long note above.
+#
+# And the division of labour between the two signals flips here, which is worth
+# stating because it is the opposite of the activity tier. Measured on a student
+# CV against `data scientist`'s 63 requirements:
+#
+#     cos 0.602  p 0.19   perform data cleansing   <- "pipeline de nettoyage"  RIGHT
+#     cos 0.457  p 0.99   draft scientific papers  <- "documentation technique" weak
+#
+# With 20 candidates drawn from 13,939, the retriever's top pick is usually
+# right and the probability is what says whether to trust it. With 20 drawn from
+# 63 requirements that are all plausible for the job, the softmax goes flat and
+# carries almost no information, while the cosine still separates. So here the
+# cosine gates and the cross-encoder only chooses which requirement -- retriever
+# decides WHETHER, cross-encoder decides WHICH.
+#
+# The floor is the one number already calibrated against real CV sentences (the
+# 75th percentile of their best cosine). Against a 63-skill subset the best
+# cosine can only be lower than against all 13,939, so reusing it here is
+# conservative rather than optimistic.
+VERIFY_COSINE_FLOOR = 0.60
+VERIFY_TOP_K = 20
+
 MIN_SENTENCE_WORDS = 5
 MAX_SENTENCES = 60
 MAX_NGRAM = 6
@@ -279,6 +309,10 @@ class SkillExtraction:
     skills: list = field(default_factory=list)
     technologies: list = field(default_factory=list)
     unmatched: list = field(default_factory=list)
+    # The experience sentences, kept so the gap can go back to the CV's own
+    # words. A requirement is covered because of something the candidate wrote,
+    # and that sentence is the explanation the subject asks for.
+    sentences: list = field(default_factory=list)
 
     @property
     def uris(self):
@@ -383,10 +417,12 @@ class SkillExtractor:
         self.onet = load_onet()
         self.tech_lexicon = {fold(name): name for name in self.onet}
         self.labels_en = [self.info[u]["label"] for u in self.uris]
+        self.index = {uri: position for position, uri in enumerate(self.uris)}
         self.threshold = threshold
         self.sentence_threshold = sentence_threshold
         self.linker_threshold = linker_threshold
         self.linker_cosine_floor = linker_cosine_floor
+        self.verify_cosine_floor = VERIFY_COSINE_FLOOR
         self.encoder = encoder
         self._embeddings = None
         self._embeddings_fr = None
@@ -638,6 +674,73 @@ class SkillExtractor:
                 out.append((sentences[index], uri, round(confidence, 4), "linker"))
         return out
 
+    # ------------------------------------------------------- verification tier
+    def verify_requirements(self, requirement_uris, sentences):
+        """Which of these requirements does the CV's own text evidence?
+
+        The restriction is the whole point. `link_sentences` asks the open
+        question -- which of 13,939 competences does this sentence show? -- and
+        has to be timid, because 13,938 answers are wrong. Here the target
+        occupation is known, so the question narrows to "does this sentence show
+        one of the handful this job needs", which is a far easier question and
+        the reason knowing the target job is worth anything at all.
+
+        Returns {requirement_uri: {"sentence", "confidence", "cosine"}} for the
+        requirements some sentence evidences, best sentence per requirement.
+        """
+        if not requirement_uris or not sentences or self.embeddings is None:
+            return {}
+        columns = [self.index[uri] for uri in requirement_uris if uri in self.index]
+        if not columns:
+            return {}
+        pool = [self.uris[c] for c in columns]
+
+        # one encode of the sentences against the cached catalogue, then keep
+        # only the columns this occupation requires
+        similarity = self.similarity(sentences)[:, columns]
+        width = min(VERIFY_TOP_K, similarity.shape[1])
+        order = np.argsort(-similarity, axis=1)[:, :width]
+        best_cosine = np.take_along_axis(similarity, order[:, :1], axis=1)[:, 0]
+
+        found: dict[str, dict] = {}
+
+        def remember(position, slot, score):
+            uri = pool[int(order[position][slot])]
+            cosine = float(similarity[position][int(order[position][slot])])
+            previous = found.get(uri)
+            if previous is None or score > previous["confidence"]:
+                found[uri] = {"sentence": sentences[position],
+                              "confidence": round(float(score), 4),
+                              "cosine": round(cosine, 4)}
+
+        if self.linker is None:
+            for position in range(len(sentences)):
+                if best_cosine[position] >= self.verify_cosine_floor:
+                    remember(position, 0, best_cosine[position])
+            return found
+
+        worth_ranking = [i for i, value in enumerate(best_cosine)
+                         if value >= self.verify_cosine_floor]
+        if not worth_ranking:
+            return {}
+        labels = [self.info[uri]["label"] for uri in pool]
+        try:
+            logits = self.linker.rank([sentences[i] for i in worth_ranking],
+                                      order[worth_ranking], labels)
+        except Exception as problem:            # noqa: BLE001 - degrade, don't die
+            print(f"skill linker unavailable ({problem}); verification skipped",
+                  file=sys.stderr)
+            self.linker = None
+            return self.verify_requirements(requirement_uris, sentences)
+
+        # the cosine already gated; the cross-encoder only re-orders, so the
+        # score kept is the retriever's -- a probability over this pool would be
+        # a number with no meaning behind it
+        for position, index in enumerate(worth_ranking):
+            slot = int(np.argmax(logits[position]))
+            remember(index, slot, float(best_cosine[index]))
+        return found
+
     # ----------------------------------------------------------------- extract
     def extract(self, text: str, use_semantic: bool = True) -> SkillExtraction:
         """Read a CV and return the ESCO skills it demonstrates."""
@@ -698,9 +801,9 @@ class SkillExtractor:
             leftovers = still_unmatched
 
         # competences demonstrated in the experience text rather than listed
+        sentences = self.activity_sentences(text)
         if use_semantic and self.embeddings is not None:
-            for sentence, uri, score, scorer in self.link_sentences(
-                    self.activity_sentences(text)):
+            for sentence, uri, score, scorer in self.link_sentences(sentences):
                 if uri in matched:
                     continue
                 matched[uri] = sentence
@@ -714,29 +817,47 @@ class SkillExtractor:
         order = {"exact": 0, "semantic": 1, "activity": 2}
         skills.sort(key=lambda s: (order.get(s.method, 3), -s.score, s.label))
         return SkillExtraction(skills=skills, technologies=technologies,
-                               unmatched=leftovers)
+                               unmatched=leftovers, sentences=sentences)
 
     # -------------------------------------------------------------- comparison
     def gap_against(self, graph, occupation_uri: str, extraction: SkillExtraction,
-                    relation: str = "essential", hops: int = 1) -> dict:
+                    relation: str = "essential", hops: int = 1,
+                    verify: bool = True) -> dict:
         """Compare the CV's skills with what an occupation requires, through the graph.
 
-        Matching on URIs rather than strings is the point of linking to ESCO:
-        "cybersécurité" in the CV and "cyber security" in the requirement are one
-        node. But CVs name technologies while occupations require competences, so
-        direct URI matching alone scores a developer CV at 0% against `software
-        developer`. Walking HAS_BROADER up from the CV's skills bridges the two --
-        Java and Python both roll up to `computer programming`, which is required.
+        Three tiers, cheapest first, each recording how the requirement was met
+        so a recommendation can be explained rather than asserted.
 
-        Each covered requirement records how it was met, so a recommendation can
-        be explained rather than asserted.
+          direct    the CV holds this exact ESCO node. "cybersécurité" in the CV
+                    and "cyber security" in the requirement are one URI, which
+                    is the whole point of linking to ESCO rather than matching
+                    strings.
+          broader   the CV's skills roll up to it through HAS_BROADER. Java and
+                    Python both roll up to `computer programming`.
+          evidence  neither, but a sentence of the CV demonstrates it, and the
+                    cross-encoder says so with the sentence as proof.
+
+        The third tier exists because the first two are structurally unable to
+        cover a student. Measured on a 5th-year engineering CV against ESCO's
+        `data scientist`: her skills roll up to `computer programming` and
+        `database management systems`, while the occupation requires `data
+        science`, `query languages` and `mathematical modelling` -- disjoint
+        branches of the taxonomy, intersection zero, coverage 0% with the graph
+        live. Walking further up does not help; it reaches 399 skills to cover 8
+        of 63, so it trades a false negative for a false positive, and a skill
+        wrongly marked as held hides a real gap.
+
+        Knowing the target occupation is what rescues it. The graph says which
+        competences the job needs; the model then answers, per requirement,
+        whether the CV's own words evidence it. That is a far narrower question
+        than the activity tier's, which is why it can afford to be less timid.
         """
         required = graph.skills(occupation_uri, relation=relation)
         direct = set(extraction.uris)
         broader = graph.expand_skills(extraction.uris, hops=hops) if hops else {}
         label_of = {s.uri: s.label for s in extraction.skills}
 
-        covered, missing = [], []
+        covered, undecided = [], []
         for requirement in required:
             uri = requirement["uri"]
             if uri in direct:
@@ -746,13 +867,38 @@ class SkillExtractor:
                 covered.append({**requirement, "via": "broader",
                                 "because": [label_of.get(s, s) for s in broader[uri]]})
             else:
+                undecided.append(requirement)
+
+        evidenced = {}
+        if verify and undecided and extraction.sentences:
+            evidenced = self.verify_requirements(
+                [r["uri"] for r in undecided], extraction.sentences)
+
+        # Kept apart from `covered` on purpose. direct and broader are facts
+        # about the graph -- the URI is there or it is not. This tier is a
+        # model's reading of a sentence, and its precision is not yet measured
+        # for want of labelled CV data, so it is offered to the student to
+        # confirm rather than asserted. Reporting it as covered would inflate
+        # the headline number with the one error that hides a real gap.
+        plausible, missing = [], []
+        for requirement in undecided:
+            proof = evidenced.get(requirement["uri"])
+            if proof:
+                plausible.append({**requirement, "via": "evidence",
+                                  "because": [proof["sentence"][:160]],
+                                  "score": proof["cosine"]})
+            else:
                 missing.append(requirement)
 
+        total = len(required) or 1
         return {
             "required": len(required),
             "covered": covered,
+            "plausible": plausible,
             "missing": missing,
-            "coverage": round(len(covered) / len(required), 3) if required else 0.0,
+            "coverage": round(len(covered) / total, 3) if required else 0.0,
+            "coverage_with_plausible":
+                round((len(covered) + len(plausible)) / total, 3) if required else 0.0,
             "expansion_available": bool(broader) or graph.backend == "neo4j",
             "extra": [s for s in extraction.skills
                       if s.uri not in {r["uri"] for r in required}],
