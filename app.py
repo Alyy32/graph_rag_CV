@@ -182,22 +182,89 @@ def get_extractor():
     if _EXTRACTOR is None:
         from src.cv_pipeline.skills import SkillExtractor
         reasoner = None
-        # Off unless asked for. The deduction stage works, but the 7B model it
-        # defaults to was measured as unfit (scripts/bench_deduction.py): it
-        # either abstains or claims 20 competences from four sentences. Showing
-        # that to a student would be worse than showing nothing, so the stage
-        # stays behind a switch until a capable model is configured.
-        #   REASONER_ENABLED=1 REASONER_MODEL=<model> python app.py
-        if os.environ.get("REASONER_ENABLED"):
+        # On when the local model is reachable. It was kept off while the only
+        # model available (qwen2.5:7b) was measured as unfit; qwen3.5:9b was
+        # measured as fit (scripts/bench_deduction.py). REASONER_ENABLED=0
+        # turns it off, and without Ollama running the app simply carries on
+        # without the deduction stage.
+        if os.environ.get("REASONER_ENABLED", "1") not in ("0", "false", "no"):
             from src.cv_pipeline.reasoner import Reasoner
             reasoner = Reasoner()
             if not reasoner.available():
-                logging.warning("REASONER_ENABLED set but %s is unreachable",
+                logging.warning("deduction off: %s is not reachable through Ollama",
                                 reasoner.model)
                 reasoner = None
         _EXTRACTOR = SkillExtractor(encoder=get_matcher().retriever,
                                     reasoner=reasoner)
     return _EXTRACTOR
+
+
+_AGENT = None
+
+
+def get_agent():
+    """The career advisor, sharing the extractor and its local model."""
+    global _AGENT
+    if _AGENT is None:
+        from src.cv_pipeline.agent import CareerAgent
+        matcher = get_matcher()
+        _AGENT = CareerAgent(get_extractor(), matcher.graph, matcher)
+    return _AGENT
+
+
+def ask_agent(question: str, pasted: str = ""):
+    """Answer a student's question, then show how the answer was built.
+
+    The audit is shown with every answer, not hidden behind a debug flag: which
+    tools ran, which job the request resolved to, which skills were deduced and
+    from what sentence, and whether the answer names any skill no tool
+    returned. A student -- or a jury -- should be able to check the advice.
+    """
+    source = pasted if (pasted or "").strip() else _LAST_CV_TEXT
+    question = (question or "").strip()
+    if not source.strip():
+        return ("Colle ton CV ci-dessous, ou importe-le dans l'onglet **CV (PDF)**.", "")
+    if not question:
+        return ("Pose une question, par exemple : *Quelles compétences me manquent "
+                "pour devenir data scientist ?*", "")
+
+    agent = get_agent()
+    from src.cv_pipeline.reasoner import Reasoner
+    if not Reasoner(model=agent.model).available():
+        return (f"Le modèle local `{agent.model}` n'est pas joignable. Lance Ollama, "
+                f"puis `ollama pull {agent.model}` s'il n'est pas installé.", "")
+    try:
+        run = agent.run(source, question)
+    except Exception as problem:                 # noqa: BLE001 - shown, not raised
+        logging.exception("agent failed")
+        return (f"L'agent a échoué : `{type(problem).__name__}: {problem}`", "")
+
+    rows = []
+    calls = ", ".join(
+        html.escape(c["tool"] + (f" ({c['args'].get('target_job', '')})"
+                                 if c.get("args") else ""))
+        for c in run.calls) or "aucun"
+    rows.append(f"<b>Outils appelés :</b> {calls}")
+    if run.resolved_job:
+        rows.append(f"<b>Métier ESCO retenu :</b> {html.escape(run.resolved_job)}")
+    rows.append(f"<b>Temps :</b> {run.seconds:.0f} s, {run.steps} étapes")
+    if run.deduced:
+        items = "".join(
+            f'<li><b>{html.escape(d["label"])}</b> — '
+            f'<span style="opacity:.7">« {html.escape(d["because"])} »</span></li>'
+            for d in run.deduced)
+        rows.append(f"<b>Déduites par le modèle, avec leur preuve :</b><ul>{items}</ul>")
+    if run.invented:
+        rows.append(
+            '<span style="color:#b42318"><b>Attention :</b> la réponse cite des '
+            "compétences qu'aucun outil n'a renvoyées : "
+            + html.escape(", ".join(run.invented)) + ". Ne t'y fie pas.</span>")
+    else:
+        rows.append(f"<b>Vérification :</b> les {len(run.grounded)} compétences ESCO "
+                    "citées viennent toutes des outils ; aucune n'est inventée.")
+    audit = ('<div style="font-size:13px;line-height:1.6;color:var(--body-text-color)">'
+             + "<br>".join(rows) + "</div>")
+    return (run.answer or "_Le modèle n'a pas produit de réponse._", audit)
 
 
 def chips(labels, dim: bool = False) -> str:
@@ -480,6 +547,28 @@ def build(use_reranker_default: bool = True) -> gr.Blocks:
                         read_skills = gr.Button("Read the skills", variant="primary")
                         skills_out = gr.HTML()
 
+                    with gr.Tab("Conseiller"):
+                        gr.Markdown(
+                            "Pose une question sur ton orientation. Un modèle local "
+                            "(qwen3.5, via Ollama) lit ton CV et le compare au métier "
+                            "visé à travers le graphe ESCO. Il ne peut citer que ce "
+                            "que les outils lui renvoient, et chaque réponse est "
+                            "vérifiée — l'audit est affiché en dessous. "
+                            "Compte 30 à 70 secondes.")
+                        question = gr.Textbox(
+                            label="Ta question",
+                            placeholder="Quelles compétences me manquent pour "
+                                        "devenir data scientist ?")
+                        agent_cv = gr.Textbox(
+                            label="Ton CV", lines=8,
+                            placeholder="Colle le texte du CV, ou laisse vide pour "
+                                        "utiliser le PDF importé dans l'onglet CV.")
+                        ask = gr.Button("Demander", variant="primary")
+                        agent_answer = gr.Markdown()
+                        with gr.Accordion("Comment cette réponse a été construite",
+                                          open=True):
+                            agent_audit = gr.HTML()
+
                     with gr.Tab("Performance"):
                         gr.Markdown(PERFORMANCE)
 
@@ -508,6 +597,10 @@ def build(use_reranker_default: bool = True) -> gr.Blocks:
         read_skills.click(render_skills, inputs=[target, pasted], outputs=skills_out)
         target.submit(render_skills, inputs=[target, pasted], outputs=skills_out)
         upload.change(lambda: ("", "", ""), outputs=[box, notice, output])
+        ask.click(ask_agent, inputs=[question, agent_cv],
+                  outputs=[agent_answer, agent_audit])
+        question.submit(ask_agent, inputs=[question, agent_cv],
+                        outputs=[agent_answer, agent_audit])
     return demo
 
 

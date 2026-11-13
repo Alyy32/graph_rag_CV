@@ -40,10 +40,13 @@ import urllib.request
 from dataclasses import dataclass
 
 # Both overridable from the environment, so swapping the model -- or the whole
-# backend -- is a config change and not an edit. The 7B default was measured as
-# unfit for this task: see scripts/bench_deduction.py.
+# backend -- is a config change and not an edit. qwen2.5:7b-instruct, the
+# first default, was measured as unfit (it abstained, or claimed 20 skills
+# from four sentences). qwen3.5:9b, judging one pair at a time, was measured
+# as fit: 16 deductions, identical over 3 runs, 0 malformed replies, and it
+# fits an 8 GB laptop GPU entirely at a 4k context.
 OLLAMA_URL = os.environ.get("REASONER_URL", "http://127.0.0.1:11434/api/chat")
-MODEL = os.environ.get("REASONER_MODEL", "qwen2.5:7b-instruct")
+MODEL = os.environ.get("REASONER_MODEL", "qwen3.5:9b")
 TIMEOUT = 180
 MAX_REQUIREMENTS = 40      # keep the prompt short enough to stay reliable
 MAX_SENTENCES = 30

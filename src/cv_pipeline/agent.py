@@ -21,6 +21,7 @@ from __future__ import annotations
 import json
 import os
 import time
+import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
 
@@ -116,8 +117,14 @@ class CareerAgent:
         request = urllib.request.Request(
             self.url, data=json.dumps(body).encode("utf-8"),
             headers={"Content-Type": "application/json"})
-        with urllib.request.urlopen(request, timeout=600) as response:
-            return json.loads(response.read())["message"]
+        try:
+            with urllib.request.urlopen(request, timeout=600) as response:
+                return json.loads(response.read())["message"]
+        except urllib.error.HTTPError as error:
+            # Ollama explains a 500 in the body; without it the student sees
+            # only "Internal Server Error" and nobody can tell why.
+            detail = error.read().decode("utf-8", "replace")[:300]
+            raise RuntimeError(f"Ollama {error.code}: {detail}") from error
 
     # ------------------------------------------------------------------ tools
     def _read_cv(self, found, run):
