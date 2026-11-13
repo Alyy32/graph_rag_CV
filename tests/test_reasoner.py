@@ -78,3 +78,89 @@ def test_deduce_without_candidates_does_not_call_the_model():
 
     assert Exploding().deduce([], ["une phrase"]) == []
     assert Exploding().deduce([{"uri": "u", "label": "l"}], []) == []
+
+
+# --------------------------------------------------------- the Haiku backend
+#
+# The API is never called here. What must hold is that a different backend
+# cannot widen what the model may say: its reply goes through the same parser,
+# and an out-of-range index from Haiku is dropped exactly as one from qwen is.
+
+class _FakeBlock:
+    def __init__(self, text):
+        self.type = "text"
+        self.text = text
+
+
+class _FakeMessage:
+    def __init__(self, text):
+        self.content = [_FakeBlock(text)]
+
+
+class _FakeMessages:
+    def __init__(self, reply):
+        self.reply = reply
+        self.calls = []
+
+    def create(self, **kwargs):
+        self.calls.append(kwargs)
+        return _FakeMessage(self.reply)
+
+
+class _FakeClient:
+    def __init__(self, reply):
+        self.messages = _FakeMessages(reply)
+
+
+def _haiku_with(reply, monkeypatch):
+    from src.cv_pipeline.reasoner import AnthropicReasoner
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-not-a-real-key")
+    reasoner = AnthropicReasoner()
+    reasoner._client = _FakeClient(reply)
+    return reasoner
+
+
+def test_haiku_backend_needs_a_key_and_reports_it(monkeypatch):
+    from src.cv_pipeline.reasoner import AnthropicReasoner
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("ANTHROPIC_AUTH_TOKEN", raising=False)
+    assert AnthropicReasoner().available() is False
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "x")
+    assert AnthropicReasoner().available() is True
+
+
+def test_haiku_reply_goes_through_the_same_guard(monkeypatch):
+    """An index Haiku invents is dropped, same as a qwen one."""
+    reasoner = _haiku_with('[{"c": 0, "p": 1}, {"c": 9, "p": 0}]', monkeypatch)
+    reqs = [{"uri": "u0", "label": "data science"},
+            {"uri": "u1", "label": "statistics"}]
+    out = reasoner.deduce(reqs, ["une phrase", "j'ai entraîné un modèle"])
+    assert [d.uri for d in out] == ["u0"]
+    assert out[0].sentence == "j'ai entraîné un modèle"
+    assert reasoner.last_rejected == 1
+
+
+def test_haiku_is_called_with_the_pinned_model_and_no_sampling(monkeypatch):
+    """No temperature/top_p/top_k: the API rejects them for this model, and a
+    stray sampling argument would be a 400 in production, not a test failure."""
+    reasoner = _haiku_with("[]", monkeypatch)
+    reasoner.deduce([{"uri": "u0", "label": "x"}], ["s"])
+    call = reasoner._client.messages.calls[-1]
+    assert call["model"] == "claude-haiku-5-5"
+    for forbidden in ("temperature", "top_p", "top_k"):
+        assert forbidden not in call
+
+
+def test_an_api_failure_yields_no_claims_not_a_crash(monkeypatch):
+    """A failed call must mean 'missing', never 'held'."""
+    class Broken:
+        class messages:
+            @staticmethod
+            def create(**kwargs):
+                raise RuntimeError("network down")
+
+    from src.cv_pipeline.reasoner import AnthropicReasoner
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "x")
+    reasoner = AnthropicReasoner()
+    reasoner._client = Broken()
+    assert reasoner.deduce([{"uri": "u", "label": "l"}], ["s"]) == []

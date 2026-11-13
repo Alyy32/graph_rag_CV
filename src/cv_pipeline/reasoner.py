@@ -188,8 +188,11 @@ class Reasoner:
 
         try:
             self.last_raw = self.generate(SYSTEM, prompt)
-        except (urllib.error.URLError, OSError, ValueError) as problem:
-            print(f"reasoner unavailable ({problem}); deduction skipped")
+        except Exception as problem:             # noqa: BLE001 - any backend
+            # A failed call yields no claims, which is the safe direction: the
+            # gap then reports the requirement as missing, never as held.
+            print(f"reasoner unavailable ({type(problem).__name__}: {problem}); "
+                  "deduction skipped")
             return []
 
         pairs, self.last_rejected = self.parse(
@@ -197,3 +200,50 @@ class Reasoner:
         return [Deduction(uri=requirements[c]["uri"],
                           label=requirements[c]["label"],
                           sentence=sentences[p]) for c, p in pairs]
+
+
+class AnthropicReasoner(Reasoner):
+    """The same constrained deduction, run on Claude Haiku 5.5 through the API.
+
+    Only `generate` and `available` differ from the local backend. The guard --
+    `parse`, the index checks, one claim per requirement -- is inherited
+    unchanged, so swapping the model cannot widen what it is allowed to say.
+
+    Haiku 5.5 takes no `temperature`, `top_p` or `top_k` (the Messages API
+    rejects them for this model), so this backend cannot be made bit-for-bit
+    reproducible by a seed. Reproducibility is measured instead, by repeated
+    identical runs in scripts/bench_deduction.py, and reported as a rate.
+    """
+
+    def __init__(self, model: str = "claude-haiku-5-5", timeout: int = 120):
+        super().__init__(model=model, url="anthropic", timeout=timeout)
+        self._client = None
+
+    @staticmethod
+    def has_key() -> bool:
+        """Is a key present? Checked without reading or printing its value."""
+        return bool(os.environ.get("ANTHROPIC_API_KEY")
+                    or os.environ.get("ANTHROPIC_AUTH_TOKEN"))
+
+    def available(self) -> bool:
+        return self.has_key()
+
+    def _client_or_create(self):
+        if self._client is None:
+            import anthropic
+            self._client = anthropic.Anthropic(timeout=self.timeout, max_retries=2)
+        return self._client
+
+    def generate(self, system: str, user: str) -> str:
+        message = self._client_or_create().messages.create(
+            model=self.model,
+            max_tokens=1024,
+            # Haiku 5.5 thinks by default; for selecting integers from a short
+            # list, low effort is the setting that matches the task. Measured,
+            # not assumed -- see scripts/bench_deduction.py.
+            output_config={"effort": "low"},
+            system=system,
+            messages=[{"role": "user", "content": user}],
+        )
+        return "".join(block.text for block in message.content
+                       if getattr(block, "type", "") == "text")

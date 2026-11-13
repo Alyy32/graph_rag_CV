@@ -74,13 +74,21 @@ Je participe à la désinfection du matériel chirurgical avant chaque intervent
 def main() -> int:
     from src.cv_pipeline.graph import EscoGraph
     from src.cv_pipeline.match import OccupationMatcher
-    from src.cv_pipeline.reasoner import Reasoner
+    import os
+    from src.cv_pipeline.reasoner import AnthropicReasoner, Reasoner
     from src.cv_pipeline.skills import SkillExtractor
 
-    reasoner = Reasoner()
+    # REASONER_BACKEND=anthropic runs Claude Haiku 5.5; the default stays the
+    # local model so the comparison in the report is run, not assumed.
+    if os.environ.get("REASONER_BACKEND", "ollama") == "anthropic":
+        reasoner = AnthropicReasoner()
+    else:
+        reasoner = Reasoner()
     if not reasoner.available():
-        print(f"no local model reachable ({reasoner.model}); start Ollama first")
+        print(f"no backend available ({reasoner.model}): for anthropic, set "
+              "ANTHROPIC_API_KEY; for ollama, start it")
         return 1
+    repeats = int(os.environ.get("BENCH_REPEATS", "3"))
 
     graph = EscoGraph()
     matcher = OccupationMatcher(use_reranker=False)
@@ -93,9 +101,18 @@ def main() -> int:
         uri = matcher.match([target], top_n=1)[0].matches[0].uri
 
         before = extractor.gap_against(graph, uri, found, reason=False)
-        started = time.time()
-        after = extractor.gap_against(graph, uri, found, reason=True)
-        elapsed = time.time() - started
+        # Run the same request several times. Without a seed, a non-zero
+        # temperature or a model that samples, a single run proves nothing:
+        # the figure reported is the set of claims that appeared in EVERY run.
+        runs = []
+        for _ in range(repeats):
+            started = time.time()
+            runs.append(extractor.gap_against(graph, uri, found, reason=True))
+            runs[-1]["_seconds"] = time.time() - started
+        after = runs[-1]
+        elapsed = sum(r["_seconds"] for r in runs) / len(runs)
+        stable = set.intersection(*[{d["uri"] for d in r["deduced"]} for r in runs])
+        flips = len({d["uri"] for r in runs for d in r["deduced"]} - stable)
 
         rejected = reasoner.last_rejected
         claims = len(after["deduced"]) + rejected
@@ -109,6 +126,8 @@ def main() -> int:
         print(f"    + déduction     {after['coverage_with_deduced']:>6.1%}"
               f"   (+{len(after['deduced'])} compétences, {elapsed:.0f}s)")
         print(f"    revendications rejetées par le garde-fou : {rejected}/{claims}")
+        print(f"    stabilité sur {repeats} passes : {len(stable)} constantes, "
+              f"{flips} qui varient")
         for entry in after["deduced"]:
             print(f"       {entry['label'][:42]:<42} <- {entry['because'][0][:48]}")
         print()
@@ -122,6 +141,9 @@ def main() -> int:
             "deduced": [{"label": e["label"], "because": e["because"][0]}
                         for e in after["deduced"]],
             "rejected_claims": rejected,
+            "stable_claims": len(stable),
+            "unstable_claims": flips,
+            "repeats": repeats,
             "seconds": round(elapsed, 1),
         }
 
@@ -139,6 +161,7 @@ def main() -> int:
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps({
         "model": reasoner.model, "graph": graph.backend,
+        "backend": type(reasoner).__name__, "repeats": repeats,
         "per_cv": results, "totals": totals,
         "rejection_rate": round(rate, 3),
     }, indent=2, ensure_ascii=False), encoding="utf-8")
