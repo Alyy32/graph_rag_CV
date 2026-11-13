@@ -1,0 +1,150 @@
+"""The agent loop and its grounding check, with a scripted model.
+
+Nothing here starts Ollama or loads a model. The model is replaced by a script
+of replies, the pipeline by small fakes, so what is tested is the loop itself:
+tools are dispatched, the step cap holds, and an answer naming a skill no tool
+returned is caught.
+"""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from src.cv_pipeline.agent import MAX_STEPS, CareerAgent, longest_matches  # noqa: E402
+
+CATALOGUE = ["data science", "perform data cleansing", "manage data",
+             "manage data collection systems", "cook pasta dishes"]
+
+
+class FakeExtractor:
+    def __init__(self, reasoner=None):
+        self.labels_en = CATALOGUE
+        self.reasoner = reasoner
+        self.gap_calls = []
+
+    def extract(self, text):
+        return SimpleNamespace(
+            skills=[SimpleNamespace(label="perform data cleansing")],
+            technologies=[SimpleNamespace(name="pandas")])
+
+    def gap_against(self, graph, uri, found, reason=False):
+        self.gap_calls.append(reason)
+        return {"covered": [{"label": "perform data cleansing"}],
+                "plausible": [],
+                "deduced": [{"label": "data science",
+                             "because": ["J'ai entraîné un modèle"]}],
+                "missing": [{"label": "manage data collection systems"}]}
+
+
+class FakeMatcher:
+    def match(self, titles, top_n=1):
+        hit = SimpleNamespace(title="data scientist", uri="occ:ds")
+        return [SimpleNamespace(matches=[hit])]
+
+
+def scripted(*replies):
+    queue = list(replies)
+
+    def chat(messages):
+        return queue.pop(0)
+    return chat
+
+
+def tool(name, **args):
+    return {"role": "assistant", "content": "",
+            "tool_calls": [{"function": {"name": name, "arguments": args}}]}
+
+
+def say(text):
+    return {"role": "assistant", "content": text}
+
+
+def agent_with(*replies, reasoner=None):
+    extractor = FakeExtractor(reasoner)
+    return CareerAgent(extractor, graph=None, matcher=FakeMatcher(),
+                       chat=scripted(*replies)), extractor
+
+
+def test_tools_are_dispatched_and_the_answer_is_grounded():
+    agent, extractor = agent_with(
+        tool("read_cv"), tool("skill_gap", target_job="Data Scientist"),
+        say("Acquis : perform data cleansing. Probable : data science. "
+            "Manque : manage data collection systems."))
+    run = agent.run("cv", "question")
+    assert [c["tool"] for c in run.calls] == ["read_cv", "skill_gap"]
+    assert run.resolved_job == "data scientist"
+    assert run.steps == 3
+    assert run.invented == []
+    assert set(run.grounded) == {"perform data cleansing", "data science",
+                                 "manage data collection systems"}
+    assert [d["label"] for d in run.deduced] == ["data science"]
+
+
+def test_a_skill_no_tool_returned_is_reported_as_invented():
+    agent, _ = agent_with(tool("read_cv"),
+                          say("Tu maîtrises perform data cleansing et cook pasta dishes."))
+    run = agent.run("cv", "question")
+    assert run.invented == ["cook pasta dishes"]
+    assert run.grounded == ["perform data cleansing"]
+
+
+def test_a_nested_label_is_not_counted_as_invented():
+    """The real false positive from the qwen3.5:9b run."""
+    assert longest_matches({"manage data", "manage data collection systems"}) == \
+        {"manage data collection systems"}
+    agent, _ = agent_with(tool("skill_gap", target_job="data scientist"),
+                          say("Il manque : manage data collection systems."))
+    assert agent.run("cv", "q").invented == []
+
+
+def test_the_step_cap_holds_when_the_model_never_stops_calling_tools():
+    agent, _ = agent_with(*[tool("read_cv") for _ in range(MAX_STEPS)])
+    run = agent.run("cv", "question")
+    assert run.steps == MAX_STEPS
+    assert run.answer == ""
+
+
+def test_an_unknown_tool_returns_an_error_instead_of_raising():
+    agent, _ = agent_with(tool("search_offers", city="Dijon"), say("Désolé."))
+    run = agent.run("cv", "question")
+    assert run.calls[0]["tool"] == "search_offers"
+    assert run.answer == "Désolé."
+
+
+def test_skill_gap_with_no_job_does_not_call_the_graph():
+    agent, extractor = agent_with(tool("skill_gap", target_job="  "), say("ok"))
+    agent.run("cv", "q")
+    assert extractor.gap_calls == []
+
+
+def test_deduction_runs_inside_skill_gap_only_when_a_reasoner_exists():
+    agent, extractor = agent_with(tool("skill_gap", target_job="ds"), say("ok"))
+    agent.run("cv", "q")
+    assert extractor.gap_calls == [False]
+
+    reasoner = SimpleNamespace(num_ctx=4096)
+    agent, extractor = agent_with(tool("skill_gap", target_job="ds"), say("ok"),
+                                  reasoner=reasoner)
+    agent.run("cv", "q")
+    assert extractor.gap_calls == [True]
+
+
+def test_deduction_shares_the_agents_context_size():
+    """Ollama reloads the model when num_ctx changes; both must ask for the same."""
+    reasoner = SimpleNamespace(num_ctx=4096)
+    agent, _ = agent_with(reasoner=reasoner)
+    assert reasoner.num_ctx == agent.num_ctx
+
+
+def test_string_arguments_from_the_model_are_parsed():
+    reply = {"role": "assistant", "content": "",
+             "tool_calls": [{"function": {"name": "skill_gap",
+                                          "arguments": '{"target_job": "ds"}'}}]}
+    agent, extractor = agent_with(reply, say("ok"))
+    run = agent.run("cv", "q")
+    assert run.calls[0]["args"] == {"target_job": "ds"}
+    assert extractor.gap_calls == [False]

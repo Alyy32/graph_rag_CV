@@ -1,0 +1,194 @@
+"""A career-guidance agent that may only talk about what the pipeline returned.
+
+The model decides which tool to call and writes the answer; everything it says
+about the student's skills must come out of a tool. Two tools for now:
+
+    read_cv            the ESCO skills the extractor found in the CV
+    skill_gap(job)     covered / plausible / deduced / missing for a target job,
+                       from Neo4j, with deduction run on the same local model
+
+The model's prose is the one place invention could still hide, so every run is
+checked afterwards: each ESCO skill named in the answer is matched against the
+labels the tools actually returned, and anything else is reported as invented.
+On qwen3.5:9b that count was 0 of 65 on the benchmark CVs.
+
+There is deliberately no offer search yet. No offer source exists, and a
+`search_offers` tool with nothing behind it would invite exactly the invention
+this design exists to prevent.
+"""
+from __future__ import annotations
+
+import json
+import os
+import time
+import urllib.request
+from dataclasses import dataclass, field
+
+URL = os.environ.get("REASONER_URL", "http://127.0.0.1:11434/api/chat")
+MODEL = os.environ.get("AGENT_MODEL", os.environ.get("REASONER_MODEL", "qwen3.5:9b"))
+# The agent's conversation carries the CV and tool results, so it needs more
+# room than a single yes/no question. At 8192 qwen3.5:9b runs 12% on the CPU
+# on an 8 GB card; measured as acceptable (70 C, nothing failed).
+NUM_CTX = int(os.environ.get("AGENT_NUM_CTX", "8192"))
+MAX_STEPS = 4
+MAX_MISSING = 25          # keep tool output, and so the context, bounded
+
+SYSTEM = """Tu es un conseiller d'orientation pour des étudiants.
+Tu disposes d'outils qui lisent le CV de l'étudiant et comparent ses compétences
+à un métier, à partir du référentiel ESCO.
+Règles :
+- Utilise les outils pour toute affirmation sur les compétences de l'étudiant.
+- Cite les compétences EXACTEMENT comme les outils les renvoient, en anglais.
+- Ne mentionne aucune compétence qu'un outil n'a pas renvoyée.
+- Une compétence « deduced » est déduite d'une phrase du CV : présente-la comme
+  probable et cite la phrase, pour que l'étudiant puisse la confirmer.
+- Réponds en français, brièvement."""
+
+TOOLS = [
+    {"type": "function", "function": {
+        "name": "read_cv",
+        "description": "Renvoie les compétences ESCO trouvées dans le CV de l'étudiant.",
+        "parameters": {"type": "object", "properties": {}, "required": []}}},
+    {"type": "function", "function": {
+        "name": "skill_gap",
+        "description": ("Compare le CV à un métier visé. Renvoie les compétences "
+                        "couvertes, plausibles, déduites de l'expérience, et "
+                        "manquantes pour ce métier."),
+        "parameters": {"type": "object",
+                       "properties": {"target_job": {
+                           "type": "string",
+                           "description": "Intitulé du métier visé, en anglais"}},
+                       "required": ["target_job"]}}},
+]
+
+
+def longest_matches(labels):
+    """Drop labels found only as part of a longer label also found.
+
+    ESCO has both `manage data` and `manage data collection systems`; an answer
+    quoting the second contains the first as a substring, which a naive check
+    counts as an invention.
+    """
+    return {label for label in labels
+            if not any(label != other and label in other for other in labels)}
+
+
+@dataclass
+class AgentRun:
+    answer: str = ""
+    calls: list = field(default_factory=list)
+    resolved_job: str | None = None
+    steps: int = 0
+    seconds: float = 0.0
+    returned: set = field(default_factory=set)   # lowercased labels tools returned
+    deduced: list = field(default_factory=list)  # skill_gap's deduced entries
+    grounded: list = field(default_factory=list)
+    invented: list = field(default_factory=list)
+
+
+class CareerAgent:
+    """Tool loop over the existing pipeline, with a grounding check at the end."""
+
+    def __init__(self, extractor, graph, matcher, model: str = MODEL,
+                 url: str = URL, num_ctx: int = NUM_CTX, chat=None):
+        self.extractor = extractor
+        self.graph = graph
+        self.matcher = matcher
+        self.model = model
+        self.url = url
+        self.num_ctx = num_ctx
+        self._chat = chat or self._ollama_chat
+        # Deduction and conversation share one model. Ollama reloads a model
+        # whenever num_ctx changes, so they must ask for the same context or
+        # every tool call would cost a ~40 s reload.
+        reasoner = getattr(extractor, "reasoner", None)
+        if reasoner is not None and hasattr(reasoner, "num_ctx"):
+            reasoner.num_ctx = num_ctx
+        self.catalogue = {label.lower() for label in extractor.labels_en
+                          if len(label.split()) >= 2}
+
+    # ---------------------------------------------------------------- backend
+    def _ollama_chat(self, messages):
+        body = {"model": self.model, "messages": messages, "tools": TOOLS,
+                "stream": False,
+                "options": {"temperature": 0, "seed": 0, "num_ctx": self.num_ctx,
+                            "num_predict": 4096}}
+        request = urllib.request.Request(
+            self.url, data=json.dumps(body).encode("utf-8"),
+            headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(request, timeout=600) as response:
+            return json.loads(response.read())["message"]
+
+    # ------------------------------------------------------------------ tools
+    def _read_cv(self, found, run):
+        labels = [s.label for s in found.skills] + [t.name for t in found.technologies]
+        run.returned.update(label.lower() for label in labels)
+        return {"skills": labels}
+
+    def _skill_gap(self, found, run, target_job):
+        job = str(target_job or "").strip()
+        if not job:
+            return {"error": "target_job manquant"}
+        top = self.matcher.match([job], top_n=1)[0].matches[0]
+        run.resolved_job = top.title
+        gap = self.extractor.gap_against(self.graph, top.uri, found,
+                                         reason=self.extractor.reasoner is not None)
+        payload = {
+            "matched_job": top.title,
+            "covered": [c["label"] for c in gap["covered"]],
+            "plausible": [p["label"] for p in gap["plausible"]],
+            "deduced": [{"label": d["label"], "because": d["because"][0]}
+                        for d in gap.get("deduced", [])],
+            "missing": [m["label"] for m in gap["missing"]][:MAX_MISSING],
+        }
+        for key in ("covered", "plausible", "missing"):
+            run.returned.update(label.lower() for label in payload[key])
+        run.returned.update(d["label"].lower() for d in payload["deduced"])
+        run.deduced = payload["deduced"]
+        return payload
+
+    def call_tool(self, name, args, found, run):
+        if name == "read_cv":
+            return self._read_cv(found, run)
+        if name == "skill_gap":
+            return self._skill_gap(found, run, (args or {}).get("target_job", ""))
+        return {"error": f"outil inconnu: {name}"}
+
+    # ------------------------------------------------------------------- loop
+    def run(self, cv_text: str, question: str) -> AgentRun:
+        found = self.extractor.extract(cv_text)
+        run = AgentRun()
+        messages = [{"role": "system", "content": SYSTEM},
+                    {"role": "user", "content": f"Mon CV :\n{cv_text}\n\n{question}"}]
+        started = time.time()
+        for step in range(1, MAX_STEPS + 1):
+            run.steps = step
+            message = self._chat(messages)
+            messages.append(message)
+            tool_calls = message.get("tool_calls") or []
+            if not tool_calls:
+                run.answer = message.get("content", "") or ""
+                break
+            for call in tool_calls:
+                function = call.get("function", {})
+                name, args = function.get("name", ""), function.get("arguments", {})
+                if isinstance(args, str):
+                    try:
+                        args = json.loads(args)
+                    except ValueError:
+                        args = {}
+                run.calls.append({"tool": name, "args": args})
+                result = self.call_tool(name, args, found, run)
+                messages.append({"role": "tool", "tool_name": name,
+                                 "content": json.dumps(result, ensure_ascii=False)})
+        run.seconds = time.time() - started
+        self.check_grounding(run)
+        return run
+
+    def check_grounding(self, run: AgentRun) -> AgentRun:
+        """Which ESCO skills the answer names, and whether a tool returned each."""
+        lowered = run.answer.lower()
+        named = longest_matches({label for label in self.catalogue if label in lowered})
+        run.grounded = sorted(named & run.returned)
+        run.invented = sorted(named - run.returned)
+        return run
