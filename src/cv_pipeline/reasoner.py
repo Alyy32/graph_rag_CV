@@ -67,6 +67,27 @@ Règles absolues :
 - Si aucune compétence n'est démontrée, réponds []."""
 
 
+# The framing the pipeline actually uses. Asking a 9B model to sweep a list of
+# 15-40 competences in one reply failed both ways it can fail: with thinking off
+# it answered [] instantly every time; with thinking on it reasoned well but ran
+# out of context before writing the answer (done_reason=length after ~3,500
+# tokens). One yes/no question per (sentence, requirement) pair -- the pairs
+# chosen by the retriever -- is short enough to answer without thinking, and is
+# how the closest published system frames matching too (CareerPathKG, EACL 2026,
+# uses a binary f_match classifier per skill/requirement pair).
+PAIR_SYSTEM = """Tu évalues si une phrase de CV démontre une compétence professionnelle.
+Une phrase démontre une compétence si la personne a manifestement exercé cette
+compétence pour faire ce qu'elle décrit, même sans la nommer.
+Exemple : « J'ai corrigé les bugs signalés par les utilisateurs » démontre
+« debug software ». « J'ai rédigé le guide utilisateur » ne démontre pas
+« debug software ».
+Réponds uniquement {"demontre": true} ou {"demontre": false}."""
+
+# The whole of what the model may say about a pair: one boolean.
+PAIR_SCHEMA = {"type": "object",
+               "properties": {"demontre": {"type": "boolean"}},
+               "required": ["demontre"], "additionalProperties": False}
+
 @dataclass
 class Deduction:
     """One accepted inference: this requirement, shown by this sentence."""
@@ -87,7 +108,20 @@ class Reasoner:
         self.url = url
         self.timeout = timeout
         self.last_raw = ""
+        self.last_thinking = ""
         self.last_rejected = 0
+        self.last_judged = 0
+        # Set per call by `deduce`: the JSON schema of the only replies allowed.
+        self._format = None
+        # A small context keeps the model inside 8 GB of VRAM: the prompts here
+        # stay under ~1,500 tokens, and it is the context window, not the
+        # weights, that quietly pushes a 9B model out of VRAM into scarce RAM.
+        self.num_ctx = int(os.environ.get("REASONER_NUM_CTX", "4096"))
+        # Thinking models spend tokens reasoning before they answer, and those
+        # count against num_predict; 512 would cut the answer off mid-thought.
+        self.num_predict = int(os.environ.get("REASONER_NUM_PREDICT", "4096"))
+        think = os.environ.get("REASONER_THINK")
+        self.think = None if think is None else think not in ("0", "false", "no")
 
     # ------------------------------------------------------------- the backend
     def available(self) -> bool:
@@ -103,7 +137,7 @@ class Reasoner:
 
     def generate(self, system: str, user: str) -> str:
         """The only backend-specific call. Temperature 0, so a run reproduces."""
-        payload = json.dumps({
+        body = {
             "model": self.model,
             "messages": [{"role": "system", "content": system},
                          {"role": "user", "content": user}],
@@ -112,13 +146,43 @@ class Reasoner:
             # otherwise, and the same prompt returned [] on one run and 20
             # claims on the next -- which would make every figure in the report
             # unreproducible.
-            "options": {"temperature": 0, "seed": 0, "num_predict": 512},
-        }).encode("utf-8")
+            "options": {"temperature": 0, "seed": 0,
+                        "num_predict": self.num_predict, "num_ctx": self.num_ctx},
+        }
+        if self._format is not None:
+            # Constrained decoding: the model cannot emit a token that would
+            # break this schema, so malformed JSON and out-of-range indices are
+            # prevented at generation time. `parse` still checks afterwards --
+            # the schema is the first gate, not the only one.
+            body["format"] = self._format
+        if self.think is not None:
+            body["think"] = self.think
         request = urllib.request.Request(
-            self.url, data=payload, headers={"Content-Type": "application/json"})
+            self.url, data=json.dumps(body).encode("utf-8"),
+            headers={"Content-Type": "application/json"})
         with urllib.request.urlopen(request, timeout=self.timeout) as response:
-            body = json.loads(response.read())
-        return body.get("message", {}).get("content", "")
+            reply = json.loads(response.read())
+        message = reply.get("message", {})
+        self.last_thinking = message.get("thinking", "") or ""
+        return message.get("content", "")
+
+    @staticmethod
+    def schema(n_requirements: int, n_sentences: int) -> dict:
+        """The only replies allowed: an array of {c, p} with c and p drawn from
+        the indices actually offered. Enumerating them, rather than giving a
+        range, is what makes an invented index unrepresentable."""
+        return {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "c": {"type": "integer", "enum": list(range(n_requirements))},
+                    "p": {"type": "integer", "enum": list(range(n_sentences))},
+                },
+                "required": ["c", "p"],
+                "additionalProperties": False,
+            },
+        }
 
     # ----------------------------------------------------------------- parsing
     @staticmethod
@@ -186,6 +250,9 @@ class Reasoner:
             f"{i}. {r['label']}" for i, r in enumerate(requirements))
         prompt += "\n\nJSON :"
 
+        use_schema = os.environ.get("REASONER_SCHEMA", "1") not in ("0", "false", "no")
+        self._format = (self.schema(len(requirements), len(sentences))
+                        if use_schema else None)
         try:
             self.last_raw = self.generate(SYSTEM, prompt)
         except Exception as problem:             # noqa: BLE001 - any backend
@@ -201,6 +268,62 @@ class Reasoner:
                           label=requirements[c]["label"],
                           sentence=sentences[p]) for c, p in pairs]
 
+
+    # ----------------------------------------------------------- pair judging
+    @staticmethod
+    def read_verdict(raw: str):
+        """True, False, or None when the reply is not the one allowed shape."""
+        block = re.search(r"\{.*\}", raw or "", re.S)
+        if not block:
+            return None
+        try:
+            value = json.loads(block.group(0)).get("demontre")
+        except (ValueError, TypeError, AttributeError):
+            return None
+        return value if isinstance(value, bool) else None
+
+    def judge(self, sentence: str, label: str):
+        """Does this sentence demonstrate this competence? True / False / None."""
+        self._format = PAIR_SCHEMA
+        previous_think = self.think
+        if self.think is None:
+            # short questions need no chain of thought, and with it on a
+            # thinking model spends minutes on what is a yes/no
+            self.think = False
+        try:
+            raw = self.generate(PAIR_SYSTEM,
+                                f"Phrase : {sentence}\nCompétence : {label}")
+        finally:
+            self.think = previous_think
+        return self.read_verdict(raw)
+
+    def deduce_pairs(self, pairs) -> list:
+        """Judge (requirement, sentence) pairs the retriever proposed.
+
+        Returns a Deduction for each pair judged true, one per requirement.
+        A failed call or a malformed reply counts as "no": the requirement then
+        stays missing, which is the safe direction.
+        """
+        self.last_raw, self.last_rejected, self.last_judged = "", 0, 0
+        accepted, held = [], set()
+        for requirement, sentence in pairs:
+            if requirement["uri"] in held:
+                continue
+            try:
+                verdict = self.judge(sentence, requirement["label"])
+            except Exception as problem:         # noqa: BLE001 - any backend
+                print(f"reasoner unavailable ({type(problem).__name__}: {problem}); "
+                      "deduction stopped")
+                break
+            self.last_judged += 1
+            if verdict is None:
+                self.last_rejected += 1          # not the one allowed shape
+            elif verdict:
+                held.add(requirement["uri"])
+                accepted.append(Deduction(uri=requirement["uri"],
+                                          label=requirement["label"],
+                                          sentence=sentence))
+        return accepted
 
 class AnthropicReasoner(Reasoner):
     """The same constrained deduction, run on Claude Haiku 5.5 through the API.

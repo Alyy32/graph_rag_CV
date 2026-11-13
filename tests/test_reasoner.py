@@ -164,3 +164,77 @@ def test_an_api_failure_yields_no_claims_not_a_crash(monkeypatch):
     reasoner = AnthropicReasoner()
     reasoner._client = Broken()
     assert reasoner.deduce([{"uri": "u", "label": "l"}], ["s"]) == []
+
+
+# ------------------------------------------------------------ pair judging
+#
+# The framing the pipeline uses: one yes/no per (sentence, requirement) pair.
+# What the model may say shrinks to a single boolean, so the guard is whether
+# anything other than exactly that shape is ever read as "yes".
+
+def test_only_a_true_boolean_counts_as_yes():
+    read = Reasoner.read_verdict
+    assert read('{"demontre": true}') is True
+    assert read('{"demontre": false}') is False
+    # anything that is not the one allowed shape is not a yes
+    for raw in ('{"demontre": "true"}', '{"demontre": 1}', '{"yes": true}',
+                'oui', '', '{}', '[true]', 'true'):
+        assert read(raw) is None
+
+
+def test_prose_around_the_verdict_is_tolerated():
+    assert Reasoner.read_verdict('Réponse : {"demontre": true} voilà') is True
+
+
+class _Scripted(Reasoner):
+    """A reasoner whose model answers from a script, never from a network."""
+
+    def __init__(self, answers):
+        super().__init__()
+        self.answers = list(answers)
+        self.asked = []
+
+    def generate(self, system, user):
+        self.asked.append(user)
+        return self.answers.pop(0)
+
+
+def test_deduce_pairs_keeps_only_yes_and_counts_malformed():
+    reqs = [{"uri": "u0", "label": "data science"},
+            {"uri": "u1", "label": "statistics"},
+            {"uri": "u2", "label": "cooking"}]
+    pairs = [(reqs[0], "j'ai entraîné un modèle"),
+             (reqs[1], "j'ai entraîné un modèle"),
+             (reqs[2], "j'ai entraîné un modèle")]
+    reasoner = _Scripted(['{"demontre": true}', 'peut-être', '{"demontre": false}'])
+    out = reasoner.deduce_pairs(pairs)
+    assert [d.uri for d in out] == ["u0"]
+    assert reasoner.last_judged == 3
+    assert reasoner.last_rejected == 1
+
+
+def test_a_requirement_is_judged_once_held():
+    """Once a requirement is evidenced, later pairs for it are not asked."""
+    req = {"uri": "u0", "label": "data science"}
+    reasoner = _Scripted(['{"demontre": true}', '{"demontre": true}'])
+    out = reasoner.deduce_pairs([(req, "phrase A"), (req, "phrase B")])
+    assert len(out) == 1 and out[0].sentence == "phrase A"
+    assert len(reasoner.asked) == 1
+
+
+def test_judging_a_pair_never_leaves_thinking_on_by_accident():
+    """judge() turns thinking off for its short question and restores the
+    caller's setting afterwards."""
+    reasoner = _Scripted(['{"demontre": false}'])
+    assert reasoner.think is None
+    reasoner.judge("phrase", "compétence")
+    assert reasoner.think is None
+
+
+def test_a_failed_call_stops_deduction_without_claims():
+    class Down(Reasoner):
+        def generate(self, system, user):
+            raise OSError("connection refused")
+
+    req = {"uri": "u0", "label": "x"}
+    assert Down().deduce_pairs([(req, "s"), (req, "t")]) == []

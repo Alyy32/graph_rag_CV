@@ -225,6 +225,14 @@ VERIFY_TOP_K = 20
 # project turned out to be biased towards IT for exactly the opposite reason.
 TRANSVERSAL_DEMAND = 22
 
+# Requirements proposed to the deduction model per CV sentence. Three keeps a
+# CV of ~10 sentences to ~30 yes/no questions (5-25 s on an 8 GB laptop GPU),
+# and is enough to reach the right requirement whenever the retriever ranks it
+# near the top -- which is the limit of this stage: a requirement the retriever
+# never proposes cannot be deduced, e.g. `debug software` for "je corrige les
+# anomalies", where the retriever proposed `ICT debugging tools` instead.
+DEDUCE_TOP_K = 3
+
 MIN_SENTENCE_WORDS = 5
 MAX_SENTENCES = 60
 MAX_NGRAM = 6
@@ -701,6 +709,29 @@ class SkillExtractor:
                 out.append((sentences[index], uri, round(confidence, 4), "linker"))
         return out
 
+    # --------------------------------------------------------- deduction pairs
+    def deduction_pairs(self, requirements, sentences, per_sentence: int = DEDUCE_TOP_K):
+        """The (requirement, sentence) pairs worth asking a model about.
+
+        For each sentence, the `per_sentence` requirements the retriever ranks
+        closest. The model never sees a pair the retriever did not propose, so
+        what the deduction stage can claim is bounded by the graph twice over:
+        the requirements come from the occupation's edges, the pairing from the
+        embedding space. Without an encoder there are no pairs, and no claims.
+        """
+        if not requirements or not sentences or self.embeddings is None:
+            return []
+        columns = [self.index[r["uri"]] for r in requirements if r["uri"] in self.index]
+        known = [r for r in requirements if r["uri"] in self.index]
+        if not columns:
+            return []
+        similarity = self.similarity(sentences)[:, columns]
+        pairs = []
+        for row, sentence in enumerate(sentences):
+            for column in np.argsort(-similarity[row])[:per_sentence]:
+                pairs.append((known[int(column)], sentence))
+        return pairs
+
     # ------------------------------------------------------- verification tier
     def verify_requirements(self, requirement_uris, sentences):
         """Which of these requirements does the CV's own text evidence?
@@ -935,17 +966,19 @@ class SkillExtractor:
                 missing.append(requirement)
 
         # Last and only generative step, over what the first three tiers could
-        # not settle. The model picks from these requirements by index and can
-        # return nothing else, so a deduction is wrong or absent -- never
-        # invented. Kept in its own bucket for the same reason `plausible` is.
+        # not settle. The retriever proposes, for each CV sentence, the few
+        # missing requirements closest to it; the model answers yes or no per
+        # pair and can return nothing else. A deduction is therefore wrong or
+        # absent -- never invented. Kept in its own bucket, like `plausible`.
         deduced = []
         if reason and self.reasoner is not None and missing and extraction.sentences:
-            accepted = self.reasoner.deduce(missing, extraction.sentences)
-            claimed = {d.uri for d in accepted}
+            pairs = self.deduction_pairs(missing, extraction.sentences)
+            accepted = self.reasoner.deduce_pairs(pairs)
+            by_uri = {d.uri: d for d in accepted}
             deduced = [{**r, "via": "deduced",
-                        "because": [d.sentence[:160]]}
-                       for r in missing for d in accepted if d.uri == r["uri"]]
-            missing = [r for r in missing if r["uri"] not in claimed]
+                        "because": [by_uri[r["uri"]].sentence[:160]]}
+                       for r in missing if r["uri"] in by_uri]
+            missing = [r for r in missing if r["uri"] not in by_uri]
 
         total = len(required) or 1
         return {

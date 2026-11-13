@@ -115,7 +115,7 @@ def main() -> int:
         flips = len({d["uri"] for r in runs for d in r["deduced"]} - stable)
 
         rejected = reasoner.last_rejected
-        claims = len(after["deduced"]) + rejected
+        claims = reasoner.last_judged        # pairs the model was asked about
         totals["claims"] += claims
         totals["rejected"] += rejected
         totals["deduced"] += len(after["deduced"])
@@ -125,7 +125,7 @@ def main() -> int:
         print(f"    retrieval seul  {before['coverage_with_plausible']:>6.1%}")
         print(f"    + déduction     {after['coverage_with_deduced']:>6.1%}"
               f"   (+{len(after['deduced'])} compétences, {elapsed:.0f}s)")
-        print(f"    revendications rejetées par le garde-fou : {rejected}/{claims}")
+        print(f"    paires jugées : {claims}   réponses mal formées : {rejected}")
         print(f"    stabilité sur {repeats} passes : {len(stable)} constantes, "
               f"{flips} qui varient")
         for entry in after["deduced"]:
@@ -155,14 +155,13 @@ def main() -> int:
         totals["usd"] = round(reasoner.cost_usd(), 6)
         totals["tokens_in"], totals["tokens_out"] = tokens_in, tokens_out
     print("=" * 58)
-    print(f"revendications du modèle : {totals['claims']}")
-    print(f"  acceptées              : {totals['deduced']}")
-    print(f"  rejetées (hors bornes) : {totals['rejected']}  ({rate:.0%})")
+    print(f"paires (phrase, exigence) jugées : {totals['claims']}")
+    print(f"  compétences déduites           : {totals['deduced']}")
+    print(f"  réponses mal formées           : {totals['rejected']}  ({rate:.0%})")
     print()
-    print("Une revendication rejetée est un index que le prompt n'a jamais")
-    print("proposé. Le modèle ne peut nommer aucune compétence : il ne peut que")
-    print("pointer dans les listes fournies par le graphe, et tout ce qui sort")
-    print("de ces listes est écarté avant d'atteindre l'étudiant.")
+    print("Le modèle ne répond que oui ou non sur des paires que le graphe et le")
+    print("retriever ont proposées. Il ne peut nommer aucune compétence ; une")
+    print("réponse qui n'a pas la forme {\"demontre\": bool} compte comme non.")
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps({
