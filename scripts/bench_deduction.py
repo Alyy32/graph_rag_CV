@@ -148,6 +148,12 @@ def main() -> int:
         }
 
     rate = totals["rejected"] / max(1, totals["claims"])
+    if hasattr(reasoner, "cost_usd"):
+        tokens_in, tokens_out = reasoner.total_usage
+        print(f"coût réel : {tokens_in} tokens en entrée, {tokens_out} en sortie"
+              f"  =  {reasoner.cost_usd():.4f} USD")
+        totals["usd"] = round(reasoner.cost_usd(), 6)
+        totals["tokens_in"], totals["tokens_out"] = tokens_in, tokens_out
     print("=" * 58)
     print(f"revendications du modèle : {totals['claims']}")
     print(f"  acceptées              : {totals['deduced']}")

@@ -215,9 +215,21 @@ class AnthropicReasoner(Reasoner):
     identical runs in scripts/bench_deduction.py, and reported as a rate.
     """
 
+    # USD per million tokens (input, output), claude-haiku-5-5 list price. Kept
+    # here so the cost the benchmark prints is computed, not remembered.
+    PRICE_PER_MTOK = (0.10, 0.50)
+
     def __init__(self, model: str = "claude-haiku-5-5", timeout: int = 120):
         super().__init__(model=model, url="anthropic", timeout=timeout)
         self._client = None
+        self.last_usage = (0, 0)
+        self.total_usage = [0, 0]
+
+    def cost_usd(self) -> float:
+        """What the calls made so far cost, from the tokens the API reported."""
+        tokens_in, tokens_out = self.total_usage
+        price_in, price_out = self.PRICE_PER_MTOK
+        return (tokens_in * price_in + tokens_out * price_out) / 1_000_000
 
     @staticmethod
     def has_key() -> bool:
@@ -245,5 +257,10 @@ class AnthropicReasoner(Reasoner):
             system=system,
             messages=[{"role": "user", "content": user}],
         )
+        usage = getattr(message, "usage", None)
+        self.last_usage = (getattr(usage, "input_tokens", 0),
+                           getattr(usage, "output_tokens", 0))
+        self.total_usage[0] += self.last_usage[0]
+        self.total_usage[1] += self.last_usage[1]
         return "".join(block.text for block in message.content
                        if getattr(block, "type", "") == "text")
