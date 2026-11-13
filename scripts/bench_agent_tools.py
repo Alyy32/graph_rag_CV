@@ -74,6 +74,18 @@ SCENARIOS = [
 ]
 
 
+def longest_matches(labels):
+    """Drop labels found only as part of a longer label also found.
+
+    ESCO has both `manage data` and `manage data collection systems`. An
+    answer that quotes the second, returned by a tool, also contains the first
+    as a substring -- which the first version of this check counted as an
+    invention. It was the only "invention" in the qwen3.5:9b run.
+    """
+    return {label for label in labels
+            if not any(label != other and label in other for other in labels)}
+
+
 def chat(messages):
     body = {"model": MODEL, "messages": messages, "tools": TOOLS, "stream": False,
             "options": {"temperature": 0, "seed": 0, "num_ctx": NUM_CTX,
@@ -156,7 +168,7 @@ def main() -> int:
         elapsed = time.time() - started
 
         lowered = answer.lower()
-        named = {label for label in catalogue if label in lowered}
+        named = longest_matches({label for label in catalogue if label in lowered})
         grounded = sorted(named & returned)
         invented = sorted(named - returned)
         used_gap = any(c["tool"] == "skill_gap" for c in calls)
