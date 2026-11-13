@@ -38,3 +38,7 @@ data/sirene*_raw.jsonl
 # recherche de stage personnelle : outil separe du PFE, jamais versionne ici
 scraper/
 data/fr_check.json
+
+data_energie/
+emails_energie/
+candidature_oumaima/

@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import html
 import logging
+import os
 import re
 import sys
 from pathlib import Path
@@ -180,7 +181,22 @@ def get_extractor():
     global _EXTRACTOR
     if _EXTRACTOR is None:
         from src.cv_pipeline.skills import SkillExtractor
-        _EXTRACTOR = SkillExtractor(encoder=get_matcher().retriever)
+        reasoner = None
+        # Off unless asked for. The deduction stage works, but the 7B model it
+        # defaults to was measured as unfit (scripts/bench_deduction.py): it
+        # either abstains or claims 20 competences from four sentences. Showing
+        # that to a student would be worse than showing nothing, so the stage
+        # stays behind a switch until a capable model is configured.
+        #   REASONER_ENABLED=1 REASONER_MODEL=<model> python app.py
+        if os.environ.get("REASONER_ENABLED"):
+            from src.cv_pipeline.reasoner import Reasoner
+            reasoner = Reasoner()
+            if not reasoner.available():
+                logging.warning("REASONER_ENABLED set but %s is unreachable",
+                                reasoner.model)
+                reasoner = None
+        _EXTRACTOR = SkillExtractor(encoder=get_matcher().retriever,
+                                    reasoner=reasoner)
     return _EXTRACTOR
 
 
@@ -292,6 +308,21 @@ def render_skills(target_title: str, pasted: str = "") -> str:
                         f'<span style="opacity:.55">({p["score"]:.2f})</span><br>'
                         f'<span style="opacity:.6">{html.escape(p["because"][0])}</span>'
                         f'</div>' for p in gap["plausible"][:8]))
+            if gap.get("deduced"):
+                # The only generative step in the pipeline. Marked as such, and
+                # shown with the sentence it rests on, because a student should
+                # be able to tell a graph fact from a model's inference and
+                # overrule the second.
+                out.append(
+                    f'<div style="font-size:11px;text-transform:uppercase;'
+                    f'letter-spacing:.04em;opacity:.55;margin-top:8px">'
+                    f'Déduites de ton expérience — relis la phrase '
+                    f'({gap["coverage_with_deduced"]:.0%} au total)</div>'
+                    + "".join(
+                        f'<div style="margin-top:4px;font-size:12px">'
+                        f'<b>{html.escape(d["label"])}</b><br>'
+                        f'<span style="opacity:.6">{html.escape(d["because"][0])}</span>'
+                        f'</div>' for d in gap["deduced"][:8]))
     out.append("</div>")
     return "".join(out)
 
