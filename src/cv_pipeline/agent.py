@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 import urllib.error
 import urllib.request
@@ -43,6 +44,8 @@ Règles :
 - Ne mentionne aucune compétence qu'un outil n'a pas renvoyée.
 - Une compétence « deduced » est déduite d'une phrase du CV : présente-la comme
   probable et cite la phrase, pour que l'étudiant puisse la confirmer.
+- Pour les entreprises, n'utilise que celles renvoyées par find_companies, avec
+  exactement leur adresse et leur site, et explique pourquoi chacune (champ why).
 - Réponds en français, brièvement."""
 
 TOOLS = [
@@ -50,6 +53,18 @@ TOOLS = [
         "name": "read_cv",
         "description": "Renvoie les compétences ESCO trouvées dans le CV de l'étudiant.",
         "parameters": {"type": "object", "properties": {}, "required": []}}},
+    {"type": "function", "function": {
+        "name": "find_companies",
+        "description": ("Renvoie des entreprises du secteur du métier visé, déjà dans le "
+                        "graphe, avec l'adresse qu'elles publient pour une candidature "
+                        "spontanée et le chemin qui les relie au profil."),
+        "parameters": {"type": "object",
+                       "properties": {
+                           "target_job": {"type": "string",
+                                          "description": "Intitulé du métier visé, en anglais"},
+                           "departement": {"type": "string",
+                                           "description": "Numéro de département, ex. 21"}},
+                       "required": ["target_job"]}}},
     {"type": "function", "function": {
         "name": "skill_gap",
         "description": ("Compare le CV à un métier visé. Renvoie les compétences "
@@ -83,6 +98,9 @@ class AgentRun:
     seconds: float = 0.0
     returned: set = field(default_factory=set)   # lowercased labels tools returned
     deduced: list = field(default_factory=list)  # skill_gap's deduced entries
+    companies: list = field(default_factory=list)          # find_companies' rows
+    contacts: set = field(default_factory=set)             # emails / sites returned
+    invented_contacts: list = field(default_factory=list)  # in the answer, not returned
     grounded: list = field(default_factory=list)
     invented: list = field(default_factory=list)
 
@@ -91,10 +109,11 @@ class CareerAgent:
     """Tool loop over the existing pipeline, with a grounding check at the end."""
 
     def __init__(self, extractor, graph, matcher, model: str = MODEL,
-                 url: str = URL, num_ctx: int = NUM_CTX, chat=None):
+                 url: str = URL, num_ctx: int = NUM_CTX, chat=None, recommender=None):
         self.extractor = extractor
         self.graph = graph
         self.matcher = matcher
+        self.recommender = recommender
         self.model = model
         self.url = url
         self.num_ctx = num_ctx
@@ -154,11 +173,48 @@ class CareerAgent:
         run.deduced = payload["deduced"]
         return payload
 
+    def _find_companies(self, found, run, target_job, departement=None):
+        """Companies already in the graph; reading only, so it answers in a second.
+
+        Collecting new companies takes minutes and belongs to the Entreprises
+        tab; the agent works on what the graph holds and says so when empty.
+        """
+        if self.recommender is None:
+            return {"error": "recherche d'entreprises indisponible"}
+        job = str(target_job or "").strip()
+        if not job:
+            return {"error": "target_job manquant"}
+        top = self.matcher.match([job], top_n=1)[0].matches[0]
+        run.resolved_job = run.resolved_job or top.title
+        occupations = self.recommender.occupations(found.uris, {"uri": top.uri, "title": top.title})
+        query = [{"uri": o["uri"], "weight": o["weight"], "shared_skills": o["shared_skills"]}
+                 for o in occupations]
+        dep = str(departement or "").strip().upper() or None
+        rows = self.graph.recommend_companies(query, limit=10, departement=dep)
+        companies = []
+        for row in rows:
+            company, path = row["company"], row["path"]
+            companies.append({
+                "name": company.get("name"), "city": company.get("city"),
+                "website": company.get("website"), "email": company.get("email"),
+                "why": (f"{path.get('occupation')} -> secteur {path.get('sector')} "
+                        f"« {path.get('sector_label')} » -> NAF {path.get('naf')}")})
+            run.contacts.update(v.lower() for v in (company.get("email"), company.get("website")) if v)
+        run.companies = companies
+        if not companies:
+            return {"matched_job": top.title, "companies": [],
+                    "note": "aucune entreprise dans le graphe pour ce secteur ; "
+                            "l'onglet Entreprises peut en collecter"}
+        return {"matched_job": top.title, "companies": companies}
+
     def call_tool(self, name, args, found, run):
         if name == "read_cv":
             return self._read_cv(found, run)
         if name == "skill_gap":
             return self._skill_gap(found, run, (args or {}).get("target_job", ""))
+        if name == "find_companies":
+            return self._find_companies(found, run, (args or {}).get("target_job", ""),
+                                        (args or {}).get("departement"))
         return {"error": f"outil inconnu: {name}"}
 
     # ------------------------------------------------------------------- loop
@@ -198,4 +254,12 @@ class CareerAgent:
         named = longest_matches({label for label in self.catalogue if label in lowered})
         run.grounded = sorted(named & run.returned)
         run.invented = sorted(named - run.returned)
+        # The same rule for contacts: an address or site the answer gives must
+        # be one a tool returned. A made-up recruitment address is worse than a
+        # made-up skill -- a student would send a real application to it.
+        emails = set(re.findall(r"[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}", lowered))
+        sites = {u.rstrip(".,;)") for u in re.findall(r"https?://[^\s)\]>\"']+", lowered)}
+        returned = {c.rstrip("/") for c in run.contacts}
+        run.invented_contacts = sorted(c for c in emails | sites
+                                       if c.rstrip("/") not in returned)
         return run

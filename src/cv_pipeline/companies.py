@@ -1,0 +1,761 @@
+"""Companies in the student's field, with the address to send a spontaneous application to.
+
+Objective 4 of the project. A student names a target job; the platform returns
+20 companies working in that field, each with the recruitment address the company
+publishes on its own website, behind a "Candidature spontanée" button that opens
+the student's mail app. When the student has gone through the 20, the next batch
+is built and the page cache of the previous one is dropped.
+
+The chain is explainable end to end, which the subject requires:
+
+    target job --(retriever)--> ESCO occupation
+               --(ESCO-NACE rev 2.1 crosswalk, European Commission)--> sectors
+               --(INSEE table NAF 2025 -> NAF rev 2)--> activity codes
+               --(recherche-entreprises.api.gouv.fr)--> active companies
+               --(the company's own website)--> published recruitment address
+
+The last two hops are where a crawler can go wrong, so they are deliberately
+narrow:
+
+  * No LinkedIn, no Indeed, nothing behind a login or an anti-bot wall. Only
+    the company's own site, robots.txt honoured, five requests at a time.
+  * An address is used only if the company published it on its own domain.
+    Nothing is guessed: no prenom.nom@ patterns, which would be personal data
+    the person never chose to publish. A named person's address is kept only
+    when it appears on a recruitment page -- published for exactly this use.
+  * Every address carries the page it was found on, so the student can check.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import shutil
+import time
+import unicodedata
+import urllib.parse
+import urllib.robotparser
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import TimeoutError as FuturesTimeout
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+CROSSWALK = ROOT / "data" / "external" / "esco_nace" / "ESCO-NACE_rev2.1_crosswalk.xlsx"
+NAF_TABLE = ROOT / "data" / "external" / "naf" / "Correspondances_inversees_NAF2025-NAFrev2.xlsx"
+SECTOR_CACHE = ROOT / "models" / ".cache" / "occupation_naf.json"
+STATE_DIR = ROOT / "data" / "platform"
+LEDGER = STATE_DIR / "companies_tried.json"
+PAGE_CACHE = STATE_DIR / "page_cache"
+
+API = "https://recherche-entreprises.api.gouv.fr/search"
+USER_AGENT = ("PFE-Polytech-orientation/0.1 (projet etudiant, Polytech Dijon; "
+              "respecte robots.txt)")
+BATCH_SIZE = 20
+MAX_TRIED = 120            # companies examined per batch before giving up
+CONCURRENCY = 5
+TIMEOUT = 6.0
+PAGE_SECONDS = 12.0        # hard ceiling per page, however slowly the server sends
+PAGE_BYTES = 1_500_000
+COMPANY_SECONDS = 45.0     # give up on one company's site after this
+DNS_SECONDS = 3.0
+# A page of 25 search results never waits longer than this for its slowest
+# company. In the first live runs one stalled site held a whole page -- and the
+# student watching the progress line -- for minutes.
+RESULTS_PAGE_SECONDS = 75.0
+# at least 6 employees: a company that size has someone to read the application
+TRANCHES = "03,11,12,21,22,31,32,41,42,51,52,53"
+
+PAGES = ["", "/contact", "/nous-contacter", "/recrutement", "/carrieres",
+         "/careers", "/nous-rejoindre", "/rejoignez-nous", "/emploi", "/jobs",
+         "/mentions-legales"]
+CAREER_LINK = re.compile(r"recrut|carri[eè]re|career|rejoindre|rejoignez|join|"
+                         r"emploi|jobs?\b|talent|candidat|stage", re.I)
+CAREER_PAGE = re.compile(r"recrut|carri[eè]re|career|rejoindre|rejoignez|join|"
+                         r"emploi|jobs?|talent|candidat", re.I)
+
+EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]+\.[A-Za-z]{2,24}")
+OBFUSCATED = re.compile(
+    r"([A-Za-z0-9._%+-]{1,64})\s*(?:\[\s*at\s*\]|\(\s*at\s*\)|\[\s*@\s*\]|"
+    r"\(\s*@\s*\)|\[\s*arobase\s*\]|\(\s*arobase\s*\))\s*"
+    r"([A-Za-z0-9-]+(?:\s*(?:\.|\[\s*dot\s*\]|\(\s*dot\s*\)|\[\s*point\s*\]|"
+    r"\(\s*point\s*\))\s*[A-Za-z0-9-]+)+)", re.I)
+REJECT_LOCAL = re.compile(
+    r"no-?reply|ne-?pas-?repondre|dpo|rgpd|gdpr|privacy|donnees|presse|press|"
+    r"media|compta|factur|invoice|billing|support|sav\b|webmaster|abuse|"
+    r"unsubscribe|newsletter|marketing|commercial|sales|ventes?|achats?|devis", re.I)
+RECRUIT_LOCAL = re.compile(r"recrut|\brh\b|^rh|^hr\b|^hr[.-]|drh|jobs?|career|carriere|"
+                           r"talent|candidat|emploi|stage|join|rejoindre|people", re.I)
+GENERIC_LOCAL = re.compile(r"^(contact|info|infos|hello|bonjour|accueil|direction|"
+                           r"admin|office|secretariat|agence)\b", re.I)
+NOMINATIVE_LOCAL = re.compile(r"^[a-z]{2,}[._-][a-z]{2,}$", re.I)
+LEGAL_WORDS = re.compile(r"\b(sas|sasu|sarl|eurl|sa|sca|snc|selarl|sci|groupe|group|"
+                         r"france|holding|societe|soc|et|de|des|du|la|le|les|l|d)\b")
+PARKED = re.compile(r"domain (is )?for sale|domaine (est )?[àa] vendre|parked|"
+                    r"buy this domain|godaddy|sedo", re.I)
+
+
+# ------------------------------------------------------------------ sectors
+@dataclass
+class Sector:
+    nace: str          # NACE rev 2.1, as the crosswalk writes it: "K62.1"
+    label: str         # French title of that NACE code
+    naf_rev2: list     # the codes recherche-entreprises can filter on
+
+
+CROSSWALK_URL = ("https://esco.ec.europa.eu/system/files/2026-02/"
+                 "ESCO-NACE%20rev.%202.1%20crosswalk.xlsx")
+NAF_TABLE_URL = ("https://www.insee.fr/fr/statistiques/fichier/8617910/"
+                 "Correspondances_inversees_NAF2025-NAFrev2.xlsx")
+
+
+def ensure_tables(crosswalk=CROSSWALK, naf_table=NAF_TABLE) -> None:
+    """Download the two official tables if this checkout does not have them.
+
+    data/external is not versioned; this keeps a fresh clone able to rebuild
+    the sector map without anyone hunting for the files.
+    """
+    import httpx
+    for path, url in ((Path(crosswalk), CROSSWALK_URL), (Path(naf_table), NAF_TABLE_URL)):
+        if path.exists():
+            continue
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with httpx.Client(timeout=120, follow_redirects=True,
+                          headers={"User-Agent": USER_AGENT}) as client:
+            response = client.get(url)
+            response.raise_for_status()
+            path.write_bytes(response.content)
+
+
+def _naf25_to_rev2(path=NAF_TABLE) -> dict:
+    """NAF 2025 sub-class -> NAF rev 2 sub-classes, from INSEE's inverse table."""
+    import openpyxl
+    sheet = openpyxl.load_workbook(path, read_only=True).worksheets[0]
+    out: dict[str, set] = {}
+    for row in sheet.iter_rows(min_row=2, values_only=True):
+        new, old = (str(row[0] or "").strip(), str(row[3] or "").strip())
+        if re.fullmatch(r"\d{2}\.\d{2}[A-Z]", new) and re.fullmatch(r"\d{2}\.\d{2}[A-Z]", old):
+            out.setdefault(new, set()).add(old)
+    return out
+
+
+def nace_prefix(code: str) -> str:
+    """'K62.1' -> '62.1', 'R86.94' -> '86.94', 'K62' -> '62.'"""
+    bare = re.sub(r"^[A-Z]+", "", code.strip())
+    return bare if "." in bare else bare + "."
+
+
+def build_sector_map(crosswalk=CROSSWALK, naf_table=NAF_TABLE) -> dict:
+    """ESCO occupation URI -> [Sector], joining the two official tables.
+
+    NACE rev 2.1 and NAF 2025 share their numbering (NAF adds a final letter),
+    so a crosswalk code is matched to NAF 2025 sub-classes by prefix, and INSEE's
+    table then gives the older NAF rev 2 codes the company API filters on.
+    """
+    import openpyxl
+    ensure_tables(crosswalk, naf_table)
+    naf25 = _naf25_to_rev2(naf_table)
+    sheet = openpyxl.load_workbook(crosswalk, read_only=True)["ESCO-NACE crosswalk"]
+    rows = sheet.iter_rows(values_only=True)
+    header = next(rows)
+    col = {name: header.index(name) for name in ("ESCO URI", "NACE code", "FR title", "NACE title")}
+    sectors: dict[str, list] = {}
+    for row in rows:
+        uri, code = row[col["ESCO URI"]], row[col["NACE code"]]
+        if not uri or not code:
+            continue
+        prefix = nace_prefix(str(code))
+        rev2 = sorted({old for new, olds in naf25.items() if new.startswith(prefix)
+                       for old in olds})
+        if not rev2:
+            continue
+        label = row[col["FR title"]] or row[col["NACE title"]] or str(code)
+        sectors.setdefault(str(uri).strip(), []).append(
+            asdict(Sector(nace=str(code), label=str(label).strip(), naf_rev2=rev2)))
+    return sectors
+
+
+class SectorMap:
+    """Cached occupation -> sectors map; built from the xlsx files once."""
+
+    def __init__(self, cache=SECTOR_CACHE):
+        self.cache = Path(cache)
+        self._map = None
+
+    def _load(self):
+        if self._map is not None:
+            return self._map
+        if self.cache.exists():
+            self._map = json.loads(self.cache.read_text(encoding="utf-8"))
+        else:
+            self._map = build_sector_map()
+            self.cache.parent.mkdir(parents=True, exist_ok=True)
+            self.cache.write_text(json.dumps(self._map, ensure_ascii=False), encoding="utf-8")
+        return self._map
+
+    def for_occupation(self, occupation_uri: str) -> list:
+        return [Sector(**s) for s in self._load().get(occupation_uri, [])]
+
+
+# ------------------------------------------------------------------ emails
+def emails_in(html: str) -> set:
+    """Addresses written in a page: mailto links, plain text, and [at]/[dot] forms."""
+    found = set()
+    for match in EMAIL_RE.findall(html or ""):
+        found.add(match.strip(".").lower())
+    for local, domain in OBFUSCATED.findall(html or ""):
+        domain = re.sub(r"\s*(?:\[\s*(?:dot|point)\s*\]|\(\s*(?:dot|point)\s*\)|\.)\s*",
+                        ".", domain, flags=re.I)
+        found.add(f"{local}@{domain}".lower())
+    # drop image names and the like that happen to look like addresses
+    return {e for e in found if not re.search(r"\.(png|jpe?g|gif|svg|webp)$", e)}
+
+
+def same_organisation(email: str, domain: str) -> bool:
+    """Is this address on the company's own domain (or a subdomain of it)?"""
+    host = email.rsplit("@", 1)[-1].lower()
+    root = domain.lower().removeprefix("www.")
+    return host == root or host.endswith("." + root)
+
+
+def classify(email: str, page_url: str, page_text: str = "") -> int:
+    """Rank an address for a spontaneous application; 0 means do not use it.
+
+    3  recruitment address (recrutement@, rh@, jobs@, careers@ ...)
+    2  a named person's address published on a recruitment page
+    1  generic contact address (contact@, info@ ...)
+    """
+    local = email.split("@", 1)[0]
+    if REJECT_LOCAL.search(local):
+        return 0
+    if RECRUIT_LOCAL.search(local):
+        return 3
+    on_career_page = bool(CAREER_PAGE.search(urllib.parse.urlparse(page_url).path)
+                          or re.search(r"candidature|recrutement|nous recrutons",
+                                       page_text or "", re.I))
+    if NOMINATIVE_LOCAL.match(local) and on_career_page:
+        return 2
+    if GENERIC_LOCAL.match(local):
+        return 1
+    return 0
+
+
+# ------------------------------------------------------------------ fetching
+def ascii_slug(text: str) -> str:
+    text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9 ]+", " ", text)
+
+
+def domain_candidates(name: str) -> tuple[list, str]:
+    """Guesses for a company's site from its registered name, and the word to
+    look for on the homepage to confirm it. Same approach as nom.fr / nom.com."""
+    words = [w for w in LEGAL_WORDS.sub(" ", ascii_slug(re.sub(r"\(.*?\)", " ", name))).split() if w]
+    if not words or len(words) > 4:
+        return [], ""
+    joined, dashed = "".join(words), "-".join(words)
+    if len(joined) < 3:
+        return [], ""
+    out = []
+    for stem in dict.fromkeys([joined, dashed]):
+        out += [f"{stem}.fr", f"{stem}.com"]
+    return out, joined
+
+
+class Fetcher:
+    """Polite GET: robots.txt per host, small disk cache, short timeouts."""
+
+    def __init__(self, cache_dir=PAGE_CACHE, client=None):
+        self.cache_dir = Path(cache_dir)
+        self._client = client
+        self._robots: dict[str, urllib.robotparser.RobotFileParser | None] = {}
+
+    @property
+    def client(self):
+        if self._client is None:
+            import httpx
+            self._client = httpx.Client(timeout=TIMEOUT, follow_redirects=True,
+                                        headers={"User-Agent": USER_AGENT,
+                                                 "Accept-Language": "fr-FR,fr;q=0.9"})
+        return self._client
+
+    def _cache_file(self, url: str) -> Path:
+        digest = hashlib.sha1(url.encode()).hexdigest()
+        return self.cache_dir / digest[:2] / f"{digest}.html"
+
+    def _raw(self, url: str) -> str | None:
+        """GET with a hard ceiling on time and size.
+
+        httpx's timeout applies per network operation, so a server that drips
+        its page out a few bytes at a time never trips it -- one such site held
+        a worker for minutes during the first live run. Streaming with a
+        deadline bounds every page, whatever the server does.
+        """
+        deadline = time.monotonic() + PAGE_SECONDS
+        try:
+            with self.client.stream("GET", url) as response:
+                kind = response.headers.get("content-type", "text/html")
+                if response.status_code != 200 or ("html" not in kind and "text" not in kind):
+                    return None
+                chunks, size = [], 0
+                for chunk in response.iter_bytes():
+                    chunks.append(chunk)
+                    size += len(chunk)
+                    if size > PAGE_BYTES or time.monotonic() > deadline:
+                        break
+                # cut, not just stop: one chunk can already overshoot the ceiling
+                data = b"".join(chunks)[:PAGE_BYTES]
+                return data.decode(response.encoding or "utf-8", errors="ignore")
+        except Exception:                            # noqa: BLE001 - unreachable is an answer
+            return None
+
+    def allowed(self, url: str) -> bool:
+        parts = urllib.parse.urlparse(url)
+        base = f"{parts.scheme}://{parts.netloc}"
+        if base not in self._robots:
+            parser = urllib.robotparser.RobotFileParser()
+            text = self._raw(base + "/robots.txt")
+            if text is None:
+                self._robots[base] = None             # no robots.txt: nothing forbidden
+            else:
+                parser.parse(text.splitlines())
+                self._robots[base] = parser
+        parser = self._robots[base]
+        return parser is None or parser.can_fetch(USER_AGENT, url)
+
+    def get(self, url: str) -> str | None:
+        cached = self._cache_file(url)
+        if cached.exists():
+            return cached.read_text(encoding="utf-8", errors="ignore")
+        if not self.allowed(url):
+            return None
+        text = self._raw(url)
+        if text is not None:
+            cached.parent.mkdir(parents=True, exist_ok=True)
+            cached.write_text(text, encoding="utf-8")
+        return text
+
+    def clear(self):
+        shutil.rmtree(self.cache_dir, ignore_errors=True)
+
+
+# ------------------------------------------------------------------ results
+@dataclass
+class CompanyLead:
+    siren: str
+    name: str
+    city: str
+    naf: str
+    sector: str          # the NACE sector that brought the company in
+    website: str
+    email: str
+    email_kind: str      # "recrutement" | "nominative" | "generale"
+    source_page: str     # where the address was published
+    departement: str = ""
+    # The site prints this company's SIREN (French sites must, in their
+    # mentions legales). Guessing a domain from a name can land on a namesake;
+    # the SIREN on the page is what proves it is the same company.
+    siren_on_site: bool = False
+
+    def as_dict(self) -> dict:
+        return asdict(self)
+
+
+def departement_of(postcode: str) -> str:
+    """'21000' -> '21', '20090' -> '2A', '97400' -> '974'. Empty if unknown."""
+    code = (postcode or "").strip()
+    if not re.fullmatch(r"\d{5}", code):
+        return ""
+    if code.startswith("97"):
+        return code[:3]
+    if code.startswith("20"):                       # Corse
+        return "2A" if code < "20200" else "2B"
+    return code[:2]
+
+
+KINDS = {3: "recrutement", 2: "nominative", 1: "generale"}
+
+
+def resolves(domain: str) -> bool:
+    """Does the domain exist at all? Answers in at most DNS_SECONDS.
+
+    A guessed domain that does not exist would otherwise cost an HTTP timeout.
+    dnspython rather than socket.getaddrinfo, because the system resolver has no
+    timeout parameter and on Windows was seen to hang far longer than an HTTP
+    request would.
+    """
+    import dns.exception
+    import dns.resolver
+    resolver = dns.resolver.Resolver()
+    resolver.lifetime = DNS_SECONDS
+    for kind in ("A", "AAAA"):
+        try:
+            resolver.resolve(domain, kind)
+            return True
+        except (dns.resolver.NXDOMAIN, dns.resolver.NoNameservers):
+            return False
+        except (dns.resolver.NoAnswer, dns.exception.Timeout):
+            continue
+        except Exception:                            # noqa: BLE001 - unknown = no
+            return False
+    return False
+
+
+def location_of(company: dict, departement: str | None = None) -> tuple[str, str]:
+    """(city, departement) of the office that brought the company in.
+
+    The search API filters by département on any office, not the headquarters:
+    a Strasbourg company with a Dijon office matches département 21. The
+    student wants the Dijon office, so that is the one kept when it exists.
+    """
+    for office in company.get("matching_etablissements") or []:
+        dep = departement_of(office.get("code_postal") or "")
+        if not departement or dep == departement:
+            return office.get("libelle_commune") or "", dep
+    siege = company.get("siege") or {}
+    return siege.get("libelle_commune") or "", departement_of(siege.get("code_postal") or "")
+
+
+def find_contact(company: dict, fetcher: Fetcher,
+                 departement: str | None = None) -> CompanyLead | None:
+    """The company's site and its best published application address, or None."""
+    started = time.monotonic()
+
+    def out_of_time() -> bool:
+        return time.monotonic() - started > COMPANY_SECONDS
+
+    guesses, needle = domain_candidates(company.get("nom_complet", ""))
+    guesses = [g for g in guesses
+               if not out_of_time() and (resolves(g) or resolves("www." + g))]
+    site = home = None
+    for domain in guesses:
+        if out_of_time():
+            return None
+        for url in (f"https://{domain}/", f"https://www.{domain}/"):
+            text = fetcher.get(url)
+            if text and needle in ascii_slug(text).replace(" ", "") and not PARKED.search(text[:5000]):
+                site, home = url.rstrip("/"), text
+                break
+        if site:
+            break
+    if not site:
+        return None
+    domain = urllib.parse.urlparse(site).netloc.removeprefix("www.")
+
+    pages = {site + path for path in PAGES}
+    for href in re.findall(r'href="([^"#]+)"', home or "")[:400]:
+        if CAREER_LINK.search(href):
+            absolute = urllib.parse.urljoin(site + "/", href)
+            if urllib.parse.urlparse(absolute).netloc.removeprefix("www.") == domain:
+                pages.add(absolute.split("?")[0].rstrip("/"))
+    best = (0, "", "")
+    siren = re.sub(r"\D", "", str(company.get("siren", "")))
+    siren_on_site = False
+    # Recruitment pages first, then the legal notice (where the SIREN is), then
+    # the rest -- and the homepage always, since it is already fetched and often
+    # carries the only address. Sorting on the URL as well makes the order
+    # deterministic: `pages` is a set, and ties used to follow string-hash
+    # order, which dropped the homepage from the cut in roughly one run in three.
+    others = sorted(pages - {site}, key=lambda u: (
+        0 if CAREER_PAGE.search(u) else 1 if "mentions" in u or "legal" in u else 2, u))
+    ordered = [site] + others[:9]
+    for url in ordered:
+        if out_of_time():
+            break
+        text = home if url == site else fetcher.get(url)
+        if not text:
+            continue
+        if siren and siren in re.sub(r"[\s. ]", "", text):
+            siren_on_site = True
+        for email in emails_in(text):
+            if not same_organisation(email, domain):
+                continue
+            rank = classify(email, url, text)
+            if rank > best[0]:
+                best = (rank, email, url)
+        if best[0] == 3 and siren_on_site:
+            break
+    if best[0] == 0:
+        return None
+    city, dep = location_of(company, departement)
+    return CompanyLead(
+        siren=str(company.get("siren", "")), name=company.get("nom_complet", ""),
+        city=city, naf=company.get("activite_principale") or "",
+        sector=company.get("_sector", ""), website=site, email=best[1],
+        email_kind=KINDS[best[0]], source_page=best[2],
+        departement=dep, siren_on_site=siren_on_site)
+
+
+# ------------------------------------------------------------------ batches
+class Ledger:
+    """Companies already tried, kept across batches so none comes back.
+
+    Deliberately not part of the page cache: clearing the cache after each batch
+    must not make the next batch repeat the previous one.
+    """
+
+    def __init__(self, path=LEDGER):
+        self.path = Path(path)
+        data = json.loads(self.path.read_text(encoding="utf-8")) if self.path.exists() else {}
+        self.tried: set = set(data.get("tried", []))
+        self.shown: dict = data.get("shown", {})
+        self.cursors: dict = data.get("cursors", {})
+
+    def save(self):
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.path.write_text(json.dumps({"tried": sorted(self.tried), "shown": self.shown,
+                                         "cursors": self.cursors}, ensure_ascii=False, indent=1),
+                             encoding="utf-8")
+
+    def reset(self):
+        self.tried, self.shown, self.cursors = set(), {}, {}
+        self.save()
+
+
+def search_page(naf_codes, departement: str | None, page: int, client=None) -> tuple[list, int]:
+    """One page of active companies with these activity codes."""
+    import httpx
+    params = {"activite_principale": ",".join(naf_codes), "etat_administratif": "A",
+              "tranche_effectif_salarie": TRANCHES, "est_entrepreneur_individuel": "false",
+              "per_page": 25, "page": page}
+    if departement:
+        params["departement"] = departement
+    owner = client or httpx.Client(timeout=20, headers={"User-Agent": USER_AGENT})
+    try:
+        response = owner.get(API, params=params)
+        response.raise_for_status()
+        data = response.json()
+    finally:
+        if client is None:
+            owner.close()
+    return data.get("results") or [], int(data.get("total_pages") or 0)
+
+
+class CompanyFinder:
+    """Collects companies with a published application address, for given NAF codes.
+
+    This is ingestion, not recommendation: what it finds goes into the graph,
+    and the recommendation is a graph query over what the graph holds. The NAF
+    codes it is asked about come from the graph too (Occupation -> Sector -> NAF).
+    """
+
+    def __init__(self, fetcher: Fetcher | None = None, ledger: Ledger | None = None,
+                 search=search_page):
+        self.fetcher = fetcher or Fetcher()
+        self.ledger = ledger or Ledger()
+        self.search = search
+
+    def collect(self, naf_codes, departement: str | None = None,
+                needed: int = BATCH_SIZE, progress=None) -> dict:
+        """Find at least `needed` new companies with an address, if they exist.
+
+        Every company examined is remembered in the ledger, found or not, so a
+        site without a published address is not crawled again next batch. All
+        leads found are returned -- even beyond `needed` -- because they go into
+        the graph and serve the next batches. `progress(found, tried)` is called
+        as companies come in.
+        """
+        codes = sorted(set(naf_codes))
+        if not codes:
+            return {"leads": [], "tried": 0, "exhausted": True}
+        key = ",".join(codes) + f"|{departement or ''}"
+        page = int(self.ledger.cursors.get(key, 1))
+        leads, tried, exhausted = [], 0, False
+
+        while len(leads) < needed and tried < MAX_TRIED:
+            results, total_pages = self.search(codes, departement, page)
+            fresh = [c for c in results if str(c.get("siren")) not in self.ledger.tried]
+            pool = ThreadPoolExecutor(max_workers=CONCURRENCY)
+            futures = {pool.submit(find_contact, c, self.fetcher, departement): c
+                       for c in fresh}
+            try:
+                for future in as_completed(futures, timeout=RESULTS_PAGE_SECONDS):
+                    company = futures.pop(future)
+                    tried += 1
+                    self.ledger.tried.add(str(company.get("siren")))
+                    try:
+                        lead = future.result()
+                    except Exception:                    # noqa: BLE001 - skip one site
+                        lead = None
+                    if lead:
+                        leads.append(lead)
+                    if progress:
+                        progress(len(leads), tried)
+            except FuturesTimeout:
+                # the stragglers are dropped, and remembered as tried: a site
+                # that slow is not one to send a student to
+                for company in futures.values():
+                    tried += 1
+                    self.ledger.tried.add(str(company.get("siren")))
+                if progress:
+                    progress(len(leads), tried)
+            finally:
+                pool.shutdown(wait=False, cancel_futures=True)
+            if not results or page >= total_pages:
+                exhausted = True
+                break
+            page += 1
+            time.sleep(0.2)                              # the API allows 7 requests/s
+        self.ledger.cursors[key] = page
+        self.ledger.save()
+        return {"leads": leads, "tried": tried, "exhausted": exhausted}
+
+
+class CompanyRecommender:
+    """Objective 4 as GraphRAG: retrieve on the graph, collect only what is missing.
+
+    1. Retrieval on the graph. The student's skills (found and deduced) are
+       matched to the occupations that require them, by Jaccard overlap; an
+       explicit target job, if given, comes first.
+    2. Traversal. Occupation -> Sector -> NAF <- Company gives companies, each
+       with the path that justifies it.
+    3. Only if the graph holds fewer than a batch, the collector looks for more
+       companies under those NAF codes and writes them into the graph, and the
+       traversal runs again. The graph grows as students use the platform.
+
+    The page cache is cleared at the start of each batch -- the student is done
+    with the previous one -- while the ledger keeps which companies were shown,
+    so no company comes back.
+    """
+
+    def __init__(self, graph, finder: CompanyFinder | None = None):
+        self.graph = graph
+        self.finder = finder or CompanyFinder()
+
+    @property
+    def ledger(self) -> Ledger:
+        return self.finder.ledger
+
+    def occupations(self, skill_uris, target: dict | None = None, limit: int = 6) -> list:
+        """The jobs the student is matched to, with weights and the shared skills."""
+        found = []
+        if target and target.get("uri"):
+            if target.get("evidence"):
+                # what the gap established for this job -- covered, plausible
+                # and deduced -- which is more than raw URI overlap: a data CV
+                # shares no essential skill URI with `data scientist`, yet the
+                # deduction stage finds `data science` in its sentences
+                shared = list(dict.fromkeys(target["evidence"]))
+            else:
+                held = set(skill_uris)
+                shared = [s["label"] for s in self.graph.skills(target["uri"], relation="essential")
+                          if s["uri"] in held]
+            found.append({"uri": target["uri"], "title": target.get("title", ""),
+                          "weight": 1.0, "shared_skills": shared, "chosen": True})
+        for row in self.graph.rank_occupations_for_skills(skill_uris, limit=limit):
+            if any(row["uri"] == o["uri"] for o in found):
+                continue
+            # below any explicit target: a job the student named outranks one
+            # the graph inferred
+            found.append({"uri": row["uri"], "title": row["title"],
+                          "weight": round(0.9 * float(row["score"]), 4),
+                          "shared_skills": row["shared_skills"], "chosen": False})
+        return found
+
+    def next_batch(self, skill_uris, target: dict | None = None,
+                   departement: str | None = None, size: int = BATCH_SIZE,
+                   progress=None) -> dict:
+        self.finder.fetcher.clear()
+        occupations = self.occupations(skill_uris, target)
+        if not occupations:
+            return {"occupations": [], "companies": [], "collected": 0}
+        exclude = list(self.ledger.shown)
+        query = [{"uri": o["uri"], "weight": o["weight"],
+                  "shared_skills": o["shared_skills"]} for o in occupations]
+
+        companies = self._recommend(query, exclude, size, departement)
+        collected = 0
+        if len(companies) < size:
+            # Collect under the named target's sectors only, when there is one.
+            # Inferred jobs can be weak -- a data CV matched `computer science
+            # lecturer` at Jaccard 0.036, which pulled a higher-education
+            # company in -- so they rank what the graph holds but do not steer
+            # the crawl. Without a target, the best inferred jobs are used.
+            chosen = [o for o in occupations if o["chosen"]] or occupations[:2]
+            codes = []
+            for o in chosen:
+                for code in self.graph.naf_codes_for([o["uri"]]):
+                    if code not in codes:
+                        codes.append(code)
+            result = self.finder.collect(codes[:12], departement,
+                                         needed=size - len(companies), progress=progress)
+            collected = self.graph.upsert_companies(result["leads"])
+            companies = self._recommend(query, exclude, size, departement)
+
+        for row in companies:
+            company = row["company"]
+            self.ledger.shown[company["siren"]] = company.get("website", "")
+        self.ledger.save()
+        return {"occupations": occupations, "companies": companies, "collected": collected}
+
+    def in_graph(self, skill_uris, target: dict | None = None,
+                 departement: str | None = None, size: int = BATCH_SIZE) -> list:
+        """What the graph can recommend right now, with no side effect.
+
+        Lets the interface show these at once while a collection runs, instead
+        of a progress line alone.
+        """
+        occupations = self.occupations(skill_uris, target)
+        query = [{"uri": o["uri"], "weight": o["weight"],
+                  "shared_skills": o["shared_skills"]} for o in occupations]
+        return self._recommend(query, list(self.ledger.shown), size, departement) if query else []
+
+    def prefetch(self, skill_uris, target: dict | None = None,
+                 departement: str | None = None, size: int = BATCH_SIZE) -> int:
+        """Collect the next batch into the graph ahead of time, showing nothing.
+
+        Collecting runs at about one usable company per 30 s -- most sites
+        publish no address -- so the interface fills the graph in the background
+        while the student works through the current 20, and "20 more" then
+        reads the graph instead of waiting on the crawl.
+        """
+        occupations = self.occupations(skill_uris, target)
+        if not occupations:
+            return 0
+        query = [{"uri": o["uri"], "weight": o["weight"],
+                  "shared_skills": o["shared_skills"]} for o in occupations]
+        waiting = self._recommend(query, list(self.ledger.shown), size, departement)
+        if len(waiting) >= size:
+            return 0
+        chosen = [o for o in occupations if o["chosen"]] or occupations[:2]
+        codes = []
+        for o in chosen:
+            for code in self.graph.naf_codes_for([o["uri"]]):
+                if code not in codes:
+                    codes.append(code)
+        result = self.finder.collect(codes[:12], departement, needed=size - len(waiting))
+        return self.graph.upsert_companies(result["leads"])
+
+    def _recommend(self, query, exclude, size, departement):
+        return self.graph.recommend_companies(query, exclude=exclude, limit=size,
+                                              departement=departement)
+
+
+def display_name(name: str) -> str:
+    """'ACADIR (ACADIR)' -> 'ACADIR'. The register appends the acronym in
+    brackets; it reads as a stutter in a letter. Brackets that add information
+    ('GROUPE X (LOGISTIQUE)') are kept."""
+    match = re.fullmatch(r"\s*(.*?)\s*\(([^()]*)\)\s*", name or "")
+    if match and match.group(2).strip().upper() in match.group(1).upper():
+        return match.group(1).strip()
+    return (name or "").strip()
+
+
+def mailto(lead, target_job: str) -> str:
+    """A mailto: link that opens the student's mail app with the letter drafted.
+
+    `lead` is a CompanyLead or the company dict the graph returns. mailto cannot
+    attach a file -- the student adds their CV in the mail app.
+    """
+    data = lead if isinstance(lead, dict) else lead.as_dict()
+    subject = f"Candidature spontanée — {target_job}"
+    body = (f"Madame, Monsieur,\n\n"
+            f"Étudiant(e) intéressé(e) par l'activité de {display_name(data['name'])}, "
+            f"je me permets de "
+            f"vous adresser ma candidature spontanée pour un stage en tant que "
+            f"{target_job}.\n\n"
+            f"Vous trouverez mon CV en pièce jointe. Je serais heureux(se) d'échanger "
+            f"avec vous sur les besoins de votre équipe.\n\n"
+            f"Je vous prie d'agréer, Madame, Monsieur, mes salutations distinguées.\n")
+    query = urllib.parse.urlencode({"subject": subject, "body": body},
+                                   quote_via=urllib.parse.quote)
+    return f"mailto:{data['email']}?{query}"

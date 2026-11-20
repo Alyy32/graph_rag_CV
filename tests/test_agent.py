@@ -29,7 +29,8 @@ class FakeExtractor:
     def extract(self, text):
         return SimpleNamespace(
             skills=[SimpleNamespace(label="perform data cleansing")],
-            technologies=[SimpleNamespace(name="pandas")])
+            technologies=[SimpleNamespace(name="pandas")],
+            uris=["skill:perform-data-cleansing"])
 
     def gap_against(self, graph, uri, found, reason=False):
         self.gap_calls.append(reason)
@@ -148,3 +149,59 @@ def test_string_arguments_from_the_model_are_parsed():
     run = agent.run("cv", "q")
     assert run.calls[0]["args"] == {"target_job": "ds"}
     assert extractor.gap_calls == [False]
+
+
+# ------------------------------------------------------------ find_companies
+class FakeRecommender:
+    def occupations(self, skill_uris, target=None):
+        return [{"uri": target["uri"], "title": target["title"], "weight": 1.0,
+                 "shared_skills": ["data science"], "chosen": True}]
+
+
+class CompanyGraph:
+    def __init__(self, rows):
+        self.rows = rows
+        self.asked = []
+
+    def recommend_companies(self, query, limit=10, departement=None, exclude=()):
+        self.asked.append(departement)
+        return self.rows
+
+
+ROW = {"company": {"name": "ACME", "city": "DIJON", "website": "https://acme.fr",
+                   "email": "recrutement@acme.fr"},
+       "path": {"occupation": "data scientist", "sector": "K62.1",
+                "sector_label": "programmation", "naf": "62.01Z"}}
+
+
+def company_agent(*replies, rows=(ROW,)):
+    graph = CompanyGraph(list(rows))
+    agent = CareerAgent(FakeExtractor(), graph=graph, matcher=FakeMatcher(),
+                        chat=scripted(*replies), recommender=FakeRecommender())
+    return agent, graph
+
+
+def test_find_companies_reads_the_graph_and_grounds_the_contacts():
+    agent, graph = company_agent(
+        tool("find_companies", target_job="data scientist", departement="21"),
+        say("Écris à ACME : recrutement@acme.fr (https://acme.fr)."))
+    run = agent.run("cv", "Quelles entreprises à Dijon ?")
+    assert graph.asked == ["21"]
+    assert [c["name"] for c in run.companies] == ["ACME"]
+    assert run.invented_contacts == []
+
+
+def test_an_address_no_tool_returned_is_flagged():
+    """A made-up recruitment address is worse than a made-up skill: a student
+    would send a real application to it."""
+    agent, _ = company_agent(
+        tool("find_companies", target_job="data scientist"),
+        say("Écris à jobs@acme.fr ou à rh@inconnue.fr."))
+    run = agent.run("cv", "q")
+    assert run.invented_contacts == ["jobs@acme.fr", "rh@inconnue.fr"]
+
+
+def test_find_companies_without_a_recommender_says_so():
+    agent, _ = agent_with(tool("find_companies", target_job="ds"), say("ok"))
+    run = agent.run("cv", "q")
+    assert run.companies == []

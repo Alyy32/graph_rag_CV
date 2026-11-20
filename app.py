@@ -17,6 +17,7 @@ import logging
 import os
 import re
 import sys
+import time
 from pathlib import Path
 
 import gradio as gr
@@ -208,7 +209,8 @@ def get_agent():
     if _AGENT is None:
         from src.cv_pipeline.agent import CareerAgent
         matcher = get_matcher()
-        _AGENT = CareerAgent(get_extractor(), matcher.graph, matcher)
+        _AGENT = CareerAgent(get_extractor(), matcher.graph, matcher,
+                             recommender=get_recommender())
     return _AGENT
 
 
@@ -254,6 +256,8 @@ def ask_agent(question: str, pasted: str = ""):
             f'<span style="opacity:.7">« {html.escape(d["because"])} »</span></li>'
             for d in run.deduced)
         rows.append(f"<b>Déduites par le modèle, avec leur preuve :</b><ul>{items}</ul>")
+    if run.companies:
+        rows.append(f"<b>Entreprises lues dans le graphe :</b> {len(run.companies)}")
     if run.invented:
         rows.append(
             '<span style="color:#b42318"><b>Attention :</b> la réponse cite des '
@@ -262,9 +266,166 @@ def ask_agent(question: str, pasted: str = ""):
     else:
         rows.append(f"<b>Vérification :</b> les {len(run.grounded)} compétences ESCO "
                     "citées viennent toutes des outils ; aucune n'est inventée.")
+    if run.invented_contacts:
+        rows.append(
+            '<span style="color:#b42318"><b>Attention :</b> la réponse donne des adresses '
+            "ou des sites qu'aucun outil n'a renvoyés : "
+            + html.escape(", ".join(run.invented_contacts))
+            + ". N'écris pas à ces adresses.</span>")
+    elif run.companies:
+        rows.append("<b>Vérification :</b> chaque adresse et chaque site cités viennent "
+                    "du graphe.")
     audit = ('<div style="font-size:13px;line-height:1.6;color:var(--body-text-color)">'
              + "<br>".join(rows) + "</div>")
     return (run.answer or "_Le modèle n'a pas produit de réponse._", audit)
+
+
+_RECOMMENDER = None
+_PREFETCH = None            # background thread filling the graph with the next batch
+
+
+def get_recommender():
+    global _RECOMMENDER
+    if _RECOMMENDER is None:
+        from src.cv_pipeline.companies import CompanyRecommender
+        _RECOMMENDER = CompanyRecommender(get_matcher().graph)
+    return _RECOMMENDER
+
+
+def _company_card(row, target_title: str) -> str:
+    from src.cv_pipeline.companies import display_name, mailto
+    company, path = row["company"], row["path"]
+    skills = path.get("shared_skills") or []
+    because = (", ".join(html.escape(s) for s in skills[:4])
+               + (" …" if len(skills) > 4 else "")) or "ton profil"
+    verified = ('<span style="color:#067647">✓ SIREN vérifié sur le site</span>'
+                if company.get("siren_on_site") else
+                '<span style="opacity:.6">site trouvé par le nom (SIREN non affiché)</span>')
+    kind = {"recrutement": "adresse de recrutement", "nominative": "contact recrutement nominatif",
+            "generale": "adresse générale"}.get(company.get("email_kind"), "")
+    link = html.escape(mailto(company, target_title or path.get("occupation", "")), quote=True)
+    return f"""
+<div style="border:1px solid var(--border-color-primary);border-radius:10px;padding:12px 14px;margin:10px 0">
+  <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap">
+    <div>
+      <b style="font-size:15px">{html.escape(display_name(company.get('name', '')))}</b>
+      <span style="opacity:.65"> — {html.escape(company.get('city', '') or '')}</span><br>
+      <a href="{html.escape(company.get('website', ''), quote=True)}" target="_blank">{html.escape(company.get('website', ''))}</a>
+      &nbsp;·&nbsp; <span style="font-size:12px">{verified}</span>
+    </div>
+    <a href="{link}" style="background:var(--button-primary-background-fill);color:var(--button-primary-text-color);
+       padding:8px 14px;border-radius:8px;text-decoration:none;font-weight:600;white-space:nowrap">
+       Candidature spontanée</a>
+  </div>
+  <div style="font-size:12px;margin-top:8px;line-height:1.6">
+    <b>Pourquoi cette entreprise :</b> {because} → <i>{html.escape(path.get('occupation', ''))}</i>
+    → secteur {html.escape(path.get('sector', ''))} « {html.escape(path.get('sector_label', '') or '')} »
+    → code NAF {html.escape(path.get('naf', ''))} de l'entreprise<br>
+    <span style="opacity:.7">{kind} : {html.escape(company.get('email', ''))},
+    publiée sur <a href="{html.escape(company.get('source_page', ''), quote=True)}" target="_blank">cette page</a></span>
+  </div>
+</div>"""
+
+
+def find_companies(target_title: str, departement: str, pasted: str = ""):
+    """A batch of 20 companies for a spontaneous application, streamed.
+
+    Yields HTML: first a progress line while companies are collected, then the
+    batch. Each click gives the next 20 -- the ledger keeps the ones already
+    shown, and the previous batch's page cache is cleared.
+    """
+    import threading
+    global _PREFETCH
+    source = pasted if (pasted or "").strip() else _LAST_CV_TEXT
+    target_title = (target_title or "").strip()
+    departement = (departement or "").strip().upper() or None
+    if not target_title:
+        yield "<p>Indique le métier visé, par exemple <i>data scientist</i> ou <i>infirmière</i>.</p>"
+        return
+    graph = get_matcher().graph
+    if graph.backend != "neo4j":
+        yield ("<p>Neo4j n'est pas joignable : les entreprises vivent dans le graphe, "
+               "lance Neo4j puis réessaie.</p>")
+        return
+
+    matcher, extractor = get_matcher(), get_extractor()
+    top = matcher.match([target_title], top_n=1)[0].matches[0]
+    found = extractor.extract(source) if source.strip() else None
+    skill_uris = found.uris if found else []
+    evidence = []
+    if found:
+        gap = extractor.gap_against(graph, top.uri, found)
+        evidence = ([c["label"] for c in gap["covered"]] + [p["label"] for p in gap["plausible"]]
+                    + [d["label"] for d in gap.get("deduced", [])])
+    target = {"uri": top.uri, "title": top.title, "evidence": evidence}
+
+    if _PREFETCH is not None and _PREFETCH.is_alive():
+        yield "<p>Je termine la préparation du lot suivant…</p>"
+        _PREFETCH.join()
+
+    state = {"found": 0, "tried": 0, "done": False, "result": None, "error": None}
+
+    def work():
+        try:
+            state["result"] = get_recommender().next_batch(
+                skill_uris, target, departement=departement,
+                progress=lambda f, t: state.update(found=f, tried=t))
+        except Exception as problem:               # noqa: BLE001 - shown, not raised
+            logging.exception("company batch failed")
+            state["error"] = f"{type(problem).__name__}: {problem}"
+        state["done"] = True
+
+    # what the graph already holds is shown at once; the crawl only tops it up
+    ready = get_recommender().in_graph(skill_uris, target, departement=departement)
+    ready_cards = "".join(_company_card(r, top.title) for r in ready)
+
+    thread = threading.Thread(target=work, daemon=True)
+    thread.start()
+    started = time.time()
+    while not state["done"]:
+        yield (f"<p>Métier : <b>{html.escape(top.title)}</b>. "
+               f"{len(ready)} entreprises déjà dans le graphe, ci-dessous. Je complète le lot "
+               f"en cherchant sur les sites des entreprises du secteur"
+               f"{' (dép. ' + departement + ')' if departement else ''} : "
+               f"{state['found']} nouvelles sur {state['tried']} examinées, "
+               f"{time.time() - started:.0f} s. Seules les adresses publiées par "
+               f"l'entreprise elle-même sont retenues.</p>" + ready_cards)
+        time.sleep(2)
+    if state["error"]:
+        yield f"<p>La recherche a échoué : <code>{html.escape(state['error'])}</code></p>"
+        return
+
+    batch = state["result"]
+    rows = batch["companies"]
+    if not rows:
+        yield ("<p>Aucune entreprise trouvée pour ce métier"
+               + (" dans ce département" if departement else "")
+               + ". Essaie sans département, ou un intitulé de métier voisin.</p>")
+        return
+    sectors = sorted({r["path"]["sector"] + " " + (r["path"].get("sector_label") or "")
+                      for r in rows})
+    head = (f'<div style="font-size:13px;margin-bottom:6px">{len(rows)} entreprises pour '
+            f'<b>{html.escape(top.title)}</b>'
+            f'{" en " + html.escape(departement) if departement else ""} — '
+            f'{batch["collected"]} nouvelles ajoutées au graphe. Secteurs : '
+            f'{html.escape("; ".join(sectors))}.<br><span style="opacity:.7">Le bouton ouvre '
+            f'ta messagerie avec la lettre pré-remplie ; ajoute ton CV en pièce jointe. '
+            f'Quand tu as fini, demande les 20 suivantes.</span></div>')
+    yield head + "".join(_company_card(r, top.title) for r in rows)
+
+    # fill the graph with the next batch while the student works on this one
+    def prefetch():
+        try:
+            get_recommender().prefetch(skill_uris, target, departement=departement)
+        except Exception:                          # noqa: BLE001 - best effort
+            logging.exception("prefetch failed")
+    _PREFETCH = threading.Thread(target=prefetch, daemon=True)
+    _PREFETCH.start()
+
+
+def reset_company_history():
+    get_recommender().ledger.reset()
+    return "<p>Historique effacé : les prochaines recherches peuvent reproposer les mêmes entreprises.</p>"
 
 
 def chips(labels, dim: bool = False) -> str:
@@ -569,6 +730,30 @@ def build(use_reranker_default: bool = True) -> gr.Blocks:
                                           open=True):
                             agent_audit = gr.HTML()
 
+                    with gr.Tab("Entreprises"):
+                        gr.Markdown(
+                            "Des entreprises de ton domaine, par lots de 20, chacune avec "
+                            "l'adresse que l'entreprise publie elle-même sur son site pour "
+                            "postuler. Le lien entre ton profil et chaque entreprise vient du "
+                            "graphe : ton métier visé → son secteur d'activité (référentiel "
+                            "ESCO–NACE de la Commission européenne) → les entreprises de ce "
+                            "secteur (registre SIRENE). Aucune adresse n'est devinée.")
+                        with gr.Row():
+                            company_target = gr.Textbox(label="Métier visé",
+                                                        placeholder="data scientist")
+                            company_dep = gr.Textbox(label="Département (facultatif)",
+                                                     placeholder="21", max_lines=1)
+                        company_cv = gr.Textbox(
+                            label="Ton CV (facultatif)", lines=4,
+                            placeholder="Colle ton CV pour que chaque entreprise soit reliée "
+                                        "à tes compétences, ou laisse vide pour utiliser le "
+                                        "PDF importé.")
+                        with gr.Row():
+                            company_go = gr.Button("Trouver 20 entreprises", variant="primary")
+                            company_more = gr.Button("20 de plus")
+                            company_reset = gr.Button("Effacer l'historique", size="sm")
+                        companies_out = gr.HTML()
+
                     with gr.Tab("Performance"):
                         gr.Markdown(PERFORMANCE)
 
@@ -599,6 +784,10 @@ def build(use_reranker_default: bool = True) -> gr.Blocks:
         upload.change(lambda: ("", "", ""), outputs=[box, notice, output])
         ask.click(ask_agent, inputs=[question, agent_cv],
                   outputs=[agent_answer, agent_audit])
+        company_inputs = [company_target, company_dep, company_cv]
+        company_go.click(find_companies, inputs=company_inputs, outputs=companies_out)
+        company_more.click(find_companies, inputs=company_inputs, outputs=companies_out)
+        company_reset.click(reset_company_history, outputs=companies_out)
         question.submit(ask_agent, inputs=[question, agent_cv],
                         outputs=[agent_answer, agent_audit])
     return demo

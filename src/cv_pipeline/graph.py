@@ -21,9 +21,15 @@ backends return the same thing.
 from __future__ import annotations
 
 import csv
+import logging
 import os
 import sys
 from pathlib import Path
+
+# Neo4j logs a warning for every query that names a label or property not yet
+# in the database -- e.g. :Company before the first company is stored. Those are
+# expected here, and they buried real output under screens of notifications.
+logging.getLogger("neo4j.notifications").setLevel(logging.ERROR)
 
 ROOT = Path(__file__).resolve().parents[2]
 SKILLS_CSV = ROOT / "data" / "processed" / "skills.csv"
@@ -198,6 +204,118 @@ class EscoGraph:
                             counts[skill_uri] = counts.get(skill_uri, 0) + 1
                 self._demand[relation] = counts
         return self._demand[relation]
+
+    # ------------------------------------------------------- objective 4: companies
+    #
+    # The recommendation path lives in the graph, so each company comes with the
+    # chain that justifies it:
+    #
+    #   (:Skill)<-[:REQUIRES_SKILL]-(:Occupation)-[:IN_SECTOR]->(:Sector)
+    #       -[:INCLUDES]->(:NAF)<-[:CODED_AS]-(:Company)
+    #
+    # Sectors and NAF codes come from scripts/import_sectors.py (ESCO-NACE
+    # crosswalk + INSEE table); companies from companies.CompanyFinder. All of
+    # it needs Neo4j: the CSV export has no sectors, so these return nothing on
+    # the fallback rather than inventing a path.
+
+    def rank_occupations_for_skills(self, skill_uris, limit: int = 8,
+                                    min_shared: int = 2) -> list:
+        """Occupations whose essential skills overlap the CV's, best first.
+
+        Unlike `occupations_for_skills` (raw count, both backends), this ranks
+        by Jaccard, keeps the shared skill labels for the explanation, and only
+        returns occupations that have a sector -- so it needs Neo4j.
+
+        This is the retrieval step of the recommendation, done on the graph: a
+        student is matched to the jobs that need what they can already do,
+        ranked by Jaccard overlap so that a job requiring 200 skills does not
+        win on sheer size.
+        """
+        if self._driver is None or not skill_uris:
+            return []
+        return self._run(
+            """
+            MATCH (s:ESCO:Skill) WHERE s.uri IN $skills
+            MATCH (s)<-[:REQUIRES_SKILL {importance: 'essential'}]-(o:ESCO:Occupation)
+            WITH o, collect(DISTINCT s.preferredLabel_en) AS shared_skills
+            WHERE size(shared_skills) >= $min_shared
+            MATCH (o)-[:REQUIRES_SKILL {importance: 'essential'}]->(r:ESCO:Skill)
+            WITH o, shared_skills, count(DISTINCT r) AS required
+            WHERE (o)-[:IN_SECTOR]->()
+            RETURN o.uri AS uri, o.preferredLabel_en AS title,
+                   shared_skills, size(shared_skills) AS shared, required,
+                   toFloat(size(shared_skills)) /
+                       (required + size($skills) - size(shared_skills)) AS score
+            ORDER BY score DESC, shared DESC LIMIT $limit
+            """,
+            skills=list(skill_uris), min_shared=min_shared, limit=limit)
+
+    def naf_codes_for(self, occupation_uris) -> list:
+        """NAF rev 2 codes of the sectors these occupations work in."""
+        if self._driver is None or not occupation_uris:
+            return []
+        rows = self._run(
+            """
+            MATCH (o:ESCO:Occupation)-[:IN_SECTOR]->(:Sector)-[:INCLUDES]->(n:NAF)
+            WHERE o.uri IN $uris RETURN DISTINCT n.code AS code ORDER BY code
+            """, uris=list(occupation_uris))
+        return [row["code"] for row in rows]
+
+    def upsert_companies(self, leads) -> int:
+        """Store collected companies as nodes linked to their NAF code."""
+        if self._driver is None or not leads:
+            return 0
+        rows = [lead if isinstance(lead, dict) else lead.as_dict() for lead in leads]
+        self._run("CREATE CONSTRAINT company_siren IF NOT EXISTS "
+                  "FOR (c:Company) REQUIRE c.siren IS UNIQUE")
+        self._run(
+            """
+            UNWIND $rows AS row
+            MERGE (c:Company {siren: row.siren})
+              SET c.name = row.name, c.city = row.city, c.website = row.website,
+                  c.email = row.email, c.email_kind = row.email_kind,
+                  c.source_page = row.source_page, c.naf = row.naf,
+                  c.departement = row.departement,
+                  c.siren_on_site = coalesce(row.siren_on_site, false),
+                  c.collected_at = datetime()
+            MERGE (n:NAF {code: row.naf})
+            MERGE (c)-[:CODED_AS]->(n)
+            """, rows=rows)
+        return len(rows)
+
+    def recommend_companies(self, occupations, exclude=(), limit: int = 20,
+                            departement: str | None = None) -> list:
+        """Companies reachable from these occupations, each with its path.
+
+        `occupations` is a list of {uri, weight, shared_skills}: the jobs the
+        student was matched to and why. A company reachable from several of
+        them keeps its best-weighted path, which is the one shown as the reason.
+        """
+        if self._driver is None or not occupations:
+            return []
+        return self._run(
+            """
+            UNWIND $occupations AS occ
+            MATCH (o:ESCO:Occupation {uri: occ.uri})-[:IN_SECTOR]->(s:Sector)
+                  -[:INCLUDES]->(n:NAF)<-[:CODED_AS]-(c:Company)
+            WHERE c.email IS NOT NULL AND NOT c.siren IN $exclude
+              AND ($departement IS NULL OR c.departement = $departement)
+            WITH c, o, s, n, occ ORDER BY occ.weight DESC
+            WITH c, collect({occupation: o.preferredLabel_en, occupation_uri: o.uri,
+                             sector: s.code, sector_label: s.label_fr, naf: n.code,
+                             shared_skills: occ.shared_skills,
+                             weight: occ.weight})[0] AS path
+            RETURN c {.siren, .name, .city, .website, .email, .email_kind,
+                      .source_page, .naf, .departement, .siren_on_site} AS company, path
+            ORDER BY path.weight DESC,
+                     CASE WHEN company.siren_on_site THEN 0 ELSE 1 END,
+                     CASE company.email_kind WHEN 'recrutement' THEN 0
+                          WHEN 'nominative' THEN 1 ELSE 2 END,
+                     company.name
+            LIMIT $limit
+            """,
+            occupations=list(occupations), exclude=list(exclude), limit=limit,
+            departement=departement or None)
 
     def skill_gap(self, occupation_uri: str, candidate_skills, relation="essential"):
         """Which skills the occupation requires that the candidate does not have."""

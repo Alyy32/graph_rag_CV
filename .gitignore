@@ -42,3 +42,7 @@ data/fr_check.json
 data_energie/
 emails_energie/
 candidature_oumaima/
+data/dns_dead.txt
+
+# onglet Entreprises : historique des entreprises proposées et cache des pages, local
+data/platform/
