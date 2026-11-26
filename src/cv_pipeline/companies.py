@@ -355,9 +355,25 @@ class CompanyLead:
     # mentions legales). Guessing a domain from a name can land on a namesake;
     # the SIREN on the page is what proves it is the same company.
     siren_on_site: bool = False
+    address: str = ""      # street address of the office that matched
+    headcount: str = ""    # INSEE size band, in words: "20 à 49 salariés"
 
     def as_dict(self) -> dict:
         return asdict(self)
+
+
+# INSEE's employee size bands (tranche_effectif_salarie), in words
+HEADCOUNT = {"00": "0 salarié", "01": "1 ou 2 salariés", "02": "3 à 5 salariés",
+             "03": "6 à 9 salariés", "11": "10 à 19 salariés", "12": "20 à 49 salariés",
+             "21": "50 à 99 salariés", "22": "100 à 199 salariés", "31": "200 à 249 salariés",
+             "32": "250 à 499 salariés", "41": "500 à 999 salariés",
+             "42": "1 000 à 1 999 salariés", "51": "2 000 à 4 999 salariés",
+             "52": "5 000 à 9 999 salariés", "53": "10 000 salariés et plus"}
+
+
+def official_page(siren: str) -> str:
+    """The company's public record on the State's company directory."""
+    return f"https://annuaire-entreprises.data.gouv.fr/entreprise/{siren}"
 
 
 def departement_of(postcode: str) -> str:
@@ -400,8 +416,8 @@ def resolves(domain: str) -> bool:
     return False
 
 
-def location_of(company: dict, departement: str | None = None) -> tuple[str, str]:
-    """(city, departement) of the office that brought the company in.
+def location_of(company: dict, departement: str | None = None) -> tuple[str, str, str]:
+    """(city, departement, street address) of the office that brought the company in.
 
     The search API filters by département on any office, not the headquarters:
     a Strasbourg company with a Dijon office matches département 21. The
@@ -410,9 +426,32 @@ def location_of(company: dict, departement: str | None = None) -> tuple[str, str
     for office in company.get("matching_etablissements") or []:
         dep = departement_of(office.get("code_postal") or "")
         if not departement or dep == departement:
-            return office.get("libelle_commune") or "", dep
+            return (office.get("libelle_commune") or "", dep,
+                    (office.get("adresse") or "").strip())
     siege = company.get("siege") or {}
-    return siege.get("libelle_commune") or "", departement_of(siege.get("code_postal") or "")
+    return (siege.get("libelle_commune") or "", departement_of(siege.get("code_postal") or ""),
+            (siege.get("adresse") or "").strip())
+
+
+ARRONDISSEMENT = re.compile(r"\s+\d+(E|ER)?\s+ARRONDISSEMENT.*$", re.I)
+
+
+def places_of(company: dict) -> tuple[set, set]:
+    """Postcodes and town names of the company's headquarters and matching offices."""
+    offices = [company.get("siege") or {}] + list(company.get("matching_etablissements") or [])
+    codes = {str(o.get("code_postal") or "").strip() for o in offices} - {""}
+    towns = {ascii_slug(ARRONDISSEMENT.sub("", str(o.get("libelle_commune") or ""))).strip()
+             for o in offices}
+    return codes, {t for t in towns if len(t) >= 4}
+
+
+def mentions_place(text: str, places: tuple[set, set]) -> bool:
+    """True when the page shows one of the company's postcodes or towns."""
+    codes, towns = places
+    if any(re.search(rf"(?<!\d){code}(?!\d)", text) for code in codes):
+        return True
+    flat = " " + " ".join(ascii_slug(text).split()) + " "
+    return any(f" {town} " in flat for town in towns)
 
 
 def find_contact(company: dict, fetcher: Fetcher,
@@ -449,7 +488,8 @@ def find_contact(company: dict, fetcher: Fetcher,
                 pages.add(absolute.split("?")[0].rstrip("/"))
     best = (0, "", "")
     siren = re.sub(r"\D", "", str(company.get("siren", "")))
-    siren_on_site = False
+    siren_on_site = place_on_site = False
+    places = places_of(company)
     # Recruitment pages first, then the legal notice (where the SIREN is), then
     # the rest -- and the homepage always, since it is already fetched and often
     # carries the only address. Sorting on the URL as well makes the order
@@ -466,6 +506,8 @@ def find_contact(company: dict, fetcher: Fetcher,
             continue
         if siren and siren in re.sub(r"[\s. ]", "", text):
             siren_on_site = True
+        if not place_on_site and mentions_place(text, places):
+            place_on_site = True
         for email in emails_in(text):
             if not same_organisation(email, domain):
                 continue
@@ -476,13 +518,21 @@ def find_contact(company: dict, fetcher: Fetcher,
             break
     if best[0] == 0:
         return None
-    city, dep = location_of(company, departement)
+    # The name on the homepage is not proof: andre.fr matched a Beaune firm
+    # called ANDRE and is a shoe brand; essentiel.com is not the Dijon
+    # restaurant L'ESSENTIEL. A student would write to the wrong company. So
+    # the site must also show this company's SIREN or one of its postcodes or
+    # towns, or it is not used.
+    if not (siren_on_site or place_on_site):
+        return None
+    city, dep, address = location_of(company, departement)
     return CompanyLead(
         siren=str(company.get("siren", "")), name=company.get("nom_complet", ""),
         city=city, naf=company.get("activite_principale") or "",
         sector=company.get("_sector", ""), website=site, email=best[1],
         email_kind=KINDS[best[0]], source_page=best[2],
-        departement=dep, siren_on_site=siren_on_site)
+        departement=dep, siren_on_site=siren_on_site, address=address,
+        headcount=HEADCOUNT.get(str(company.get("tranche_effectif_salarie") or ""), ""))
 
 
 # ------------------------------------------------------------------ batches
@@ -663,7 +713,7 @@ class CompanyRecommender:
                   "shared_skills": o["shared_skills"]} for o in occupations]
 
         companies = self._recommend(query, exclude, size, departement)
-        collected = 0
+        collected, exhausted = 0, False
         if len(companies) < size:
             # Collect under the named target's sectors only, when there is one.
             # Inferred jobs can be weak -- a data CV matched `computer science
@@ -679,13 +729,15 @@ class CompanyRecommender:
             result = self.finder.collect(codes[:12], departement,
                                          needed=size - len(companies), progress=progress)
             collected = self.graph.upsert_companies(result["leads"])
+            exhausted = bool(result.get("exhausted"))
             companies = self._recommend(query, exclude, size, departement)
 
         for row in companies:
             company = row["company"]
             self.ledger.shown[company["siren"]] = company.get("website", "")
         self.ledger.save()
-        return {"occupations": occupations, "companies": companies, "collected": collected}
+        return {"occupations": occupations, "companies": companies, "collected": collected,
+                "exhausted": exhausted}
 
     def in_graph(self, skill_uris, target: dict | None = None,
                  departement: str | None = None, size: int = BATCH_SIZE) -> list:
@@ -730,14 +782,32 @@ class CompanyRecommender:
                                               departement=departement)
 
 
+REGISTER_NOTES = {"VOIR OBS", "VOIR OBSERVATIONS"}
+
+
 def display_name(name: str) -> str:
-    """'ACADIR (ACADIR)' -> 'ACADIR'. The register appends the acronym in
-    brackets; it reads as a stutter in a letter. Brackets that add information
-    ('GROUPE X (LOGISTIQUE)') are kept."""
-    match = re.fullmatch(r"\s*(.*?)\s*\(([^()]*)\)\s*", name or "")
-    if match and match.group(2).strip().upper() in match.group(1).upper():
-        return match.group(1).strip()
-    return (name or "").strip()
+    """The register's name without its noise, for a letter or a card.
+
+    'ACADIR (ACADIR)' -> 'ACADIR'; 'ANDRE LE GROUPE (VOIR OBS) (A.L.G.)' ->
+    'ANDRE LE GROUPE'. A bracket is dropped when it repeats the name, is its
+    acronym or is a register note; one that adds information
+    ('QINTENS (FIDUCIAIRE LYONNAISE)') is kept.
+    """
+    name = (name or "").strip()
+    base = name.split("(", 1)[0].strip()
+    if not base:
+        return name
+    initials = "".join(w[0] for w in re.findall(r"[a-z0-9]+", ascii_slug(base))).upper()
+    kept = []
+    for group in re.findall(r"\(([^()]*)\)", name):
+        text = group.strip()
+        letters = re.sub(r"[^A-Za-z0-9]", "", text).upper()
+        if (not text or text.upper() in base.upper() or text.upper() in REGISTER_NOTES
+                or (len(letters) >= 2 and initials.startswith(letters))
+                or text.upper() in (k.upper() for k in kept)):
+            continue
+        kept.append(text)
+    return base + "".join(f" ({k})" for k in kept)
 
 
 def mailto(lead, target_job: str) -> str:

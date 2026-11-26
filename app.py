@@ -320,14 +320,25 @@ def get_recommender():
 
 
 def _company_card(row, target_title: str) -> str:
-    from src.cv_pipeline.companies import display_name, mailto
+    from src.cv_pipeline.companies import display_name, mailto, official_page
     company, path = row["company"], row["path"]
+    facts = []
+    if company.get("address"):
+        facts.append(f"📍 {html.escape(company['address'])}")
+    if company.get("headcount"):
+        facts.append(f"👥 {html.escape(company['headcount'])}")
+    if company.get("siren"):
+        facts.append(f'SIREN <a href="{html.escape(official_page(company["siren"]), quote=True)}" '
+                     f'target="_blank">{html.escape(company["siren"])}</a> (fiche officielle)')
+    facts_line = (f'<div style="font-size:12px;opacity:.8;margin-top:4px">'
+                  f'{" &nbsp;·&nbsp; ".join(facts)}</div>') if facts else ""
     skills = path.get("shared_skills") or []
     because = (", ".join(html.escape(skill_fr(s)) for s in skills[:4])
                + (" …" if len(skills) > 4 else "")) or "ton profil"
     verified = ('<span style="color:#067647">✓ SIREN vérifié sur le site</span>'
                 if company.get("siren_on_site") else
-                '<span style="opacity:.6">site trouvé par le nom (SIREN non affiché)</span>')
+                '<span style="opacity:.6">site confirmé par le nom et l’adresse '
+                '(SIREN non affiché)</span>')
     kind = {"recrutement": "adresse de recrutement", "nominative": "contact recrutement nominatif",
             "generale": "adresse générale"}.get(company.get("email_kind"), "")
     link = html.escape(mailto(company, target_title or path.get("occupation", "")), quote=True)
@@ -339,6 +350,8 @@ def _company_card(row, target_title: str) -> str:
       <span style="opacity:.65"> — {html.escape(company.get('city', '') or '')}</span><br>
       <a href="{html.escape(company.get('website', ''), quote=True)}" target="_blank">{html.escape(company.get('website', ''))}</a>
       &nbsp;·&nbsp; <span style="font-size:12px">{verified}</span>
+      <div style="font-size:13px;margin-top:4px">✉️ <a href="{link}">{html.escape(company.get('email', ''))}</a></div>
+      {facts_line}
     </div>
     <a href="{link}" style="background:var(--button-primary-background-fill);color:var(--button-primary-text-color);
        padding:8px 14px;border-radius:8px;text-decoration:none;font-weight:600;white-space:nowrap">
@@ -425,10 +438,16 @@ def find_companies(target_title: str, departement: str, pasted: str = ""):
 
     batch = state["result"]
     rows = batch["companies"]
+    used_up = ""
+    if batch.get("exhausted"):
+        used_up = ("<p style=\"font-size:13px\">Toutes les entreprises de ce secteur"
+                   + (" dans ce département" if departement else "")
+                   + " ont été examinées. Pour en voir d'autres, essaie un département "
+                   "voisin, aucun département, ou un intitulé de métier voisin.</p>")
     if not rows:
-        yield ("<p>Aucune entreprise trouvée pour ce métier"
+        yield ("<p>Aucune nouvelle entreprise pour ce métier"
                + (" dans ce département" if departement else "")
-               + ". Essaie sans département, ou un intitulé de métier voisin.</p>")
+               + ". Essaie sans département, ou un intitulé de métier voisin.</p>" + used_up)
         return
     sectors = sorted({r["path"]["sector"] + " " + (r["path"].get("sector_label") or "")
                       for r in rows})
@@ -439,7 +458,7 @@ def find_companies(target_title: str, departement: str, pasted: str = ""):
             f'{html.escape("; ".join(sectors))}.<br><span style="opacity:.7">Le bouton ouvre '
             f'ta messagerie avec la lettre pré-remplie ; ajoute ton CV en pièce jointe. '
             f'Quand tu as fini, demande les 20 suivantes.</span></div>')
-    yield head + "".join(_company_card(r, target_title) for r in rows)
+    yield head + used_up + "".join(_company_card(r, target_title) for r in rows)
 
     # fill the graph with the next batch while the student works on this one
     def prefetch():
@@ -449,6 +468,37 @@ def find_companies(target_title: str, departement: str, pasted: str = ""):
             logging.exception("prefetch failed")
     _PREFETCH = threading.Thread(target=prefetch, daemon=True)
     _PREFETCH.start()
+
+
+def send_feedback(tab: str, useful: bool, comment: str, **context):
+    """Store a student's verdict; the CV is never part of it (see feedback.py)."""
+    from src.cv_pipeline.feedback import record
+    try:
+        record(tab, useful, comment, context)
+    except Exception:                              # noqa: BLE001 - never block the UI
+        logging.exception("feedback not stored")
+        return "Avis non enregistré, désolé.", comment
+    return ("Merci, avis enregistré." if useful
+            else "Merci : dis-nous ce qui ne va pas, ça aide à améliorer."), ""
+
+
+def _feedback_row(tab: str, inputs: dict):
+    """👍 / 👎 + comment under a tab's answer, wired to send_feedback."""
+    with gr.Row():
+        good = gr.Button("👍 Utile", size="sm")
+        bad = gr.Button("👎 Pas utile", size="sm")
+        comment = gr.Textbox(placeholder="Un commentaire ? (facultatif)", show_label=False,
+                             scale=3, max_lines=2)
+    status = gr.Markdown()
+    names = list(inputs)
+
+    def handler(useful):
+        def run(comment_text, *values):
+            return send_feedback(tab, useful, comment_text, **dict(zip(names, values)))
+        return run
+    for button, useful in ((good, True), (bad, False)):
+        button.click(handler(useful), inputs=[comment, *inputs.values()],
+                     outputs=[status, comment])
 
 
 def reset_company_history():
@@ -778,6 +828,8 @@ def build(use_reranker_default: bool = True) -> gr.Blocks:
                         with gr.Accordion("Comment cette réponse a été construite",
                                           open=True):
                             agent_audit = gr.HTML()
+                        gr.Markdown("**Cette réponse t'a-t-elle aidé ?**")
+                        _feedback_row("conseiller", {"question": question})
 
                     with gr.Tab("Entreprises"):
                         gr.Markdown(
@@ -802,6 +854,9 @@ def build(use_reranker_default: bool = True) -> gr.Blocks:
                             company_more = gr.Button("20 de plus")
                             company_reset = gr.Button("Effacer l'historique", size="sm")
                         companies_out = gr.HTML()
+                        gr.Markdown("**Ces entreprises te sont-elles utiles ?**")
+                        _feedback_row("entreprises", {"target_job": company_target,
+                                                      "departement": company_dep})
 
                     with gr.Tab("Performances"):
                         gr.Markdown(PERFORMANCE)

@@ -1,20 +1,23 @@
 """A career-guidance agent that may only talk about what the pipeline returned.
 
 The model decides which tool to call and writes the answer; everything it says
-about the student's skills must come out of a tool. Two tools for now:
+about the student's skills must come out of a tool. Three tools:
 
-    read_cv            the ESCO skills the extractor found in the CV
-    skill_gap(job)     covered / plausible / deduced / missing for a target job,
-                       from Neo4j, with deduction run on the same local model
+    read_cv              the ESCO skills the extractor found in the CV
+    skill_gap(job)       covered / plausible / deduced / missing for a target job,
+                         from Neo4j, with deduction run on the same local model
+    find_companies(job)  companies of the job's sectors already in the graph,
+                         with the address each publishes and the graph path
 
 The model's prose is the one place invention could still hide, so every run is
 checked afterwards: each ESCO skill named in the answer is matched against the
-labels the tools actually returned, and anything else is reported as invented.
-On qwen3.5:9b that count was 0 of 65 on the benchmark CVs.
+labels the tools actually returned, and each email or URL against the contacts
+find_companies returned; anything else is reported as invented. On qwen3.5:9b
+that count was 0 of 65 skills on the benchmark CVs, and 0 contacts.
 
-There is deliberately no offer search yet. No offer source exists, and a
-`search_offers` tool with nothing behind it would invite exactly the invention
-this design exists to prevent.
+There is deliberately no job-offer search: no offer source is reachable
+(LinkedIn and Indeed forbid scraping), and a tool with nothing behind it would
+invite exactly the invention this design exists to prevent.
 """
 from __future__ import annotations
 
@@ -44,8 +47,11 @@ Règles :
 - Ne mentionne aucune compétence qu'un outil n'a pas renvoyée.
 - Une compétence « deduced » est déduite d'une phrase du CV : présente-la comme
   probable et cite la phrase, pour que l'étudiant puisse la confirmer.
-- Pour les entreprises, n'utilise que celles renvoyées par find_companies, avec
-  exactement leur adresse et leur site, et explique pourquoi chacune (champ why).
+- Pour les entreprises, n'utilise que celles renvoyées par find_companies. Pour
+  chacune, donne tout ce que l'outil renvoie, exactement : nom, ville, adresse
+  postale (address), taille (headcount), e-mail (email), site (website), SIREN,
+  puis pourquoi elle est proposée (why). L'e-mail est ce dont l'étudiant a
+  besoin pour postuler ; ne le remplace jamais par la ville.
 - Réponds en français, brièvement."""
 
 TOOLS = [
@@ -191,14 +197,22 @@ class CareerAgent:
                  for o in occupations]
         dep = str(departement or "").strip().upper() or None
         rows = self.graph.recommend_companies(query, limit=10, departement=dep)
+        from src.cv_pipeline.companies import display_name
         companies = []
         for row in rows:
             company, path = row["company"], row["path"]
             companies.append({
-                "name": company.get("name"), "city": company.get("city"),
+                "name": display_name(company.get("name") or ""), "city": company.get("city"),
+                "address": company.get("address") or "",
+                "headcount": company.get("headcount") or "",
                 "website": company.get("website"), "email": company.get("email"),
+                "email_kind": company.get("email_kind"),
+                "email_published_on": company.get("source_page"),
+                "siren": company.get("siren"),
+                "siren_verified_on_site": bool(company.get("siren_on_site")),
                 "why": (f"{path.get('occupation')} -> secteur {path.get('sector')} "
                         f"« {path.get('sector_label')} » -> NAF {path.get('naf')}")})
+            run.contacts.update(v.lower() for v in (company.get("source_page"),) if v)
             run.contacts.update(v.lower() for v in (company.get("email"), company.get("website")) if v)
         run.companies = companies
         if not companies:

@@ -17,8 +17,8 @@ sys.path.insert(0, str(ROOT))
 
 from src.cv_pipeline import companies as co  # noqa: E402
 from src.cv_pipeline.companies import (  # noqa: E402
-    CompanyFinder, CompanyLead, Ledger, classify, departement_of, domain_candidates,
-    emails_in, find_contact, location_of, mailto, nace_prefix, same_organisation,
+    HEADCOUNT, CompanyFinder, CompanyLead, Ledger, classify, departement_of, domain_candidates,
+    display_name, emails_in, find_contact, location_of, mailto, nace_prefix, official_page, same_organisation,
 )
 
 
@@ -76,9 +76,16 @@ def test_the_office_in_the_requested_departement_wins_over_headquarters():
     company = {"siege": {"code_postal": "67000", "libelle_commune": "STRASBOURG"},
                "matching_etablissements": [
                    {"code_postal": "69003", "libelle_commune": "LYON"},
-                   {"code_postal": "21000", "libelle_commune": "DIJON"}]}
-    assert location_of(company, "21") == ("DIJON", "21")
-    assert location_of({"siege": company["siege"]}, "21") == ("STRASBOURG", "67")
+                   {"code_postal": "21000", "libelle_commune": "DIJON",
+                    "adresse": "12 RUE DE LA LIBERTE 21000 DIJON "}]}
+    assert location_of(company, "21") == ("DIJON", "21", "12 RUE DE LA LIBERTE 21000 DIJON")
+    assert location_of({"siege": company["siege"]}, "21") == ("STRASBOURG", "67", "")
+
+
+def test_headcount_codes_read_as_words_and_the_official_page_is_the_public_register():
+    assert HEADCOUNT["12"] == "20 à 49 salariés"
+    assert HEADCOUNT.get("NN") is None                # unknown size: show nothing
+    assert official_page("123456789") == "https://annuaire-entreprises.data.gouv.fr/entreprise/123456789"
 
 
 def test_domain_guesses_drop_legal_words():
@@ -129,6 +136,29 @@ def test_find_contact_prefers_the_recruitment_address_and_checks_the_siren():
     assert (lead.city, lead.departement) == ("DIJON", "21")
 
 
+def test_a_namesake_site_with_neither_siren_nor_address_is_refused():
+    """The real case: andre.fr names 'ANDRE', a Beaune accounting firm, and is a
+    shoe brand. A student would have applied to the wrong company."""
+    fetcher = PageFetcher({"https://andre.fr": "André, chaussures femme. contact@andre.fr"})
+    assert find_contact(company("ANDRE", postcode="21200"), fetcher, "21") is None
+
+
+def test_the_company_postcode_or_town_on_its_site_is_enough_proof():
+    shown_postcode = PageFetcher({"https://acme.fr": "Acme, 3 rue X, 21000. contact@acme.fr"})
+    shown_town = PageFetcher({"https://acme.fr": "Acme, en plein cœur de Dijon. contact@acme.fr"})
+    a_longer_number = PageFetcher({"https://acme.fr": "Acme, appelez le 0321000999. contact@acme.fr"})
+    assert find_contact(company(), shown_postcode, "21").siren_on_site is False
+    assert find_contact(company(), shown_town, "21") is not None
+    assert find_contact(company(), a_longer_number, "21") is None
+
+
+def test_register_noise_is_dropped_from_display_names():
+    assert display_name("ANDRE LE GROUPE (VOIR OBS) (A.L.G.)") == "ANDRE LE GROUPE"
+    assert display_name("EURL L'ESSENTIEL (EURL L'ESSENTIEL) (EURL L'ESSENTIEL)") == "EURL L'ESSENTIEL"
+    assert display_name("QINTENS (QINTENS) (FIDUCIAIRE LYONNAISE)") == "QINTENS (FIDUCIAIRE LYONNAISE)"
+    assert display_name("GROUPE X (LOGISTIQUE)") == "GROUPE X (LOGISTIQUE)"
+
+
 def test_a_homepage_that_does_not_name_the_company_is_not_its_site():
     fetcher = PageFetcher({"https://acme.fr": "Ce domaine est à vendre",
                            "https://acme.com": "Welcome to something else"})
@@ -147,7 +177,7 @@ def test_no_published_address_means_no_lead():
 
 # ------------------------------------------------------------- batches
 def test_collect_remembers_every_company_tried_and_resumes(tmp_path):
-    pages = {f"https://firm{i}.fr": f"Firm{i} contact@firm{i}.fr" for i in range(0, 30, 2)}
+    pages = {f"https://firm{i}.fr": f"Firm{i} contact@firm{i}.fr, 21000 Dijon" for i in range(0, 30, 2)}
     results = [company(name=f"FIRM{i}", siren=str(100000000 + i)) for i in range(30)]
 
     def search(codes, departement, page):
@@ -269,7 +299,7 @@ def test_one_stalled_site_does_not_hold_the_batch(tmp_path, monkeypatch):
                 release.wait(5)              # stands in for a site that never answers
             return super().get(url)
 
-    pages = {f"https://fast{i}.fr": f"Fast{i} contact@fast{i}.fr" for i in range(3)}
+    pages = {f"https://fast{i}.fr": f"Fast{i} contact@fast{i}.fr, 21000 Dijon" for i in range(3)}
     results = [company(name="SLOW", siren="999999999")] + \
               [company(name=f"FAST{i}", siren=str(100000000 + i)) for i in range(3)]
     finder = CompanyFinder(fetcher=SlowFetcher(pages), ledger=Ledger(tmp_path / "l.json"),
