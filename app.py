@@ -524,18 +524,19 @@ def _letter_reasoner():
     return reasoner
 
 
-def _send_button(email: str, target_title: str, text: str) -> str:
+def _send_button(email: str, target_title: str, text: str) -> tuple[str, str]:
+    """(the line above the Envoyer button, the mailto: link it opens)."""
     from src.cv_pipeline.letter import MAILTO_SAFE_LENGTH, mailto_with
     if not email or not (text or "").strip():
-        return ""
+        return "", ""
     link = mailto_with(email, target_title or "stage", text)
     warning = ("" if len(link) <= MAILTO_SAFE_LENGTH else
                '<div style="font-size:12px;color:#b54708;margin-top:4px">Lettre longue : '
                "certaines messageries la coupent. Si elle arrive tronquée, copie-la depuis "
                "le cadre ci-dessus.</div>")
-    return (f'<a href="{html.escape(link, quote=True)}" style="display:inline-block;'
-            f'padding:8px 16px;border-radius:8px;background:#4f46e5;color:white;'
-            f'text-decoration:none;font-weight:600">Envoyer à {html.escape(email)}</a>{warning}')
+    return (f'<div style="font-size:13px">Destinataire : <b>{html.escape(email)}</b>. '
+            "« Envoyer » ouvre ta messagerie avec cette lettre et l'ajoute à ton suivi ; "
+            "ajoute ton CV en pièce jointe.</div>" + warning), link
 
 
 def compose_letter(siren: str, target_title: str, pasted: str = ""):
@@ -543,22 +544,22 @@ def compose_letter(siren: str, target_title: str, pasted: str = ""):
     from src.cv_pipeline.letter import write_letter
     row = next((r for r in _LAST_COMPANIES["rows"] if r["company"]["siren"] == siren), None)
     if row is None:
-        yield "<p>Cherche d'abord des entreprises, puis choisis-en une.</p>", "", ""
+        yield "<p>Cherche d'abord des entreprises, puis choisis-en une.</p>", "", "", ""
         return
     target_title = (target_title or _LAST_COMPANIES["target"] or "").strip()
     source = pasted if (pasted or "").strip() else _LAST_CV_TEXT
     if not source.strip():
         yield ("<p>Il me faut ton CV (colle-le ci-dessus ou importe le PDF) : la lettre "
-               "ne s'écrit qu'à partir de ce que tu as fait.</p>", "", "")
+               "ne s'écrit qu'à partir de ce que tu as fait.</p>", "", "", "")
         return
     reasoner = _letter_reasoner()
     if reasoner is None:
         yield ("<p>Le modèle local n'est pas joignable (lance Ollama). Le bouton "
-               "« Candidature spontanée » de la fiche garde la lettre standard.</p>", "", "")
+               "« Candidature spontanée » de la fiche garde la lettre standard.</p>", "", "", "")
         return
     company, path = row["company"], row["path"]
     yield (f"<p>Je lis le site de {html.escape(company.get('website', ''))} et j'écris la "
-           "lettre avec le modèle local (30 à 60 s)…</p>", "", "")
+           "lettre avec le modèle local (30 à 60 s)…</p>", "", "", "")
     skills = [skill_fr(label) for label in (path.get("shared_skills") or [])][:6]
     letter = write_letter(reasoner, company, path, target_title, source,
                           fetcher=get_recommender().finder.fetcher, skills=skills)
@@ -583,13 +584,147 @@ def compose_letter(siren: str, target_title: str, pasted: str = ""):
                 f"<b>Dans ton CV :</b><ul>{lines}</ul></details>"
                 f'<span style="opacity:.7">{letter.seconds:.0f} s, modèle local. Relis et '
                 "modifie la lettre ci-dessous ; le bouton reprend ta version.</span></div>")
-    yield info, letter.text, _send_button(company.get("email", ""), target_title, letter.text)
+    _MODEL_LETTERS[siren] = not letter.generic
+    yield (info, letter.text,
+           *_send_button(company.get("email", ""), target_title, letter.text))
 
 
-def letter_link(text: str, siren: str, target_title: str) -> str:
-    row = next((r for r in _LAST_COMPANIES["rows"] if r["company"]["siren"] == siren), None)
+def letter_link(text: str, siren: str, target_title: str):
+    row = _batch_row(siren)
     email = row["company"].get("email", "") if row else ""
     return _send_button(email, (target_title or _LAST_COMPANIES["target"]).strip(), text)
+
+
+# --------------------------------------------------------------- the tracker
+_TRACKER = None
+_MODEL_LETTERS: dict = {}      # siren -> the letter on screen was written by the model
+TRACKER_HEADERS = ["Entreprise", "Ville", "Métier", "Envoyée le", "Statut", "Relances",
+                   "À relancer le", "Lettre"]
+
+
+def get_tracker():
+    global _TRACKER
+    if _TRACKER is None:
+        from src.cv_pipeline.tracker import Tracker
+        _TRACKER = Tracker()
+    return _TRACKER
+
+
+def _batch_row(siren: str):
+    return next((r for r in _LAST_COMPANIES["rows"] if r["company"]["siren"] == siren), None)
+
+
+def _fr_date(value) -> str:
+    from datetime import date
+    return date.fromisoformat(str(value)).strftime("%d/%m/%Y") if value else ""
+
+
+def tracker_view(selected: str | None = None):
+    """(summary, table, application dropdown) -- everything the Suivi tab shows."""
+    from datetime import date
+    from src.cv_pipeline.companies import display_name
+    tracker = get_tracker()
+    items = tracker.all()
+    today = date.today()
+    rows = []
+    for item in items:
+        follow = tracker.follow_up_on(item)
+        when = ("" if follow is None else
+                "aujourd'hui" if follow <= today else _fr_date(follow))
+        rows.append([display_name(item["name"]), item["city"], item["target_job"],
+                     _fr_date(item["sent"]), item["status"], item.get("follow_ups", 0), when,
+                     "personnalisée" if item.get("personalised") else "standard"])
+    summary = tracker.summary(today)
+    due = tracker.due(today)
+    if not items:
+        head = ("<p>Aucune candidature suivie pour l'instant. Elles s'ajoutent ici quand tu "
+                "envoies une lettre depuis l'onglet Entreprises, ou quand tu marques une "
+                "entreprise comme contactée.</p>")
+    else:
+        counts = " · ".join(f"{n} {status}" for status, n in summary["by_status"].items() if n)
+        rate = (f" — {summary['answered']} réponse(s), soit "
+                f"{summary['answer_rate']:.0%}" if summary["answered"] else " — aucune réponse encore")
+        due_line = ("" if not due else
+                    '<div style="color:#b54708;margin-top:4px"><b>À relancer aujourd’hui :</b> '
+                    + ", ".join(html.escape(display_name(i["name"])) for i in due) + "</div>")
+        head = (f'<div style="font-size:14px"><b>{summary["total"]} candidature(s)</b> : '
+                f"{html.escape(counts)}{rate}.{due_line}</div>")
+    choices = [(f"{display_name(i['name'])} — {i['target_job']} ({i['status']})", i["id"])
+               for i in items]
+    keep = selected if any(c[1] == selected for c in choices) else (choices[0][1] if choices else None)
+    return head, rows, gr.update(choices=choices, value=keep)
+
+
+def application_details(key: str):
+    """(details, follow-up mailto link, status preselected) for one application."""
+    from src.cv_pipeline.companies import display_name, official_page
+    from src.cv_pipeline.tracker import follow_up_mailto
+    item = get_tracker().items.get(key or "")
+    if item is None:
+        return "", "", gr.update(value=None)
+    follow = get_tracker().follow_up_on(item)
+    history = "".join(f"<li>{_fr_date(h['date'])} — {html.escape(h['status'])}"
+                      f"{' : ' + html.escape(h['note']) if h.get('note') else ''}</li>"
+                      for h in item["history"])
+    letter = (f"<details><summary>Lettre envoyée</summary><pre style=\"white-space:pre-wrap;"
+              f"font-size:12px\">{html.escape(item['letter'])}</pre></details>"
+              if item.get("letter") else "")
+    can_follow = follow is not None
+    details = (f'<div style="font-size:13px;line-height:1.6"><b>{html.escape(display_name(item["name"]))}</b>'
+               f" — {html.escape(item['city'])} · "
+               f'<a href="{html.escape(item["website"], quote=True)}" target="_blank">site</a> · '
+               f'<a href="{html.escape(official_page(item["siren"]), quote=True)}" target="_blank">fiche officielle</a>'
+               f" · {html.escape(item['email'])}<ul>{history}</ul>"
+               + (f"Relance possible à partir du {_fr_date(follow)}. " if can_follow else
+                  "Pas de relance prévue (réponse reçue, ou déjà relancée deux fois). ")
+               + letter + "</div>")
+    return details, follow_up_mailto(item) if can_follow else "", gr.update(value=item["status"])
+
+
+def record_application(url: str, siren: str, target_title: str, text: str):
+    """Called when « Envoyer » opens the mail app: the application joins the tracker."""
+    from src.cv_pipeline.companies import display_name
+    row = _batch_row(siren)
+    if row is None or not url:
+        return ("<p>Rédige d'abord la lettre pour une entreprise du lot.</p>",
+                *tracker_view())
+    item = get_tracker().record(row["company"], (target_title or _LAST_COMPANIES["target"]).strip(),
+                                text, personalised=_MODEL_LETTERS.get(siren, False))
+    notice = (f'<p style="color:#067647">Ajoutée au suivi : {html.escape(display_name(item["name"]))}, '
+              f"envoyée le {_fr_date(item['sent'])}. Relance proposée dans 10 jours sans réponse.</p>")
+    return (notice, *tracker_view(item["id"]))
+
+
+def mark_sent(siren: str, target_title: str):
+    """For an application sent with the card's standard letter."""
+    from src.cv_pipeline.companies import display_name
+    row = _batch_row(siren)
+    if row is None:
+        return ("<p>Choisis d'abord une entreprise du lot.</p>", *tracker_view())
+    item = get_tracker().record(row["company"], (target_title or _LAST_COMPANIES["target"]).strip())
+    return (f'<p style="color:#067647">Ajoutée au suivi : {html.escape(display_name(item["name"]))}.</p>',
+            *tracker_view(item["id"]))
+
+
+def update_application(key: str, status: str, note: str):
+    if not key or not status:
+        return ("<p>Choisis une candidature et un statut.</p>", *tracker_view(key), "")
+    get_tracker().update(key, status, note)
+    return (f"<p>Statut mis à jour : {html.escape(status)}.</p>", *tracker_view(key), "")
+
+
+def record_follow_up(url: str, key: str):
+    """Called when « Relancer » opens the mail app with the follow-up."""
+    if not url or not key:
+        return ("<p>Pas de relance à envoyer pour cette candidature.</p>", *tracker_view(key))
+    get_tracker().update(key, "relancée", "relance envoyée")
+    return ("<p>Relance notée.</p>", *tracker_view(key))
+
+
+def remove_application(key: str):
+    if key:
+        get_tracker().remove(key)
+    return ("<p>Retirée du suivi.</p>", *tracker_view())
 
 
 def reset_company_history():
@@ -958,9 +1093,41 @@ def build(use_reranker_default: bool = True) -> gr.Blocks:
                         letter_box = gr.Textbox(label="Ta lettre (modifiable)", lines=12,
                                                 show_copy_button=True)
                         letter_send = gr.HTML()
+                        letter_url = gr.Textbox(visible=False)
+                        with gr.Row():
+                            send_go = gr.Button("Envoyer", variant="primary")
+                            mark_go = gr.Button("J'ai postulé avec la lettre standard",
+                                                size="sm")
+                        sent_notice = gr.HTML()
                         gr.Markdown("**Ces entreprises te sont-elles utiles ?**")
                         _feedback_row("entreprises", {"target_job": company_target,
                                                       "departement": company_dep})
+
+                    with gr.Tab("Suivi") as tracker_tab:
+                        gr.Markdown(
+                            "Tes candidatures, de l'envoi à la réponse. Sans réponse 10 jours "
+                            "après ton dernier e-mail, une relance t'est proposée (deux au "
+                            "plus). Quand une entreprise répond, note-le ici. Ce suivi reste "
+                            "sur ton ordinateur (`data/platform/applications.json`).")
+                        tracker_summary = gr.HTML()
+                        tracker_table = gr.Dataframe(headers=TRACKER_HEADERS, interactive=False,
+                                                     wrap=True)
+                        with gr.Row():
+                            tracker_pick = gr.Dropdown(label="Candidature", choices=[], scale=3)
+                            tracker_status = gr.Dropdown(
+                                label="Nouveau statut",
+                                choices=["envoyée", "relancée", "entretien", "offre", "refus",
+                                         "abandonnée"], scale=1)
+                        tracker_note = gr.Textbox(label="Note (facultatif)",
+                                                  placeholder="entretien jeudi 10 h, refus poli…",
+                                                  max_lines=1)
+                        with gr.Row():
+                            tracker_save = gr.Button("Mettre à jour", variant="primary")
+                            tracker_follow = gr.Button("Relancer")
+                            tracker_remove = gr.Button("Retirer du suivi", size="sm")
+                        tracker_url = gr.Textbox(visible=False)
+                        tracker_notice = gr.HTML()
+                        tracker_details = gr.HTML()
 
                     with gr.Tab("Performances"):
                         gr.Markdown(PERFORMANCE)
@@ -999,9 +1166,33 @@ def build(use_reranker_default: bool = True) -> gr.Blocks:
         company_more.click(find_companies, inputs=company_inputs, outputs=companies_out).then(
             letter_choices, outputs=letter_pick)
         letter_go.click(compose_letter, inputs=[letter_pick, company_target, company_cv],
-                        outputs=[letter_info, letter_box, letter_send])
+                        outputs=[letter_info, letter_box, letter_send, letter_url])
         letter_box.input(letter_link, inputs=[letter_box, letter_pick, company_target],
-                         outputs=letter_send)
+                         outputs=[letter_send, letter_url])
+        # A mailto: link opens the mail app in the browser, so the click cannot
+        # be seen by Python. The button does both: the JS opens the mail app,
+        # then the Python handler records the application.
+        open_mail = ("(url, ...rest) => { if (url) { window.location.href = url; } "
+                     "return [url, ...rest]; }")
+        tracker_outputs = [tracker_summary, tracker_table, tracker_pick]
+        send_go.click(record_application,
+                      inputs=[letter_url, letter_pick, company_target, letter_box],
+                      outputs=[sent_notice, *tracker_outputs], js=open_mail)
+        mark_go.click(mark_sent, inputs=[letter_pick, company_target],
+                      outputs=[sent_notice, *tracker_outputs])
+        tracker_tab.select(tracker_view, outputs=tracker_outputs)
+        tracker_pick.change(application_details, inputs=tracker_pick,
+                            outputs=[tracker_details, tracker_url, tracker_status])
+        tracker_save.click(update_application, inputs=[tracker_pick, tracker_status, tracker_note],
+                           outputs=[tracker_notice, *tracker_outputs, tracker_note]).then(
+            application_details, inputs=tracker_pick,
+            outputs=[tracker_details, tracker_url, tracker_status])
+        tracker_follow.click(record_follow_up, inputs=[tracker_url, tracker_pick],
+                             outputs=[tracker_notice, *tracker_outputs], js=open_mail).then(
+            application_details, inputs=tracker_pick,
+            outputs=[tracker_details, tracker_url, tracker_status])
+        tracker_remove.click(remove_application, inputs=tracker_pick,
+                             outputs=[tracker_notice, *tracker_outputs])
         company_reset.click(reset_company_history, outputs=companies_out)
         question.submit(ask_agent, inputs=[question, agent_cv],
                         outputs=[agent_answer, agent_audit])

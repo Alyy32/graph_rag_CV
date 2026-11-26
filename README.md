@@ -92,7 +92,8 @@ Puis http://127.0.0.1:7860.
 | **CV (PDF)** | extrait les intitulés de poste d'un CV PDF, colonnes comprises |
 | **Compétences** | lit les compétences du CV et l'écart avec un métier visé : acquises, probables, déduites (avec la phrase), manquantes |
 | **Conseiller** | un agent local répond en français à partir des outils, avec sous chaque réponse un audit de ce qu'il a consulté et cité |
-| **Entreprises** | 20 entreprises du domaine par lot, chacune avec son chemin dans le graphe, l'adresse qu'elle publie elle-même et un bouton « Candidature spontanée » qui ouvre la messagerie |
+| **Entreprises** | 20 entreprises du domaine par lot, chacune avec son chemin dans le graphe, son adresse, sa taille, son SIREN et l'e-mail qu'elle publie elle-même ; une lettre écrite pour l'entreprise choisie par le modèle local, à partir de son site et du CV, que l'étudiant relit avant « Envoyer » |
+| **Suivi** | les candidatures envoyées, leur statut (envoyée, relancée, entretien, offre, refus), l'historique, et une relance proposée après 10 jours sans réponse |
 | **Performances** | les chiffres mesurés de chaque étape |
 
 ## Résultats
@@ -110,6 +111,7 @@ Tous mesurés ; le détail (intervalles de confiance, calibration, limites) est 
 | Déduction (qwen3.5:9b) | couverture de 0 % → **26,7 %** (data), 1,8 % → **12,5 %** (soins) ; identique sur 3 passes, 0 réponse mal formée |
 | Conseiller | 61 compétences citées, toutes issues des outils, **0 inventée** |
 | Entreprises (data scientist, Côte-d'Or) | 20/20 dans le département, 16/20 avec le SIREN vérifié sur le site |
+| Lettres (11 entreprises réelles) | 0 nom, sigle ou chiffre sans source ; 0 affirmation inventée sur l'étudiant après correction des consignes (2 avant) |
 
 Le R@1 plafonne vers 62 % parce que les étiquettes d'entraînement ne sont cohérentes
 qu'à 62 % : la marge restante est d'environ huit points, pas quarante.
@@ -117,7 +119,7 @@ qu'à 62 % : la marge restante est d'environ huit points, pas quarante.
 ## Structure
 
 ```
-app.py                      interface (6 onglets)
+app.py                      interface (7 onglets)
 evaluate.py                 rejoue le test set, vérifie les métriques, calibre la confiance
 src/cv_pipeline/
     match.py                métier : retriever + re-ranker + abstention
@@ -127,6 +129,9 @@ src/cv_pipeline/
     reasoner.py             étage de déduction (oui/non par paire), backends Ollama et API
     agent.py                le Conseiller : boucle d'outils et vérification
     companies.py            secteurs, collecte des entreprises, recommandation
+    letter.py               lettre de candidature écrite pour une entreprise, et sa vérification
+    tracker.py              suivi des candidatures et relances
+    feedback.py             avis des étudiants (sans jamais garder le CV)
     graph.py                accès Neo4j, avec repli sur l'export CSV
     ingest.py               stockage facultatif des CV dans MongoDB/GridFS
     pdf.py, language.py     extraction PDF simple et détection de langue
