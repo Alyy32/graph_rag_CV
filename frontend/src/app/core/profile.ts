@@ -1,6 +1,6 @@
 import { Injectable, computed, effect, signal } from '@angular/core';
 
-import { AdvisorAnswer, CompanyBatch, CompanyRow, ExperienceResult, Objective, SkillsReport } from './models';
+import { AdvisorAnswer, CompanyBatch, CompanyRow, ExperienceResult, Objective, OfferSearch, SkillsReport } from './models';
 
 const KEY = 'orientation-graphrag:';
 
@@ -49,6 +49,7 @@ export class Profile {
   readonly chat = signal<ChatMessage[]>([]);
   readonly batch = signal<CompanyBatch | null>(null);
   readonly ready_companies = signal<CompanyRow[]>([]);
+  readonly offers = signal<OfferSearch | null>(null);
 
   constructor() {
     effect(() => save('cvText', this.cvText()));
@@ -75,5 +76,6 @@ export class Profile {
     this.chat.set([]);
     this.batch.set(null);
     this.ready_companies.set([]);
+    this.offers.set(null);
   }
 }

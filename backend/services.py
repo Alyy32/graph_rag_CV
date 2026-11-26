@@ -7,6 +7,7 @@ labels; the models keep working on the English ones they were trained on.
 from __future__ import annotations
 
 import logging
+import re
 import os
 import tempfile
 import threading
@@ -39,8 +40,14 @@ def health() -> dict:
                       "relations": stats.get("relations", 0),
                       "companies": companies},
             "model": {"name": MODEL, "available": Reasoner().available()},
+            "france_travail": _france_travail_ready(),
             "models_loaded": runtime.state["ready"], "loading": runtime.state["loading"],
             "error": runtime.state["error"]}
+
+
+def _france_travail_ready() -> bool:
+    from src.cv_pipeline.offers import france_travail_ready
+    return france_travail_ready()
 
 
 # ---------------------------------------------------------------------- CV
@@ -319,7 +326,7 @@ def application_view(item: dict) -> dict:
     tracker = runtime.tracker()
     follow = tracker.follow_up_on(item)
     return item | {"display_name": display_name(item["name"]),
-                   "official_page": official_page(item["siren"]),
+                   "official_page": official_page(item["siren"]) if re.fullmatch(r"\d{9}", item["siren"] or "") else "",
                    "follow_up_on": follow.isoformat() if follow else None,
                    "due": bool(follow and follow <= date.today()),
                    "follow_up_mailto": follow_up_mailto(item) if follow else None}
@@ -329,3 +336,56 @@ def applications() -> dict:
     tracker = runtime.tracker()
     return {"items": [application_view(i) for i in tracker.all()],
             "summary": tracker.summary()}
+
+
+# ------------------------------------------------------------------- offers
+def search_offers(report, target_job: str, departement: str | None = None,
+                  target_uri: str | None = None) -> dict:
+    """Internship and work-study offers in the student's field (see offers.py)."""
+    from src.cv_pipeline.match import clean_title
+    from src.cv_pipeline.offers import (Target, classify, company_feeds, dedupe, france_travail,
+                                        france_travail_ready, judge_relevance)
+    matcher, graph = runtime.matcher(), runtime.graph()
+    departement = (departement or "").strip().upper() or None
+    top = resolve_job(target_job, target_uri)
+    neighbours = {n["uri"] for n in matcher.related_occupations(top.uri, limit=10)}
+    target = Target(top.uri, top.display_title, top.isco_group, neighbours)
+    found, stats = [], {"france_travail": france_travail_ready(), "sources": {}}
+
+    if graph.backend == "neo4j":
+        report({"step": "Lecture des offres publiées par les entreprises du secteur"})
+        query = [{"uri": top.uri, "weight": 1.0, "shared_skills": []}]
+        rows = graph.recommend_companies(query, limit=60, departement=departement)
+        companies = [r["company"] for r in rows]
+        feed_offers, feed_stats = company_feeds(
+            companies, runtime.recommender().finder.fetcher,
+            progress=lambda done, n: report({"step": f"Sites des entreprises : {done}/{len(companies)}",
+                                             "found": n}))
+        stats["feeds"] = feed_stats
+        found += feed_offers
+    if stats["france_travail"]:
+        report({"step": "Recherche sur France Travail"})
+        words = clean_title(target_job) or top.display_title.split("/")[0]
+        for kind in ("stage", "alternance"):
+            try:
+                found += france_travail(f"{kind} {words}", departement)
+            except Exception as problem:                 # noqa: BLE001 - reported, not fatal
+                logging.exception("France Travail failed")
+                stats["france_travail_error"] = f"{type(problem).__name__}: {problem}"[:200]
+    for offer in found:
+        stats["sources"][offer.source] = stats["sources"].get(offer.source, 0) + 1
+
+    found = dedupe([classify(o) for o in found])
+    internships = [o for o in found if o.kind]
+    report({"step": f"Tri de {len(internships)} offres de stage ou d'alternance par métier"})
+    judged = judge_relevance(internships, target, matcher) if internships else []
+    kept = [o for o in judged if o.relevance]
+    if departement:
+        kept = [o for o in kept if not o.departement or o.departement == departement]
+    order = {"même métier": 0, "métier voisin": 1, "même famille": 2}
+    kept.sort(key=lambda o: (order[o.relevance], o.published and -int(o.published.replace("-", "") or 0)))
+    stats.update({"read": len(found), "not_internship": len(found) - len(internships),
+                  "off_field": len(internships) - len([o for o in judged if o.relevance]),
+                  "kept": len(kept)})
+    return {"occupation": {"uri": top.uri, "title": top.display_title},
+            "offers": [o.as_dict() for o in kept], "stats": stats}

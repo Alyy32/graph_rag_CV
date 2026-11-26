@@ -4,7 +4,7 @@ import { Observable, switchMap, takeWhile, timer } from 'rxjs';
 
 import {
   AdvisorAnswer, Application, ApplicationsView, AppStatus, CompanyBatch, CompanyPartial,
-  CompanyRow, ExperienceResult, Health, Job, Letter, Metrics, Objective, PdfResult, SkillsReport, TargetOptions,
+  CompanyRow, ExperienceResult, Health, InternshipOffer, Job, Letter, Metrics, Objective, OfferSearch, PdfResult, SkillsReport, TargetOptions,
 } from './models';
 
 const API = '/api';
@@ -48,6 +48,18 @@ export class Api {
   searchCompanies(targetJob: string, departement: string, cvText: string, targetUri: string | null = null) {
     return this.poll(this.http.post<Job<CompanyBatch, CompanyPartial>>(`${API}/companies/search`,
       { target_job: targetJob, target_uri: targetUri, departement, cv_text: cvText }));
+  }
+
+  searchOffers(targetJob: string, departement: string, targetUri: string | null) {
+    return this.poll(this.http.post<Job<OfferSearch>>(`${API}/offers/search`,
+      { target_job: targetJob, target_uri: targetUri, departement }));
+  }
+
+  /** Track an application made through an offer's own page (it may have no SIREN). */
+  addOfferApplication(offer: InternshipOffer, targetJob: string) {
+    return this.http.post<Application>(`${API}/applications`, {
+      company: { siren: offer.siren, name: offer.company, city: offer.city, website: offer.url, email: '' },
+      target_job: targetJob, letter: `Candidature à l'offre « ${offer.title} » : ${offer.url}`, personalised: false });
   }
 
   resetCompanies() { return this.http.post<{ ok: boolean }>(`${API}/companies/reset`, {}); }

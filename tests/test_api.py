@@ -159,3 +159,19 @@ def test_the_objective_is_read_from_pasted_text(client):
     assert body["objective"]["job"] == "efficacité énergétique"
     assert body["objective"]["studies"].startswith("génie énergétique")
     assert client.post("/api/cv/objective", json={"cv_text": "Python, SQL"}).json() == {"objective": None}
+
+
+def test_offer_search_refuses_a_target_without_a_job_and_runs_as_a_job(client, monkeypatch):
+    assert client.post("/api/offers/search", json={"target_job": "stage PFE"}).status_code == 422
+    monkeypatch.setattr(services, "search_offers",
+                        lambda report, job, dep, uri: {"offers": [], "stats": {"kept": 0}, "job": job, "dep": dep})
+    done = wait(client, client.post("/api/offers/search",
+                                    json={"target_job": "stage génie énergétique", "departement": "21"}).json()["id"])
+    assert done["result"]["job"] == "stage génie énergétique" and done["result"]["dep"] == "21"
+
+
+def test_an_offer_without_siren_can_be_tracked_by_its_link(client):
+    item = client.post("/api/applications", json={
+        "company": {"name": "ENERGIA", "website": "https://candidat.francetravail.fr/offres/recherche/detail/1"},
+        "target_job": "génie énergétique"}).json()
+    assert item["name"] == "ENERGIA"

@@ -118,6 +118,7 @@ Puis http://localhost:8080. L'ancienne interface Gradio reste disponible
 | **Compétences** | lit les compétences du CV et l'écart avec un métier visé : acquises, probables, déduites (avec la phrase), manquantes |
 | **Conseiller** | un agent local répond en français à partir des outils, avec sous chaque réponse un audit de ce qu'il a consulté et cité |
 | **Entreprises** | 20 entreprises du domaine par lot, chacune avec son chemin dans le graphe, son adresse, sa taille, son SIREN et l'e-mail qu'elle publie elle-même ; une lettre écrite pour l'entreprise choisie par le modèle local, à partir de son site et du CV, que l'étudiant relit avant « Envoyer » |
+| **Offres de stage** | les offres publiées par France Travail (API officielle, clés dans `.env`) et par les pages carrières des entreprises du secteur ; seuls les stages et alternances dont le métier est le tien ou proche (ESCO) sont gardés, avec la raison |
 | **Candidatures** | les candidatures envoyées, leur statut (envoyée, relancée, entretien, offre, refus), l'historique, et une relance proposée après 10 jours sans réponse |
 | **Performances** | les chiffres mesurés de chaque étape |
 

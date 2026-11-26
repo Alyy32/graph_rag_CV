@@ -176,6 +176,19 @@ def companies(request: CompanySearch):
                       request.departement, request.cv_text, request.target_uri)
 
 
+class OfferSearch(BaseModel):
+    target_job: str = Field(..., min_length=2, max_length=120)
+    target_uri: str | None = Field(None, max_length=200)
+    departement: str = Field("", max_length=3)
+
+
+@app.post("/api/offers/search")
+def offers(request: OfferSearch):
+    _need_job(request.target_job, request.target_uri)
+    return jobs.start("offers", services.search_offers, request.target_job,
+                      request.departement, request.target_uri)
+
+
 @app.post("/api/companies/reset")
 def companies_reset():
     return services.reset_companies()
@@ -205,8 +218,8 @@ def applications():
 
 @app.post("/api/applications")
 def add_application(request: NewApplication):
-    if not request.company.get("siren") and not request.company.get("email"):
-        raise HTTPException(422, "Entreprise sans SIREN ni adresse.")
+    if not any(request.company.get(k) for k in ("siren", "email", "website")):
+        raise HTTPException(422, "Entreprise sans SIREN, adresse ni lien.")
     item = runtime.tracker().record(request.company, request.target_job, request.letter,
                                     personalised=request.personalised)
     return services.application_view(item)

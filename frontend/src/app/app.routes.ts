@@ -8,6 +8,7 @@ export const NAV: NavItem[] = [
   { path: 'competences', label: 'Compétences', icon: 'psychology', hint: 'Acquises, déduites, manquantes' },
   { path: 'conseiller', label: 'Conseiller', icon: 'forum', hint: 'Pose tes questions' },
   { path: 'entreprises', label: 'Entreprises', icon: 'apartment', hint: 'Où envoyer ta candidature' },
+  { path: 'offres', label: 'Offres de stage', icon: 'work_history', hint: 'Publiées par les entreprises' },
   { path: 'candidatures', label: 'Candidatures', icon: 'outgoing_mail', hint: 'Le suivi et les relances' },
   { path: 'performances', label: 'Performances', icon: 'monitoring', hint: 'Les chiffres mesurés' },
 ];
@@ -19,6 +20,7 @@ export const routes: Routes = [
   { path: 'competences', title: 'Compétences', loadComponent: () => import('./pages/skills/skills').then(m => m.SkillsPage) },
   { path: 'conseiller', title: 'Conseiller', loadComponent: () => import('./pages/advisor/advisor').then(m => m.AdvisorPage) },
   { path: 'entreprises', title: 'Entreprises', loadComponent: () => import('./pages/companies/companies').then(m => m.CompaniesPage) },
+  { path: 'offres', title: 'Offres de stage', loadComponent: () => import('./pages/offers/offers').then(m => m.OffersPage) },
   { path: 'candidatures', title: 'Candidatures', loadComponent: () => import('./pages/applications/applications').then(m => m.ApplicationsPage) },
   { path: 'performances', title: 'Performances', loadComponent: () => import('./pages/performance/performance').then(m => m.PerformancePage) },
   { path: '**', redirectTo: 'profil' },

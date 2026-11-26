@@ -1,0 +1,97 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Offres de stage et d'alternance</h1>
+      <p>Les offres publiées sur internet par des sources qui l'autorisent : l'API officielle de France
+        Travail, et les pages carrières des entreprises de ton secteur. Chaque offre est relue : on
+        ne garde que les stages et alternances, et seulement si leur métier est le tien ou un métier
+        proche dans le référentiel ESCO.</p>
+    </div>
+  </header>
+
+  @if (status.health() && !status.health()!.france_travail) {
+    <div class="notice warn"><mat-icon>key</mat-icon>
+      <span>France Travail n'est pas encore branché : seules les pages des entreprises sont lues, et elles
+        publient rarement leurs offres de façon lisible. Crée un compte développeur gratuit sur
+        <a href="https://francetravail.io" target="_blank" rel="noopener">francetravail.io</a>, puis mets
+        ses deux identifiants dans le fichier <code>.env</code> (voir <code>.env.example</code>) et relance le serveur.</span></div>
+  }
+
+  <section class="panel toolbar">
+    <app-target-job class="job" (enter)="search()" />
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="dep">
+      <mat-label>Département</mat-label>
+      <input matInput maxlength="3" [ngModel]="profile.departement()" (ngModelChange)="profile.departement.set($event)" placeholder="21">
+    </mat-form-field>
+    <button mat-flat-button (click)="search()" [disabled]="searching()"><mat-icon>travel_explore</mat-icon> Chercher des offres</button>
+  </section>
+
+  @if (searching()) {
+    <section class="panel progress">
+      <mat-progress-bar mode="indeterminate" />
+      <div class="row small"><span>{{ step() }}</span><span class="spacer"></span><span class="muted">{{ seconds() }} s</span></div>
+    </section>
+  }
+  @if (error()) { <div class="notice bad"><mat-icon>error</mat-icon>{{ error() }}</div> }
+
+  @if (!searching() && profile.offers(); as r) {
+    <div class="summary">
+      <div><strong>{{ r.stats.kept }} offre(s)</strong> pour <strong>{{ r.occupation.title }}</strong>@if (profile.departement()) { en {{ profile.departement() }}}</div>
+      <div class="small muted">
+        {{ r.stats.read }} offres lues
+        @for (s of r.stats.sources | keyvalue; track s.key) { · {{ source(s.key) }} : {{ s.value }} }
+        — {{ r.stats.not_internship }} écartées (ni stage ni alternance), {{ r.stats.off_field }} écartées (autre métier).
+      </div>
+      @if (r.stats.france_travail_error) { <div class="small bad-text">France Travail : {{ r.stats.france_travail_error }}</div> }
+    </div>
+    @if (r.offers.length) {
+      <div class="filters">
+        @for (k of ['tous', 'stage', 'alternance']; track k) {
+          <button class="chip" [class.primary]="kind() === k" (click)="kind.set($any(k))">{{ k }}</button>
+        }
+      </div>
+    }
+  }
+
+  <div class="cards">
+    @for (o of shown(); track o.url) {
+      <article class="card">
+        <header>
+          <div>
+            <h3>{{ o.title }}</h3>
+            <span class="small muted">{{ o.company }}@if (o.city) { · {{ o.city }}}</span>
+          </div>
+          <span class="chip" [class.primary]="o.kind === 'stage'">{{ o.kind }}</span>
+        </header>
+        <div class="facts small">
+          @if (o.duration) { <span><mat-icon>schedule</mat-icon>{{ o.duration }}</span> }
+          @if (o.start) { <span><mat-icon>event</mat-icon>dès {{ o.start }}</span> }
+          @if (o.published) { <span><mat-icon>today</mat-icon>publiée le {{ o.published | date:'dd/MM/yyyy' }}</span> }
+          <span><mat-icon>public</mat-icon>{{ source(o.source) }}</span>
+        </div>
+        <div class="why small" [matTooltip]="o.reason">
+          <span class="chip" [class.ok]="o.relevance === 'même métier'">{{ o.relevance }}</span>
+          <span class="muted">{{ o.reason }}</span>
+        </div>
+        @if (o.description) { <p class="desc small">{{ o.description.slice(0, 220) }}…</p> }
+        <footer>
+          <a mat-flat-button [href]="o.url" target="_blank" rel="noopener"><mat-icon>open_in_new</mat-icon> Voir l'offre</a>
+          <span class="spacer"></span>
+          @if (applied().has(o.url)) {
+            <span class="chip ok"><mat-icon>check</mat-icon> suivie</span>
+          } @else {
+            <button mat-button (click)="markApplied(o)" matTooltip="Ajouter à mes candidatures"><mat-icon>task_alt</mat-icon> J'ai postulé</button>
+          }
+        </footer>
+      </article>
+    } @empty {
+      @if (!searching() && profile.offers()) {
+        <div class="panel empty full-row"><mat-icon>search_off</mat-icon>
+          <p>Aucune offre de stage dans ton domaine pour l'instant.@if (!status.health()?.france_travail) { Branche France Travail pour chercher dans toute la France.}
+            En attendant, l'onglet Entreprises te propose des candidatures spontanées.</p></div>
+      } @else if (!searching()) {
+        <div class="panel empty full-row"><mat-icon>work_history</mat-icon><p>Indique ton métier visé, puis lance la recherche.</p></div>
+      }
+    }
+  </div>
+</div>
