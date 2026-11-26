@@ -92,7 +92,23 @@ def test_esco_catalogue_loads_and_is_complete():
     occupations = load_occupations(path)
     assert len(occupations) == 3039
     sample = next(iter(occupations.values()))
-    assert set(sample) == {"title", "alts", "desc", "isco"}
+    assert set(sample) == {"title", "alts", "desc", "isco", "title_fr", "desc_fr"}
+    # every occupation has ESCO's French label for the French interface
+    assert sum(1 for o in occupations.values() if o["title_fr"]) == 3039
+
+
+def test_the_models_still_read_english_only():
+    """The French labels are for display. The retriever and re-ranker were
+    trained and measured on the English title and description; feeding them
+    anything else would silently void the measured accuracy."""
+    from src.cv_pipeline.match import passage_text
+    path = DEFAULT_OCCUPATIONS if DEFAULT_OCCUPATIONS.exists() else FALLBACK_OCCUPATIONS
+    if not path.exists():
+        pytest.skip("ESCO catalogue not present")
+    info = next(o for o in load_occupations(path).values() if o["title_fr"] and o["desc"])
+    text = passage_text(info)
+    assert info["title"] in text and info["desc"] in text
+    assert info["title_fr"] not in text
 
 
 def test_description_is_cut_to_its_first_sentence():

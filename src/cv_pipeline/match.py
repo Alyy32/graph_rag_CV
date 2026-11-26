@@ -102,6 +102,16 @@ class Match:
     reranker_score: float   # cross-encoder logit (0.0 when the re-ranker is off)
     score: float            # blended score used for the ranking
     confidence: float       # softmax over the blended scores of the top-k
+    title_fr: str = ""      # ESCO's French label, for display
+    description_fr: str = ""
+
+    @property
+    def display_title(self) -> str:
+        return self.title_fr or self.title
+
+    @property
+    def display_description(self) -> str:
+        return self.description_fr or self.description
 
 
 @dataclass
@@ -113,6 +123,10 @@ class ExperienceResult:
     margin: float = 0.0          # confidence gap between top-1 and top-2
     isco_consensus: float = 0.0  # share of the top-5 in the top-1 ISCO-2 family
     abstain: bool = False        # True -> show the top-5 as suggestions, not an answer
+    # The experience as the student wrote it. `title` is cut from the model's
+    # query, which carries the neighbouring experiences as context -- "Chef de
+    # cuisine (next: Developpeuse data stagiaire)" -- and is not for display.
+    experience: str = ""
 
     def as_dict(self) -> dict:
         out = asdict(self)
@@ -136,12 +150,18 @@ def load_occupations(path, languages=("en", "fr")) -> dict:
                 candidates = [row.get(f"preferredLabel_{lang}") if lang != "en" else ""]
                 candidates += (row.get(f"altLabels_{lang}") or "").split("\n")
                 alts += [a.strip() for a in candidates if a and a.strip()]
+            desc_fr = (row.get("description_fr") or "").strip()
             out[uri] = {
                 "title": title,
                 "alts": alts,
                 # training keeps only the first sentence of the description
                 "desc": desc.split(". ")[0].rstrip(".") if desc else "",
                 "isco": (row.get("iscoGroup_en") or "").strip(),
+                # For display only. The models were trained on the English title
+                # and description, and passage_text must keep feeding them those;
+                # the French interface shows ESCO's official French labels.
+                "title_fr": (row.get("preferredLabel_fr") or "").strip(),
+                "desc_fr": desc_fr.split(". ")[0].rstrip(".") if desc_fr else "",
             }
     return out
 
@@ -273,7 +293,7 @@ class OccupationMatcher:
         rerank = use_reranker and self.reranker is not None
         pool = min(self.top_k, len(self.uris))
         results = []
-        for body, row in zip(bodies, sims):
+        for position, (body, row) in enumerate(zip(bodies, sims)):
             idx = np.argpartition(-row, pool - 1)[:pool]
             idx = idx[np.argsort(-row[idx])]
             cosine = row[idx]
@@ -300,6 +320,8 @@ class OccupationMatcher:
                     reranker_score=round(float(rr[j]), 4),
                     score=round(float(blended[j]), 4),
                     confidence=round(float(confidence[j]), 4),
+                    title_fr=info.get("title_fr", ""),
+                    description_fr=info.get("desc_fr", ""),
                 ))
 
             top = matches[0]
@@ -315,6 +337,7 @@ class OccupationMatcher:
                 margin=round(top.confidence - runner_up, 4),
                 isco_consensus=round(consensus, 2),
                 abstain=top.confidence < self.abstain_below,
+                experience=exps[position].title or exps[position].text[:80],
             ))
         return results
 

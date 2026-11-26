@@ -396,14 +396,16 @@ def parse_cv(path):
     try:
         text = pdf_text(path)
     except Exception as error:
-        return [], f"Could not read the PDF: {type(error).__name__}: {error}"
+        return [], f"Impossible de lire le PDF : {type(error).__name__}: {error}"
     if not text.strip():
-        return [], ("No text layer in this PDF -- it is probably a scan. OCR is not "
-                    "wired up, so type the job titles by hand.")
+        return [], ("Ce PDF n'a pas de couche texte : c'est sans doute un scan. La "
+                    "reconnaissance de caractères (OCR) n'est pas branchée, saisis les "
+                    "intitulés de poste à la main.")
     titles = detect_experiences(text)
     if not titles:
-        return [], (f"{len(text.splitlines())} lines read, but no job title "
-                    f"recognised. Type them by hand, one per line.")
-    return titles, (f"{len(text.splitlines())} lines read, **{len(titles)} job titles "
-                    f"detected** and matched below. This is a rule-based parser: "
-                    f"check the list, fix anything wrong, and press Match again.")
+        return [], (f"{len(text.splitlines())} lignes lues, mais aucun intitulé de poste "
+                    f"reconnu. Saisis-les à la main, un par ligne.")
+    return titles, (f"{len(text.splitlines())} lignes lues, **{len(titles)} intitulés de "
+                    f"poste détectés** et analysés ci-dessous. Le repérage se fait par "
+                    f"règles : vérifie la liste, corrige-la si besoin, puis relance "
+                    f"l'analyse.")

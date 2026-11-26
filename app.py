@@ -34,9 +34,10 @@ from src.cv_pipeline.match import ABSTAIN_BELOW, OccupationMatcher  # noqa: E402
 _MATCHER: OccupationMatcher | None = None
 _USE_RERANKER = True
 
-EXAMPLE = """Chef de Cuisine | Worked with the executive chef on a daily-changing menu in a fine-dining establishment.
-Chef/General Manager | Developed the food and beverage menu for a new fast-casual restaurant. Handled hiring, training and payroll.
-Cashier | Small grocery shop, handled the till and restocked shelves."""
+EXAMPLE = """Chef de cuisine | Élaboration avec le chef exécutif d'une carte renouvelée chaque jour dans un restaurant gastronomique.
+Développeuse data stagiaire | Pipeline de nettoyage des données de ventes et modèle de prévision de la demande.
+Infirmière | Surveillance post-opératoire des patients et administration des traitements prescrits.
+Caissier | Petite épicerie : tenue de la caisse et mise en rayon."""
 
 
 def get_matcher() -> OccupationMatcher:
@@ -47,6 +48,30 @@ def get_matcher() -> OccupationMatcher:
 
 
 # ------------------------------------------------------------------- rendering
+def occupation_fr(uri: str, fallback: str = "") -> str:
+    """ESCO's French label for an occupation, for display."""
+    info = get_matcher().occupations.get(uri) or {}
+    return info.get("title_fr") or info.get("title") or fallback or uri.rsplit("/", 1)[-1]
+
+
+def skill_fr(label_en: str) -> str:
+    """ESCO's French label for a skill given by its English label, for display.
+
+    The pipeline and the models work on English labels -- that is what they
+    were trained and measured on -- so the translation happens only here, at
+    the last step, from ESCO's own French labels.
+    """
+    global _SKILL_FR
+    if _SKILL_FR is None:
+        _SKILL_FR = {info["label"].lower(): info["label_fr"]
+                     for info in get_extractor().info.values()
+                     if info.get("label") and info.get("label_fr")}
+    return _SKILL_FR.get((label_en or "").lower(), label_en)
+
+
+_SKILL_FR = None
+
+
 def bar(fraction: float, color: str) -> str:
     width = max(1.0, min(100.0, fraction * 100))
     return (f'<div style="background:var(--border-color-primary);border-radius:3px;'
@@ -64,7 +89,7 @@ def tone(confidence: float) -> str:
 
 def render(results, show_skills: bool, matcher: OccupationMatcher) -> str:
     if not results:
-        return "<p>Nothing to match. Type at least one job title.</p>"
+        return "<p>Rien à analyser : saisis au moins un intitulé de poste.</p>"
 
     css = ("font-family:var(--font,system-ui);color:var(--body-text-color);"
            "font-size:14px;line-height:1.45")
@@ -73,25 +98,26 @@ def render(results, show_skills: bool, matcher: OccupationMatcher) -> str:
     for result in results:
         top = result.matches[0]
         if result.abstain:
-            badge, badge_colour = "unsure — treat the list as suggestions", "#dc2626"
+            badge, badge_colour = "incertain — prends la liste comme des pistes", "#dc2626"
         elif result.margin < 0.15 and len(result.matches) > 1:
-            runner_up = html.escape(result.matches[1].title)
-            badge, badge_colour = f"ambiguous — also fits “{runner_up}”", "#d97706"
+            runner_up = html.escape(result.matches[1].display_title)
+            badge, badge_colour = f"ambigu — correspond aussi à « {runner_up} »", "#d97706"
         else:
-            badge, badge_colour = "confident", "#16a34a"
+            badge, badge_colour = "confiant", "#16a34a"
 
         out.append(
             f'<div style="border:1px solid var(--border-color-primary);border-radius:10px;'
             f'padding:14px 16px;margin-bottom:14px;background:var(--background-fill-secondary)">'
             f'<div style="display:flex;justify-content:space-between;align-items:baseline;'
             f'gap:12px;flex-wrap:wrap">'
-            f'<div style="font-weight:600;font-size:15px">{html.escape(result.title)}</div>'
+            f'<div style="font-weight:600;font-size:15px">'
+            f'{html.escape(result.experience or result.title)}</div>'
             f'<div style="font-size:11px;text-transform:uppercase;letter-spacing:.04em;'
             f'color:{badge_colour};font-weight:600">{badge}</div></div>'
             f'<div style="font-size:12px;opacity:.7;margin:4px 0 12px">'
-            f'top-1 confidence {result.confidence:.0%} &nbsp;·&nbsp; '
-            f'margin over #2 {result.margin:.0%} &nbsp;·&nbsp; '
-            f'ISCO family agreement in top-5 {result.isco_consensus:.0%}</div>'
+            f'confiance du 1er : {result.confidence:.0%} &nbsp;·&nbsp; '
+            f'écart avec le 2e : {result.margin:.0%} &nbsp;·&nbsp; '
+            f'familles ISCO concordantes dans le top 5 : {result.isco_consensus:.0%}</div>'
         )
 
         out.append('<table style="width:100%;border-collapse:collapse">')
@@ -102,7 +128,7 @@ def render(results, show_skills: bool, matcher: OccupationMatcher) -> str:
                 f'<td style="padding:5px 8px 5px 0;vertical-align:top;width:18px;opacity:.5">'
                 f'{rank}</td>'
                 f'<td style="padding:5px 8px 5px 0;vertical-align:top;font-weight:{emphasis}">'
-                f'{html.escape(match.title)}'
+                f'{html.escape(match.display_title)}'
                 f'<div style="font-size:11px;opacity:.6;font-weight:400">'
                 f'ISCO {html.escape(match.isco_group)} &nbsp;·&nbsp; '
                 f'cos {match.cosine:.3f} &nbsp;·&nbsp; re-ranker {match.reranker_score:+.2f}'
@@ -115,25 +141,26 @@ def render(results, show_skills: bool, matcher: OccupationMatcher) -> str:
             )
         out.append("</table>")
 
-        if top.description:
+        if top.display_description:
             out.append(f'<div style="font-size:12px;opacity:.65;margin-top:10px;'
                        f'padding-top:10px;border-top:1px solid var(--border-color-primary)">'
-                       f'<b>{html.escape(top.title)}</b> &mdash; '
-                       f'{html.escape(top.description)}</div>')
+                       f'<b>{html.escape(top.display_title)}</b> &mdash; '
+                       f'{html.escape(top.display_description)}</div>')
 
         if show_skills:
             neighbours = matcher.related_occupations(top.uri, limit=5)
             if neighbours:
                 items = " &nbsp;·&nbsp; ".join(
-                    f'{html.escape(n["title"] or n["uri"].rsplit("/", 1)[-1])} '
+                    f'{html.escape(occupation_fr(n["uri"], n["title"]))} '
                     f'<span style="opacity:.55">{n["jaccard"]:.0%}</span>'
                     for n in neighbours)
                 out.append(f'<div style="margin-top:10px;font-size:12px">'
                            f'<span style="text-transform:uppercase;letter-spacing:.04em;'
-                           f'opacity:.55;font-size:11px">Occupations partageant ses '
+                           f'opacity:.55;font-size:11px">Métiers partageant ses '
                            f'compétences</span><br>{items}</div>')
 
-            names = [s["label"] for s in matcher.skills(top.uri, limit=12)]
+            names = [s.get("label_fr") or s["label"]
+                     for s in matcher.skills(top.uri, limit=12)]
             if names:
                 chips = "".join(
                     f'<span style="display:inline-block;border:1px solid '
@@ -142,8 +169,8 @@ def render(results, show_skills: bool, matcher: OccupationMatcher) -> str:
                     for n in names)
                 out.append(f'<div style="margin-top:10px"><div style="font-size:11px;'
                            f'text-transform:uppercase;letter-spacing:.04em;opacity:.55;'
-                           f'margin-bottom:5px">ESCO essential skills for '
-                           f'{html.escape(top.title)}</div>{chips}</div>')
+                           f'margin-bottom:5px">Compétences essentielles ESCO — '
+                           f'{html.escape(top.display_title)}</div>{chips}</div>')
 
         out.append("</div>")
 
@@ -167,7 +194,7 @@ def parse_experiences(raw: str):
 def analyse(raw: str, top_n: int, use_reranker: bool, threshold: float, show_skills: bool):
     experiences = parse_experiences(raw)
     if not experiences:
-        return "<p>Type at least one job title, one per line.</p>"
+        return "<p>Saisis au moins un intitulé de poste, un par ligne.</p>"
     matcher = get_matcher()
     matcher.abstain_below = float(threshold)
     results = matcher.match(experiences, top_n=int(top_n), use_reranker=use_reranker)
@@ -252,7 +279,7 @@ def ask_agent(question: str, pasted: str = ""):
     rows.append(f"<b>Temps :</b> {run.seconds:.0f} s, {run.steps} étapes")
     if run.deduced:
         items = "".join(
-            f'<li><b>{html.escape(d["label"])}</b> — '
+            f'<li><b>{html.escape(skill_fr(d["label"]))}</b> — '
             f'<span style="opacity:.7">« {html.escape(d["because"])} »</span></li>'
             for d in run.deduced)
         rows.append(f"<b>Déduites par le modèle, avec leur preuve :</b><ul>{items}</ul>")
@@ -296,7 +323,7 @@ def _company_card(row, target_title: str) -> str:
     from src.cv_pipeline.companies import display_name, mailto
     company, path = row["company"], row["path"]
     skills = path.get("shared_skills") or []
-    because = (", ".join(html.escape(s) for s in skills[:4])
+    because = (", ".join(html.escape(skill_fr(s)) for s in skills[:4])
                + (" …" if len(skills) > 4 else "")) or "ton profil"
     verified = ('<span style="color:#067647">✓ SIREN vérifié sur le site</span>'
                 if company.get("siren_on_site") else
@@ -318,7 +345,7 @@ def _company_card(row, target_title: str) -> str:
        Candidature spontanée</a>
   </div>
   <div style="font-size:12px;margin-top:8px;line-height:1.6">
-    <b>Pourquoi cette entreprise :</b> {because} → <i>{html.escape(path.get('occupation', ''))}</i>
+    <b>Pourquoi cette entreprise :</b> {because} → <i>{html.escape(occupation_fr(path.get('occupation_uri', ''), path.get('occupation', '')))}</i>
     → secteur {html.escape(path.get('sector', ''))} « {html.escape(path.get('sector_label', '') or '')} »
     → code NAF {html.escape(path.get('naf', ''))} de l'entreprise<br>
     <span style="opacity:.7">{kind} : {html.escape(company.get('email', ''))},
@@ -377,13 +404,14 @@ def find_companies(target_title: str, departement: str, pasted: str = ""):
 
     # what the graph already holds is shown at once; the crawl only tops it up
     ready = get_recommender().in_graph(skill_uris, target, departement=departement)
-    ready_cards = "".join(_company_card(r, top.title) for r in ready)
+    # the letter names the job as the student wrote it
+    ready_cards = "".join(_company_card(r, target_title) for r in ready)
 
     thread = threading.Thread(target=work, daemon=True)
     thread.start()
     started = time.time()
     while not state["done"]:
-        yield (f"<p>Métier : <b>{html.escape(top.title)}</b>. "
+        yield (f"<p>Métier : <b>{html.escape(top.display_title)}</b>. "
                f"{len(ready)} entreprises déjà dans le graphe, ci-dessous. Je complète le lot "
                f"en cherchant sur les sites des entreprises du secteur"
                f"{' (dép. ' + departement + ')' if departement else ''} : "
@@ -405,13 +433,13 @@ def find_companies(target_title: str, departement: str, pasted: str = ""):
     sectors = sorted({r["path"]["sector"] + " " + (r["path"].get("sector_label") or "")
                       for r in rows})
     head = (f'<div style="font-size:13px;margin-bottom:6px">{len(rows)} entreprises pour '
-            f'<b>{html.escape(top.title)}</b>'
+            f'<b>{html.escape(top.display_title)}</b>'
             f'{" en " + html.escape(departement) if departement else ""} — '
             f'{batch["collected"]} nouvelles ajoutées au graphe. Secteurs : '
             f'{html.escape("; ".join(sectors))}.<br><span style="opacity:.7">Le bouton ouvre '
             f'ta messagerie avec la lettre pré-remplie ; ajoute ton CV en pièce jointe. '
             f'Quand tu as fini, demande les 20 suivantes.</span></div>')
-    yield head + "".join(_company_card(r, top.title) for r in rows)
+    yield head + "".join(_company_card(r, target_title) for r in rows)
 
     # fill the graph with the next batch while the student works on this one
     def prefetch():
@@ -441,7 +469,7 @@ def render_skills(target_title: str, pasted: str = "") -> str:
     against a target job."""
     source = pasted if (pasted or "").strip() else _LAST_CV_TEXT
     if not source.strip():
-        return ("<p>Paste a CV below, or import one in the <b>CV (PDF)</b> tab.</p>")
+        return ("<p>Colle un CV ci-dessous, ou importe-le dans l'onglet <b>CV (PDF)</b>.</p>")
 
     matcher = get_matcher()
     extractor = get_extractor()
@@ -451,30 +479,30 @@ def render_skills(target_title: str, pasted: str = "") -> str:
     semantic = [s for s in found.skills if s.method == "semantic"]
     activity = [s for s in found.skills if s.method == "activity"]
     out = [f'<div style="font-size:14px;line-height:1.5;color:var(--body-text-color)">']
-    out.append(f'<b>{len(found.skills)} ESCO skills</b> read from the CV '
-               f'({len(exact)} matched a label, {len(semantic)} matched by meaning, '
-               f'{len(activity)} demonstrated in the experience text), '
-               f'{len(found.unmatched)} phrases ESCO has no entry for.')
+    out.append(f'<b>{len(found.skills)} compétences ESCO</b> lues dans le CV '
+               f'({len(exact)} par leur libellé, {len(semantic)} par le sens, '
+               f'{len(activity)} démontrées dans le récit des expériences) ; '
+               f'{len(found.unmatched)} expressions absentes d\'ESCO.')
 
     out.append('<div style="margin-top:12px"><div style="font-size:11px;'
                'text-transform:uppercase;letter-spacing:.04em;opacity:.55">'
-               'Linked to ESCO</div>'
-               + chips(f"{s.label}" for s in exact))
+               'Reliées à ESCO</div>'
+               + chips(s.label_fr or s.label for s in exact))
     if semantic:
         out.append('<div style="font-size:11px;text-transform:uppercase;'
-                   'letter-spacing:.04em;opacity:.55;margin-top:8px">By meaning — check these</div>'
-                   + chips(f"{s.evidence} → {s.label} ({s.score:.2f})" for s in semantic))
+                   'letter-spacing:.04em;opacity:.55;margin-top:8px">Par le sens — à vérifier</div>'
+                   + chips(f"{s.evidence} → {s.label_fr or s.label} ({s.score:.2f})" for s in semantic))
     if activity:
         # the competences nobody wrote down: read from what the work describes.
         # The sentence is shown because this tier is the least certain and the
         # evidence is what lets the reader overrule it.
-        how = "cross-encoder" if activity[0].scorer == "linker" else "cosine only"
+        how = "cross-encodeur" if activity[0].scorer == "linker" else "similarité seule"
         out.append(f'<div style="font-size:11px;text-transform:uppercase;'
                    f'letter-spacing:.04em;opacity:.55;margin-top:8px">'
-                   f'Demonstrated, not listed — {how}</div>'
+                   f'Démontrées, sans être listées — {how}</div>'
                    + "".join(
                        f'<div style="margin-top:4px;font-size:12px">'
-                       f'<b>{html.escape(s.label)}</b> '
+                       f'<b>{html.escape(s.label_fr or s.label)}</b> '
                        f'<span style="opacity:.55">({s.score:.2f})</span><br>'
                        f'<span style="opacity:.6">{html.escape(s.evidence)}</span>'
                        f'</div>' for s in activity))
@@ -482,14 +510,14 @@ def render_skills(target_title: str, pasted: str = "") -> str:
         linked = sum(1 for t in found.technologies if t.esco_uri)
         out.append(f'<div style="font-size:11px;text-transform:uppercase;'
                    f'letter-spacing:.04em;opacity:.55;margin-top:8px">'
-                   f'Technologies (O*NET) — {linked}/{len(found.technologies)} reach an '
-                   f'ESCO skill</div>'
+                   f'Technologies (O*NET) — {linked}/{len(found.technologies)} reliées à '
+                   f'une compétence ESCO</div>'
                    + chips(f'{t.name}{" ★" if t.hot else ""} · {t.category}'
                            for t in found.technologies[:20]))
     if found.unmatched:
         out.append('<div style="font-size:11px;text-transform:uppercase;'
                    'letter-spacing:.04em;opacity:.55;margin-top:8px">'
-                   'In neither ESCO nor O*NET</div>' + chips(found.unmatched[:20], dim=True))
+                   'Ni dans ESCO ni dans O*NET</div>' + chips(found.unmatched[:20], dim=True))
     out.append("</div>")
 
     target = (target_title or "").strip()
@@ -500,27 +528,34 @@ def render_skills(target_title: str, pasted: str = "") -> str:
             gap = extractor.gap_against(matcher.graph, top.uri, found, hops=1)
             out.append(
                 f'<div style="margin-top:16px;padding-top:12px;border-top:1px solid '
-                f'var(--border-color-primary)"><b>Target: {html.escape(top.title)}</b> '
-                f'&nbsp;·&nbsp; {gap["coverage"]:.0%} of its {gap["required"]} essential '
-                f'skills covered</div>')
+                f'var(--border-color-primary)"><b>Métier visé : {html.escape(top.display_title)}</b> '
+                f'&nbsp;·&nbsp; {gap["coverage"]:.0%} de ses {gap["required"]} compétences '
+                f'essentielles couvertes</div>')
+            if gap.get("transversal"):
+                out.append(f'<div style="font-size:11px;opacity:.6;margin-top:4px">'
+                           f'{len(gap["transversal"])} compétences générales exigées par plus de '
+                           f'22 métiers (savoir parler une langue, gérer son développement '
+                           f'professionnel…) sont mises à part : elles ne distinguent pas ce '
+                           f'métier.</div>')
             if not gap["expansion_available"]:
                 out.append('<div style="font-size:11px;opacity:.6;margin-top:4px">'
-                           'Neo4j is off, so only direct matches count — a CV naming '
-                           'technologies will score near zero.</div>')
+                           'Neo4j est éteint : seules les correspondances directes comptent, '
+                           'et un CV qui cite des technologies obtiendra un score proche de '
+                           'zéro.</div>')
             if gap["covered"]:
                 rows = "".join(
                     f'<tr><td style="padding:3px 10px 3px 0;vertical-align:top">'
-                    f'{html.escape(c["label"])}</td>'
+                    f'{html.escape(c.get("label_fr") or c["label"])}</td>'
                     f'<td style="padding:3px 0;font-size:12px;opacity:.7">'
-                    f'{"directly" if c["via"] == "direct" else "via"} '
+                    f'{"directement" if c["via"] == "direct" else "via"} '
                     f'{html.escape(", ".join(c["because"][:3]))}</td></tr>'
                     for c in gap["covered"])
                 out.append('<div style="font-size:11px;text-transform:uppercase;'
-                           'letter-spacing:.04em;opacity:.55;margin-top:10px">Already covered'
+                           'letter-spacing:.04em;opacity:.55;margin-top:10px">Déjà acquises'
                            '</div><table style="border-collapse:collapse">' + rows + "</table>")
             out.append('<div style="font-size:11px;text-transform:uppercase;'
-                       'letter-spacing:.04em;opacity:.55;margin-top:10px">Still missing'
-                       '</div>' + chips(s["label"] for s in gap["missing"]))
+                       'letter-spacing:.04em;opacity:.55;margin-top:10px">Encore à acquérir'
+                       '</div>' + chips(s.get("label_fr") or s["label"] for s in gap["missing"]))
             if gap.get("plausible"):
                 # shown apart from `covered`: these come from a model reading a
                 # sentence, not from an edge in the graph, so the student is
@@ -532,7 +567,7 @@ def render_skills(target_title: str, pasted: str = "") -> str:
                     f'({gap["coverage_with_plausible"]:.0%} au total)</div>'
                     + "".join(
                         f'<div style="margin-top:4px;font-size:12px">'
-                        f'<b>{html.escape(p["label"])}</b> '
+                        f'<b>{html.escape(p.get("label_fr") or p["label"])}</b> '
                         f'<span style="opacity:.55">({p["score"]:.2f})</span><br>'
                         f'<span style="opacity:.6">{html.escape(p["because"][0])}</span>'
                         f'</div>' for p in gap["plausible"][:8]))
@@ -548,7 +583,7 @@ def render_skills(target_title: str, pasted: str = "") -> str:
                     f'({gap["coverage_with_deduced"]:.0%} au total)</div>'
                     + "".join(
                         f'<div style="margin-top:4px;font-size:12px">'
-                        f'<b>{html.escape(d["label"])}</b><br>'
+                        f'<b>{html.escape(d.get("label_fr") or d["label"])}</b><br>'
                         f'<span style="opacity:.6">{html.escape(d["because"][0])}</span>'
                         f'</div>' for d in gap["deduced"][:8]))
     out.append("</div>")
@@ -561,13 +596,17 @@ def graph_badge() -> str:
         stats = get_matcher().graph.stats()
     except Exception as error:
         return f"*Graphe ESCO indisponible : {type(error).__name__}*"
-    size = (f'{stats.get("occupations", 0):,} occupations · '
+    size = (f'{stats.get("occupations", 0):,} métiers · '
             f'{stats.get("skills", 0):,} compétences · '
             f'{stats.get("relations", 0):,} relations').replace(",", " ")
     if stats["backend"] == "neo4j":
         return f"**Graphe ESCO : Neo4j** — {size}"
-    return (f"**Graphe ESCO : export CSV** (repli) — {size}. "
-            f"Neo4j injoignable : {stats.get('reason', 'inconnu')}")
+    # The raw driver error ("Unable to retrieve routing information") tells a
+    # student nothing; what to do does. The detail stays in the server log.
+    logging.warning("Neo4j unreachable: %s", stats.get("reason", "unknown"))
+    return (f"**Graphe ESCO : copie de secours** — {size}. Neo4j ne répond pas : "
+            f"lance Neo4j Desktop puis recharge la page. En attendant, l'écart de "
+            f"compétences est approximatif et l'onglet Entreprises est indisponible.")
 
 
 # ------------------------------------------------------------------ pdf import
@@ -575,7 +614,7 @@ def import_pdf(file):
     """Extract the text, detect the job titles, and let the user correct them."""
     global _LAST_CV_TEXT
     if not file:
-        return "", "Upload a PDF first."
+        return "", "Importe d'abord un PDF."
     path = file if isinstance(file, str) else file.name
     from src.cv_pipeline.cv_parser import pdf_text
     try:
@@ -584,128 +623,138 @@ def import_pdf(file):
         _LAST_CV_TEXT = ""
     titles, note = parse_cv(path)
     if _LAST_CV_TEXT.strip():
-        note += "  Skills are read in the **Skills** tab."
+        note += "  Les compétences se lisent dans l'onglet **Compétences**."
     return "\n".join(titles[:25]), note
 
 
 # ------------------------------------------------------------------- interface
 PERFORMANCE = """
-### Measured performance
+### Performances mesurées
 
-Everything below is measured on a **held-out test set of 1,050 experiences from 227 CVs**.
-The splits are by CV, so no profile appears in both training and test (verified: 0 shared
-profiles, 0 duplicate texts).
+Tous les chiffres ci-dessous sont mesurés, jamais estimés. Le détail, les intervalles de
+confiance et les limites sont dans le rapport.
 
-**Candidate pool = all 3,039 ESCO occupations** -- the setting this interface runs in.
+#### 1. Reconnaître le métier d'une expérience
+
+Jeu de test tenu à l'écart : **1 050 expériences issues de 227 CV**, découpé par CV
+(aucun profil à la fois en entraînement et en test). Candidats : **les 3 039 métiers ESCO**.
 
 | | MRR | R@1 | R@5 | R@10 | R@20 |
 |---|---|---|---|---|---|
-| Stage 1 (retriever) | 0.673 | 52.1% | — | — | — |
-| Stage 1 + re-ranker | **0.691** | **53.7%** | **89.3%** | **94.6%** | **97.4%** |
+| Étape 1 (retriever) | 0,673 | 52,1 % | — | — | — |
+| Étape 1 + re-ranker | **0,691** | **53,7 %** | **89,3 %** | **94,6 %** | **97,4 %** |
 
-On the restricted candidate pool used by the source dataset, the same pipeline scores
-MRR 0.710 / R@1 55.6% / R@5 91.2%.
+Sur un benchmark entièrement externe (**12 631 intitulés jamais vus**, TechWolf/JobBERT) :
 
-### Generalisation to a fully external benchmark
-
-Evaluated on the TechWolf JobBERT evaluation set -- **12,631 vacancy titles the model never
-saw**, matched against all 3,039 ESCO occupations:
-
-| Model | MRR |
+| Modèle | MRR |
 |---|---|
-| SBERT | 0.270 |
-| JobBERT | 0.326 |
-| JD Aggregation Network | 0.387 |
-| JobBERT V2 (best published) | 0.390 |
-| **This model** | **0.475** |
+| JobBERT | 0,326 |
+| JobBERT V2 (meilleur publié) | 0,390 |
+| **Ce modèle** | **0,475** |
 
-### Why not higher?
+**Pourquoi pas plus ?** Les étiquettes d'entraînement ne sont cohérentes qu'à **62 %** : un même
+intitulé est souvent rattaché à des métiers ESCO différents. Cela plafonne le R@1 vers 62 %,
+quel que soit le modèle.
 
-The training labels are automatically generated and only **62% self-consistent**: the same
-job title is often attached to different ESCO occupations. That caps top-1 accuracy at
-roughly 62% and MRR at roughly 0.79 no matter how good the model is. The JobBERT authors
-reach the same conclusion independently, estimating that only 65% of job titles can be
-linked to a single ESCO occupation unambiguously.
+**La confiance est-elle fiable ?** Oui : calibrée par température, l'erreur de calibration
+tombe de 0,340 à **0,058**. Une confiance affichée de 90–100 % est juste 92 % du temps.
 
-### Is the confidence trustworthy?
+#### 2. Lire les compétences du CV
 
-Yes -- it is temperature-calibrated on the test replay. Expected calibration error drops
-from 0.340 (raw softmax) to **0.058**. Bucketed:
+| | |
+|---|---|
+| Terme → compétence ESCO | top-1 **77,5 %**, top-5 89,3 % ; au seuil 0,75 : **95 % de précision** |
+| Phrase d'expérience → compétence (cross-encodeur) | top-1 0,593 → **0,672** sur 1 363 compétences jamais vues (+7,9 points) |
 
-| Displayed confidence | Actual top-1 accuracy | n |
+#### 3. Déduire ce que le CV démontre sans le nommer (qwen3.5:9b, en local)
+
+Une question oui/non par paire (phrase, exigence) proposée par le graphe :
+
+| CV → métier visé | sans déduction | avec déduction |
 |---|---|---|
-| 10–20% | 19.1% | 94 |
-| 30–40% | 48.9% | 139 |
-| 50–60% | 56.1% | 114 |
-| 70–80% | 63.0% | 92 |
-| 90–100% | 92.0% | 75 |
+| étudiante en IA → data scientist | 0 % | **26,7 %** |
+| développeur → software developer | 13,3 % | **26,7 %** |
+| infirmière → soins généraux | 1,8 % | **12,5 %** |
 
-### Abstention
+Résultats identiques sur 3 passes, 0 réponse mal formée. Le conseiller cite **61 compétences,
+toutes renvoyées par les outils, 0 inventée**.
 
-Below the confidence threshold the pipeline refuses to commit and presents the top-5 as
-suggestions. At the default threshold of 0.30 it abstains on 23% of experiences and top-1
-accuracy on the rest rises from 53.7% to **62.1%**, with recall@5 at 94.0%.
+#### 4. Entreprises du domaine (Côte-d'Or, data scientist)
+
+20 entreprises livrées, **toutes dans le département**, **16 sur 20** dont le site affiche le
+SIREN de l'entreprise (vérification que le site trouvé est le bon).
 """
 
 LIMITS = """
-**What this is.** Stage 1 is a fine-tuned `multilingual-e5-base` bi-encoder that embeds the
-experience and all 3,039 ESCO occupations, then ranks by cosine similarity. Stage 2 is a
-fine-tuned `mmarco-mMiniLMv2-L12` cross-encoder that re-reads the top 20 side by side.
-The two scores are blended with a weight tuned on validation only.
+**Comment ça marche.** Une architecture GraphRAG : le **graphe** Neo4j relie les 3 039 métiers
+et 13 939 compétences ESCO, leurs secteurs d'activité (référentiel ESCO–NACE de la Commission
+européenne, table NAF de l'Insee) et les entreprises. Le **retrieval** trouve ce qui est
+pertinent : un bi-encodeur `multilingual-e5-base` affiné classe les métiers, un cross-encodeur
+`mmarco-mMiniLMv2-L12` affiné relit les 20 premiers et relie les phrases du CV aux compétences,
+puis le graphe est parcouru (écart de compétences, métier → secteur → entreprise). La
+**génération** est faite par qwen3.5:9b en local : elle ne nomme jamais rien elle-même, elle
+répond oui/non sur des paires proposées par le graphe, et tout ce qu'elle cite est recoupé avec
+ce que les outils ont renvoyé.
 
-**What it is not, yet.** The PDF import is a heuristic line filter, not a trained CV parser:
-it will miss titles and pick up noise, which is why you can edit the list. Scanned CVs have
-no text layer and are not handled (no OCR). Job titles work best in English; French works
-because the model is multilingual and was trained with French ESCO labels, but it was never
-evaluated on French CVs.
+**Ce que ce n'est pas.** L'import PDF repère les intitulés par règles, pas par un modèle
+entraîné : il en manque ou en ajoute, d'où la liste modifiable. Les CV scannés (sans couche
+texte) ne sont pas lus. La reconnaissance du métier a été évaluée sur des intitulés anglais ;
+le français fonctionne (modèle multilingue, libellés ESCO français) sans avoir été évalué sur
+des CV français. Les entreprises viennent de leur propre site : la plupart ne publient qu'une
+adresse générale, et LinkedIn ou Indeed ne sont pas utilisés.
 """
 
 
 def build(use_reranker_default: bool = True) -> gr.Blocks:
-    with gr.Blocks(title="CV -> ESCO matcher", theme=gr.themes.Soft()) as demo:
-        gr.Markdown("# CV → ESCO occupation matcher\n"
-                    "Matches each work experience against the **3,039 ESCO occupations**. "
-                    "Two stages: bi-encoder retrieval, then cross-encoder re-ranking of the "
-                    "top 20. Confidence is calibrated — 70% really means right 70% of the time.")
+    with gr.Blocks(title="Orientation GraphRAG", theme=gr.themes.Soft()) as demo:
+        gr.Markdown("# Orientation professionnelle par GraphRAG\n"
+                    "Ton CV relu par un graphe de **3 039 métiers et 13 939 compétences** "
+                    "(référentiel européen ESCO) : quel métier correspond à tes expériences, "
+                    "quelles compétences tu as déjà, lesquelles te manquent, et à quelles "
+                    "entreprises de ton domaine envoyer une candidature spontanée. Chaque "
+                    "réponse indique d'où elle vient.")
         gr.Markdown(graph_badge())
 
         with gr.Row():
             with gr.Column(scale=3):
                 with gr.Tabs():
-                    with gr.Tab("Experiences"):
+                    with gr.Tab("Expériences"):
                         box = gr.Textbox(
-                            label="One experience per line",
-                            info="Format: job title, or  job title | description",
+                            label="Une expérience par ligne",
+                            info="Format : intitulé du poste, ou  intitulé | description",
                             lines=9, value=EXAMPLE, show_copy_button=True)
-                        run = gr.Button("Match", variant="primary")
+                        run = gr.Button("Analyser", variant="primary")
                         gr.Examples(
                             examples=[["data scientist\nmachine learning engineer"],
                                       ["Développeur Full Stack Java Angular"],
-                                      ["night auditor at a hotel\nfront desk supervisor"],
+                                      ["Aide-soignante en EHPAD | Toilettes, repas, "
+                                       "transmissions à l'équipe infirmière"],
+                                      ["Comptable | Saisie, rapprochements bancaires, "
+                                       "déclarations de TVA"],
                                       ["freelance"]],
-                            inputs=box, label="Try one")
+                            inputs=box, label="Exemples")
 
                     with gr.Tab("CV (PDF)"):
-                        upload = gr.File(label="CV in PDF", file_types=[".pdf"],
+                        upload = gr.File(label="CV au format PDF", file_types=[".pdf"],
                                          type="filepath")
-                        extract = gr.Button("Extract the job titles")
+                        extract = gr.Button("Extraire les intitulés de poste")
                         notice = gr.Markdown()
-                        gr.Markdown("The CV never leaves your machine; nothing is stored.")
+                        gr.Markdown("Le CV ne quitte pas ta machine ; rien n'est conservé.")
 
-                    with gr.Tab("Skills"):
+                    with gr.Tab("Compétences"):
                         gr.Markdown(
-                            "Reads the skills the CV claims and links them to ESCO, "
-                            "then compares them with what a target job requires. "
-                            "Import a CV in the **CV (PDF)** tab first.")
+                            "Lit les compétences de ton CV, les relie à ESCO, puis les "
+                            "compare à celles qu'exige le métier visé. Importe d'abord un "
+                            "CV dans l'onglet **CV (PDF)**, ou colle-le ci-dessous.")
                         target = gr.Textbox(
-                            label="Target job", placeholder="software developer",
-                            info="Matched to an ESCO occupation, then its essential "
-                                 "skills are compared with the CV's")
+                            label="Métier visé", placeholder="développeur logiciel",
+                            info="Rattaché à un métier ESCO, dont les compétences "
+                                 "essentielles sont comparées aux tiennes")
                         pasted = gr.Textbox(
-                            label="Or paste a CV here", lines=8,
-                            placeholder="Paste the whole CV text. Leave empty to use "
-                                        "the PDF imported in the CV tab.")
-                        read_skills = gr.Button("Read the skills", variant="primary")
+                            label="Ou colle ton CV ici", lines=8,
+                            placeholder="Colle le texte complet du CV. Laisse vide pour "
+                                        "utiliser le PDF importé dans l'onglet CV.")
+                        read_skills = gr.Button("Lire les compétences", variant="primary")
                         skills_out = gr.HTML()
 
                     with gr.Tab("Conseiller"):
@@ -754,20 +803,21 @@ def build(use_reranker_default: bool = True) -> gr.Blocks:
                             company_reset = gr.Button("Effacer l'historique", size="sm")
                         companies_out = gr.HTML()
 
-                    with gr.Tab("Performance"):
+                    with gr.Tab("Performances"):
                         gr.Markdown(PERFORMANCE)
 
             with gr.Column(scale=1, min_width=210):
-                top_n = gr.Slider(3, 10, value=5, step=1, label="Occupations shown")
-                reranker = gr.Checkbox(value=use_reranker_default, label="Use the re-ranker",
-                                       info="Off = stage 1 only, for comparison")
+                gr.Markdown("**Réglages de l'onglet Expériences**")
+                top_n = gr.Slider(3, 10, value=5, step=1, label="Métiers affichés")
+                reranker = gr.Checkbox(value=use_reranker_default, label="Utiliser le re-ranker",
+                                       info="Désactivé = étape 1 seule, pour comparer")
                 threshold = gr.Slider(0.0, 0.9, value=ABSTAIN_BELOW, step=0.05,
-                                      label="Abstention threshold",
-                                      info="Below this confidence, say 'unsure'")
-                skills = gr.Checkbox(value=True, label="Show ESCO essential skills")
+                                      label="Seuil d'abstention",
+                                      info="Sous cette confiance, répondre « incertain »")
+                skills = gr.Checkbox(value=True, label="Afficher les compétences ESCO du métier")
 
         output = gr.HTML()
-        with gr.Accordion("How it works, and what it cannot do", open=False):
+        with gr.Accordion("Comment ça marche, et ce que ça ne fait pas", open=False):
             gr.Markdown(LIMITS)
 
         inputs = [box, top_n, reranker, threshold, skills]
@@ -803,10 +853,10 @@ def main() -> int:
     args = parser.parse_args()
 
     _USE_RERANKER = not args.no_reranker
-    print("loading the models (about 20 s the first time)...", flush=True)
+    print("chargement des modèles (environ 20 s la première fois)...", flush=True)
     matcher = get_matcher()
-    print(f"ready: {len(matcher.uris)} occupations, device={matcher.device}, "
-          f"re-ranker={'on' if matcher.reranker is not None else 'off'}", flush=True)
+    print(f"prêt : {len(matcher.uris)} métiers, device={matcher.device}, "
+          f"re-ranker={'actif' if matcher.reranker is not None else 'inactif'}", flush=True)
 
     build(use_reranker_default=_USE_RERANKER).launch(
         server_name=args.host, server_port=args.port, share=args.share,
