@@ -78,6 +78,14 @@ l'étage de déduction ni l'onglet Conseiller.
 
 **5. Lancer la plateforme**
 
+Le plus simple : démarrer la base dans **Neo4j Desktop**, puis double-cliquer sur
+**`lancer.bat`**. Le script vérifie Python, attend Neo4j, démarre Ollama s'il ne tourne
+pas, compile l'interface si besoin, lance le serveur et ouvre le navigateur quand tout est
+prêt. Fermer sa fenêtre arrête la plateforme. Options : `lancer.bat -Port 8001`,
+`lancer.bat -Rebuild` (recompiler l'interface).
+
+À la main, étape par étape :
+
 L'interface est une application Angular servie par l'API FastAPI. La compiler une fois
 (Node 22 ou plus) :
 
