@@ -1,128 +1,173 @@
-# graph_rag_CV
-L'étudiant importe son CV : ses compétences sont extraites et comparées à celles requises par le métier choisi. Le système identifie les compétences manquantes, propose les cours correspondants et explique chaque recommandation. Durée du projet : 4 mois (préparation des données, modélisation du graphe, entraînement de l'IA, puis tests).
+# graph_rag_CV — Orientation professionnelle par GraphRAG
+
+Projet de fin d'études, Polytech Dijon (ILIA). L'étudiant importe son CV ; la plateforme
+reconnaît le métier de chaque expérience, lit ses compétences, mesure l'écart avec le
+métier qu'il vise, et lui propose des entreprises de son domaine auxquelles envoyer une
+candidature spontanée. **Chaque réponse dit d'où elle vient.**
+
+| Objectif du sujet | Réalisation |
+|---|---|
+| 1. Graphe des métiers et compétences (ESCO) dans Neo4j | 3 039 métiers, 13 939 compétences, hiérarchie et relations ESCO ; + secteurs d'activité et entreprises |
+| 2. Extraire les compétences d'un CV | libellés, sens, et compétences démontrées dans le récit des missions |
+| 3. Compétences manquantes pour un métier visé | écart calculé dans le graphe, compétences déduites avec la phrase qui les prouve |
+| 4. Recommander et expliquer | entreprises du domaine, chacune avec le chemin du graphe qui la justifie |
+
+Le sujet écrit « recommander des cours » pour l'objectif 4 ; le projet recommande des
+entreprises pour une candidature spontanée — même principe (graphe → recommandation
+expliquée), cible plus utile en fin de cycle.
+
+## Architecture
+
+```
+                 ┌──────────────── Graph (Neo4j) ─────────────────┐
+  (:Skill)<-[:REQUIRES_SKILL]-(:Occupation)-[:IN_SECTOR]->(:Sector)-[:INCLUDES]->(:NAF)<-[:CODED_AS]-(:Company)
+                 └─────────────────────────────────────────────────┘
+        ▲ Retrieval : bi-encodeur e5 + cross-encodeurs affinés, parcours du graphe
+        ▲ Generation : qwen3.5:9b en local (Ollama) — déduit et explique
+        ▲ Vérification : tout ce que le modèle cite est recoupé avec les outils
+```
+
+Le principe, tenu partout : **le graphe propose, le modèle choisit ou explique, le graphe
+vérifie.** Le modèle génératif ne nomme jamais rien lui-même : il répond oui/non sur des
+paires proposées par le graphe, ou appelle des outils dont il ne peut citer que le résultat.
+
+## Installation
+
+Testé sous Windows 11, Python 3.12, carte graphique 8 Go (RTX 4060 portable).
+
+**1. Environnement Python**
+
+```bash
+python -m venv .venv312
+```
+
+```bash
+.venv312\Scripts\python.exe -m pip install -r requirements-app.txt
+```
+
+**2. Modèles entraînés** (non versionnés, produits par les notebooks Kaggle de `kaggle/`) :
+décompresser dans `models/retriever/`, `models/reranker/` et `models/skill_linker/`.
+
+**3. Neo4j.** Créer une base locale dans Neo4j Desktop, copier `.env.example` en `.env`
+et y mettre le mot de passe. Puis charger le graphe — les fichiers ESCO (EN et FR) sont
+dans le dépôt, sous `data/en/` et `data/fr/` :
+
+```bash
+.venv312\Scripts\python.exe scripts\check_connection.py
+.venv312\Scripts\python.exe scripts\prepare_esco.py
+.venv312\Scripts\python.exe scripts\import_esco.py
+.venv312\Scripts\python.exe scripts\import_esco_relations.py
+.venv312\Scripts\python.exe scripts\import_esco_groups.py
+.venv312\Scripts\python.exe scripts\import_sectors.py
+```
+
+`import_sectors.py` télécharge seul les deux tables officielles dont il a besoin (le
+référentiel ESCO–NACE de la Commission européenne et la table NAF de l'Insee).
+Facultatif, pour les technologies : télécharger *Technology Skills* depuis la base O\*NET
+(onetcenter.org, licence CC BY 4.0) dans `data/external/onet/technology_skills.txt`, puis
+lancer `scripts\import_onet.py`.
+
+**4. Modèle local** : installer [Ollama](https://ollama.com), puis
+
+```bash
+ollama pull qwen3.5:9b
+```
+
+Il tient entièrement dans 8 Go de VRAM. Sans Ollama, la plateforme fonctionne sans
+l'étage de déduction ni l'onglet Conseiller.
+
+**5. Lancer**
+
+```bash
+.venv312\Scripts\python.exe app.py
+```
+
+Puis http://127.0.0.1:7860.
+
+## Les onglets
+
+| Onglet | Ce qu'il fait |
+|---|---|
+| **Expériences** | reconnaît le métier ESCO de chaque expérience, avec une confiance calibrée et l'abstention quand c'est incertain |
+| **CV (PDF)** | extrait les intitulés de poste d'un CV PDF, colonnes comprises |
+| **Compétences** | lit les compétences du CV et l'écart avec un métier visé : acquises, probables, déduites (avec la phrase), manquantes |
+| **Conseiller** | un agent local répond en français à partir des outils, avec sous chaque réponse un audit de ce qu'il a consulté et cité |
+| **Entreprises** | 20 entreprises du domaine par lot, chacune avec son chemin dans le graphe, l'adresse qu'elle publie elle-même et un bouton « Candidature spontanée » qui ouvre la messagerie |
+| **Performances** | les chiffres mesurés de chaque étape |
+
+## Résultats
+
+Tous mesurés ; le détail (intervalles de confiance, calibration, limites) est dans
+`report/RESULTATS.md` (non versionné).
+
+| Étape | Mesure |
+|---|---|
+| Métier d'une expérience (1 050 expériences tenues à l'écart, 3 039 métiers) | MRR **0,691**, R@1 53,7 %, R@5 **89,3 %** |
+| Même tâche, benchmark externe (12 631 intitulés jamais vus) | MRR **0,475** contre 0,390 pour le meilleur modèle publié |
+| Confiance | erreur de calibration 0,340 → **0,058** |
+| Terme → compétence ESCO | top-1 77,5 % ; 95 % de précision au seuil retenu |
+| Phrase → compétence (cross-encodeur, 1 363 compétences jamais vues) | top-1 0,593 → **0,672** |
+| Déduction (qwen3.5:9b) | couverture de 0 % → **26,7 %** (data), 1,8 % → **12,5 %** (soins) ; identique sur 3 passes, 0 réponse mal formée |
+| Conseiller | 61 compétences citées, toutes issues des outils, **0 inventée** |
+| Entreprises (data scientist, Côte-d'Or) | 20/20 dans le département, 16/20 avec le SIREN vérifié sur le site |
+
+Le R@1 plafonne vers 62 % parce que les étiquettes d'entraînement ne sont cohérentes
+qu'à 62 % : la marge restante est d'environ huit points, pas quarante.
 
 ## Structure
 
 ```
-app.py                      interface Gradio de test (3 onglets)
-evaluate.py                 rejoue le test set, verifie les metriques, calibre la confiance
+app.py                      interface (6 onglets)
+evaluate.py                 rejoue le test set, vérifie les métriques, calibre la confiance
 src/cv_pipeline/
-    match.py                moteur de matching : retriever + re-ranker + abstention
-    cv_parser.py            lecture PDF (colonnes, OCR absent) et detection des postes
-    pdf.py                  extraction PDF simple, partagee par les anciens flux
-    ingest.py               ingestion du CV vers MongoDB/GridFS
-    language.py             detection de langue
-training/                   scripts d'entrainement (etage 1, re-ranker, ablations)
-scripts/                    preparation ESCO, jeux de donnees, analyses ponctuelles
-tests/                      suite pytest (66 tests)
-deploy/                     Dockerfile et marche a suivre de deploiement
-kaggle/                     notebooks d'entrainement executes sur Kaggle
-data/                       sources ESCO et sorties generees (non versionne)
-report/                     metriques conservees pour la redaction (non versionne)
+    match.py                métier : retriever + re-ranker + abstention
+    cv_parser.py            lecture PDF (colonnes) et repérage des postes
+    skills.py               compétences du CV, écart avec un métier
+    skill_linker.py         cross-encodeur phrase → compétence
+    reasoner.py             étage de déduction (oui/non par paire), backends Ollama et API
+    agent.py                le Conseiller : boucle d'outils et vérification
+    companies.py            secteurs, collecte des entreprises, recommandation
+    graph.py                accès Neo4j, avec repli sur l'export CSV
+    ingest.py               stockage facultatif des CV dans MongoDB/GridFS
+    pdf.py, language.py     extraction PDF simple et détection de langue
+scripts/                    imports Neo4j, benchmarks (bench_*.py), préparation des données
+training/                   scripts d'entraînement
+kaggle/                     notebooks d'entraînement exécutés sur Kaggle
+tests/                      suite pytest (178 tests, sans réseau)
+deploy/                     Dockerfile et marche à suivre de déploiement
+report/                     rapport et métriques, non versionnés
 ```
-
-## Interface de test
-
-```bash
-pip install -r requirements-app.txt
-```
-
-```bash
-python app.py
-```
-
-Puis http://127.0.0.1:7860. Trois onglets : saisie d'intitules, import d'un CV PDF,
-et un onglet Performance qui affiche les chiffres mesures.
-
-Les modeles entraines sont attendus dans `models/retriever/` et `models/reranker/`.
-Ils ne sont pas versionnes : decompresser `model_final.zip` et `reranker_final.zip`
-produits par le notebook Kaggle.
-
-## Resultats
-
-Mesures sur 1 050 experiences de test tenues a l'ecart, decoupage par CV, pool de
-candidats = les 3 039 occupations ESCO.
-
-| | MRR | R@1 | R@5 | R@10 |
-|---|---|---|---|---|
-| Etage 1 (retriever) | 0,673 | 52,1 % | - | - |
-| Etage 1 + re-ranker | **0,691** | **53,7 %** | **89,3 %** | **94,6 %** |
-
-Sur un benchmark externe (12 631 intitules jamais vus, TechWolf/JobBERT) : **MRR
-0,475**, contre 0,390 pour le meilleur modele publie sur ce jeu.
-
-Les etiquettes d'entrainement n'etant coherentes qu'a 62 %, le R@1 atteignable
-plafonne vers 62 % : la marge restante est d'environ huit points, pas quarante.
-
-Le detail complet, les intervalles de confiance, la calibration et les limites sont
-dans `report/RESULTATS.md` (non versionne). Pour tout reproduire :
-
-```bash
-python evaluate.py
-```
-
-### Lecture des competences demontrees (objectif 2)
-
-Un CV **liste** des technologies et **decrit** des competences : « Conception du
-backend Flask, 30 endpoints » demontre `design software architecture` sans le
-nommer. Sans lire ces phrases, chacune de ces competences est comptee comme
-manquante.
-
-Le retriever trouve bien mais choisit mal : la bonne competence est dans son
-top 20 pour 90,9 % des phrases, mais en premiere position seulement 59,3 % du
-temps. Un cross-encoder, entraine sur les descriptions ESCO elles-memes (25 876
-paires EN/FR, aucune ecrite a la main), re-classe ces 20 candidats.
-
-Mesure sur 2 596 phrases decrivant 1 363 competences jamais vues a
-l'entrainement (decoupage par competence, donc les versions EN et FR d'une meme
-competence ne se retrouvent jamais de part et d'autre) :
-
-| | top-1 | top-5 |
-|---|---|---|
-| retriever seul | 0,593 | 0,811 |
-| + cross-encoder | **0,672** | **0,865** |
-| plafond du retriever | 0,909 | - |
-
-Soit +7,9 points, 8,6 ecarts-types, 25 % de l'ecart au plafond.
-
-**Rien n'est genere.** Le modele note une paire (phrase, competence) et rend un
-nombre, sur des candidats fournis par le graphe : il ne peut pas inventer une
-competence absente d'ESCO.
-
-Le resultat le plus utile est negatif : la probabilite du cross-encoder ne sait
-pas **refuser**. En supprimant la bonne reponse du pool et en re-classant les 20
-mauvaises qui restent, une probabilite >= 0,80 en accepte encore 44 %. Le gate
-garde donc le cosinus du retriever comme plancher — le seul signal absolu
-disponible — et n'utilise la probabilite que pour choisir a l'interieur.
-
-Les deux seuils (plancher 0,60, probabilite 0,80) sont calibres sur la
-distribution des **vrais CV**, pas sur le benchmark : la prose definitionnelle
-d'ESCO note bien plus haut qu'une puce de CV, et des seuils repris du benchmark
-rendaient l'etage quasi muet. Ce sont des jugements, pas des mesures, faute d'un
-jeu etiquete phrase-de-CV → competence — le construire est la suite logique.
-
-```bash
-python scripts/bench_skill_linker.py        # le choix, sur donnees tenues a l'ecart
-python scripts/bench_cv_activity_gate.py    # le plancher, sur de vrais CV
-```
-
-Entrainement : `training/train_skill_linker_kaggle.py`, ou le notebook
-`kaggle/skill_linker_sweep.ipynb` (4 configurations sur 2 GPU T4). Les quatre
-arrivent entre 0,660 et 0,667 — un demi ecart-type — donc le reglage des
-hyperparametres n'est pas le levier ; la supervision l'est. Le checkpoint retenu
-se decompresse dans `models/skill_linker/` ; absent, l'etage retombe sur le
-cosinus seul.
 
 ## Tests
 
 ```bash
-pip install -r requirements-dev.txt && python -m pytest tests/ -q
+.venv312\Scripts\python.exe -m pytest tests/ -q
 ```
 
-Les tests qui ont besoin des modeles entraines sont ignores automatiquement s'ils
-sont absents, donc la suite tourne sur un clone neuf.
+La suite tourne sans réseau ni modèle génératif. Les tests qui ont besoin de Neo4j ou
+des modèles entraînés sont ignorés automatiquement s'ils sont absents.
 
-## Préparation et expérience occupation séparée
+Les benchmarks qui produisent les chiffres ci-dessus :
+
+```bash
+.venv312\Scripts\python.exe scripts\bench_skill_linker.py
+.venv312\Scripts\python.exe scripts\bench_deduction.py
+.venv312\Scripts\python.exe scripts\bench_agent_tools.py
+```
+
+## Données et éthique
+
+- Aucune donnée personnelle n'est versionnée : CV, `.env`, rapport et historique des
+  entreprises proposées restent locaux.
+- Les entreprises viennent du registre public SIRENE et de **leur propre site**. LinkedIn
+  et Indeed ne sont pas utilisés : connexion obligatoire et protections anti-robots, que
+  le projet ne contourne pas.
+- Une adresse n'est retenue que si l'entreprise l'a **publiée elle-même** sur son domaine ;
+  aucune adresse n'est devinée. robots.txt est respecté.
+
+## Entraînement
+
+### Préparation et expérience occupation séparée
 
 Les fichiers `TechWolf/anonymous-working-histories` sont annotés avec des
 occupations ESCO v1.1.1, pas avec des compétences démontrées dans un CV.

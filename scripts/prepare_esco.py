@@ -3,7 +3,7 @@ from pathlib import Path
 import pandas as pd
 
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]  # the project root: these scripts live in scripts/
 OUTPUT = ROOT / "data" / "processed"
 
 

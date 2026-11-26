@@ -6,7 +6,7 @@ from dotenv import load_dotenv
 from neo4j import GraphDatabase
 
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]  # the project root: these scripts live in scripts/
 BATCH_SIZE = 500
 
 load_dotenv(ROOT / ".env")
