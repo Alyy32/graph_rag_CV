@@ -31,7 +31,7 @@
 
       <mat-form-field appearance="outline" class="full cv-text">
         <mat-label>Texte du CV</mat-label>
-        <textarea matInput rows="10" [ngModel]="profile.cvText()" (ngModelChange)="profile.cvText.set($event)"
+        <textarea matInput rows="10" [ngModel]="profile.cvText()" (ngModelChange)="profile.cvText.set($event)" (blur)="readObjective()"
                   placeholder="Ou colle ici le texte de ton CV"></textarea>
         <mat-hint>Modifiable : corrige ce que le PDF a mal lu.</mat-hint>
       </mat-form-field>
@@ -39,6 +39,21 @@
 
     <section class="panel">
       <div class="panel-title"><mat-icon>flag</mat-icon> Ton objectif</div>
+      @if (profile.objective(); as o) {
+        <div class="objective">
+          <div class="label">Ton objectif, lu dans ton CV</div>
+          <p class="quote">« {{ o.sentence }} »</p>
+          <div>
+            <span class="chip primary"><mat-icon>work</mat-icon>{{ o.kind }} · {{ o.job || 'métier non précisé' }}</span>
+            @if (o.duration) { <span class="chip"><mat-icon>schedule</mat-icon>{{ o.duration }}</span> }
+            @if (o.start) { <span class="chip"><mat-icon>event</mat-icon>dès {{ o.start }}</span> }
+            @if (o.studies) { <span class="chip"><mat-icon>school</mat-icon>{{ o.studies }}</span> }
+          </div>
+          @if (o.job && o.job !== profile.targetJob()) {
+            <button mat-stroked-button class="use" (click)="aim(o.job)"><mat-icon>my_location</mat-icon> Viser « {{ o.job }} »</button>
+          }
+        </div>
+      }
       <app-target-job class="target" />
       <mat-form-field appearance="outline" class="full">
         <mat-label>Département (facultatif)</mat-label>

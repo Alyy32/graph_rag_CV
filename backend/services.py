@@ -59,7 +59,14 @@ def read_pdf(data: bytes) -> dict:
         titles, note = parse_cv(name)
     finally:
         Path(name).unlink(missing_ok=True)
-    return {"text": text, "titles": titles[:25], "note": note}
+    return {"text": text, "titles": titles[:25], "note": note, "objective": objective(text)}
+
+
+def objective(text: str) -> dict | None:
+    """The internship the CV says the student is looking for (see objective.py)."""
+    from src.cv_pipeline.objective import find_objective
+    found = find_objective(text)
+    return found.as_dict() if found else None
 
 
 # ------------------------------------------------------------- occupations

@@ -4,7 +4,7 @@ import { Observable, switchMap, takeWhile, timer } from 'rxjs';
 
 import {
   AdvisorAnswer, Application, ApplicationsView, AppStatus, CompanyBatch, CompanyPartial,
-  CompanyRow, ExperienceResult, Health, Job, Letter, Metrics, PdfResult, SkillsReport, TargetOptions,
+  CompanyRow, ExperienceResult, Health, Job, Letter, Metrics, Objective, PdfResult, SkillsReport, TargetOptions,
 } from './models';
 
 const API = '/api';
@@ -21,6 +21,10 @@ export class Api {
     const form = new FormData();
     form.append('file', file);
     return this.http.post<PdfResult>(`${API}/cv/pdf`, form);
+  }
+
+  objective(cvText: string) {
+    return this.http.post<{ objective: Objective | null }>(`${API}/cv/objective`, { cv_text: cvText });
   }
 
   matchExperiences(experiences: string[], topN = 5, useReranker = true, threshold: number | null = null) {

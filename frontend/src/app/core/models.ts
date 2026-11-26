@@ -19,7 +19,8 @@ export interface Health {
   error: string;
 }
 
-export interface PdfResult { text: string; titles: string[]; note: string }
+export interface Objective { sentence: string; kind: string; job: string; duration: string; start: string; studies: string }
+export interface PdfResult { text: string; titles: string[]; note: string; objective: Objective | null }
 
 export interface TargetOption { uri: string; title: string; title_en: string; confidence: number }
 export interface TargetOptions { cleaned: string; empty: boolean; options: TargetOption[] }

@@ -151,3 +151,11 @@ def test_a_chosen_occupation_skips_the_text(client, monkeypatch):
         "target_job": "stage PFE", "target_uri": "http://data.europa.eu/esco/occupation/x"}).json()
     wait(client, job["id"])
     assert seen["target_uri"].endswith("/x")
+
+
+def test_the_objective_is_read_from_pasted_text(client):
+    body = client.post("/api/cv/objective", json={"cv_text":
+        "Étudiant en génie énergétique, à la recherche d'un stage de 6 mois en efficacité énergétique."}).json()
+    assert body["objective"]["job"] == "efficacité énergétique"
+    assert body["objective"]["studies"].startswith("génie énergétique")
+    assert client.post("/api/cv/objective", json={"cv_text": "Python, SQL"}).json() == {"objective": None}

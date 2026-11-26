@@ -1,5 +1,5 @@
 import { PercentPipe } from '@angular/common';
-import { Component, DestroyRef, inject, input, output, signal } from '@angular/core';
+import { Component, DestroyRef, effect, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -90,13 +90,13 @@ export class TargetJob {
       this.profile.targetTitle.set(chosen?.title ?? '');
       this.unsure.set(!kept && !!options[0] && options[0].confidence < 0.3);
     });
-    this.typed.next(this.profile.targetJob());
+    // typed here, or prefilled from the CV's objective: either way, resolve it
+    effect(() => this.typed.next(this.profile.targetJob()));
   }
 
   protected onText(text: string) {
     if (text !== this.profile.targetJob()) this.profile.targetUri.set(null);
     this.profile.targetJob.set(text);
-    this.typed.next(text);
   }
 
   protected choose(uri: string) {

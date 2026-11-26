@@ -1,6 +1,6 @@
 import { Injectable, computed, effect, signal } from '@angular/core';
 
-import { AdvisorAnswer, CompanyBatch, CompanyRow, ExperienceResult, SkillsReport } from './models';
+import { AdvisorAnswer, CompanyBatch, CompanyRow, ExperienceResult, Objective, SkillsReport } from './models';
 
 const KEY = 'orientation-graphrag:';
 
@@ -36,6 +36,8 @@ export class Profile {
   readonly targetTitle = signal<string>(load('targetTitle', ''));
   readonly departement = signal<string>(load('departement', ''));
   readonly fileName = signal<string>(load('fileName', ''));
+  /** The « à la recherche d'un stage… » sentence of the CV, when there is one. */
+  readonly objective = signal<Objective | null>(load('objective', null));
 
   readonly hasCv = computed(() => this.cvText().trim().length > 0);
   readonly ready = computed(() => this.hasCv() && this.targetJob().trim().length > 0);
@@ -56,6 +58,7 @@ export class Profile {
     effect(() => save('targetTitle', this.targetTitle()));
     effect(() => save('departement', this.departement()));
     effect(() => save('fileName', this.fileName()));
+    effect(() => save('objective', this.objective()));
   }
 
   clear() {
@@ -66,6 +69,7 @@ export class Profile {
     this.targetTitle.set('');
     this.departement.set('');
     this.fileName.set('');
+    this.objective.set(null);
     this.occupations.set(null);
     this.skills.set(null);
     this.chat.set([]);

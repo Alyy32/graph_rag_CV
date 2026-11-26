@@ -129,6 +129,12 @@ async def cv_pdf(file: UploadFile = File(...)):
     return services.read_pdf(data)
 
 
+@app.post("/api/cv/objective")
+def cv_objective(request: CvText):
+    """The objective sentence of a pasted CV: what internship, which job, when."""
+    return {"objective": services.objective(request.cv_text)}
+
+
 @app.post("/api/occupations/match")
 def match(request: MatchRequest):
     return services.match_experiences(request.experiences, request.top_n,

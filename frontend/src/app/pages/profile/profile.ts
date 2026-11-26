@@ -9,6 +9,7 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
 
 import { Api, errorText } from '../../core/api';
+import { Objective } from '../../core/models';
 import { Profile } from '../../core/profile';
 import { TargetJob } from '../../shared/target-job';
 
@@ -71,12 +72,36 @@ export class ProfilePage {
         this.profile.occupations.set(null);
         this.profile.skills.set(null);
         this.note.set(result.note);
+        this.useObjective(result.objective);
       },
       error: error => {
         this.reading.set(false);
         this.snack.open(errorText(error), 'OK', { duration: 6000 });
       },
     });
+  }
+
+  /** After pasting: read the objective sentence, once the student leaves the box. */
+  protected readObjective() {
+    if (!this.profile.hasCv()) return;
+    this.api.objective(this.profile.cvText()).subscribe({ next: r => this.useObjective(r.objective), error: () => undefined });
+  }
+
+  /** Prefill the target from the CV -- unless the student already typed their own. */
+  private useObjective(objective: Objective | null) {
+    const previous = this.profile.objective();
+    this.profile.objective.set(objective);
+    if (!objective?.job) return;
+    const typedByHand = this.profile.targetJob().trim() && this.profile.targetJob() !== previous?.job;
+    if (!typedByHand) {
+      this.profile.targetUri.set(null);
+      this.profile.targetJob.set(objective.job);
+    }
+  }
+
+  protected aim(job: string) {
+    this.profile.targetUri.set(null);
+    this.profile.targetJob.set(job);
   }
 
   protected clear() {
