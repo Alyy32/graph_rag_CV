@@ -9,11 +9,7 @@
   </header>
 
   <section class="panel toolbar">
-    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="job">
-      <mat-label>Métier visé</mat-label>
-      <input matInput [ngModel]="profile.targetJob()" (ngModelChange)="profile.targetJob.set($event)"
-             (keydown.enter)="search()" placeholder="data scientist">
-    </mat-form-field>
+    <app-target-job class="job" (enter)="search()" />
     <mat-form-field appearance="outline" subscriptSizing="dynamic" class="dep">
       <mat-label>Département</mat-label>
       <input matInput maxlength="3" [ngModel]="profile.departement()" (ngModelChange)="profile.departement.set($event)" placeholder="21">

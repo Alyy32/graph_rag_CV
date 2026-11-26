@@ -33,6 +33,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import re
 import sys
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -171,6 +172,36 @@ def passage_text(info: dict) -> str:
     return PASSAGE_PREFIX + body
 
 
+# Words saying how the job is held, not what it is. The models were trained on
+# job titles, which never carry them, and « stage » is also English for a
+# theatre stage: « stage PFE » resolved to `stage technician`, and the company
+# search went to theatres. « stage manager » and the like are real jobs and kept.
+INTERNSHIP = re.compile(
+    r"(?i)(?<![\w-])(?:"
+    r"stages?(?!\s+(?:manager|management|technician|hand|crew|director|designer|door|lighting))"
+    r"|stagiaires?|alternances?|alternant(?:e|s|es)?|apprenti(?:e|s|es)?|apprentissage"
+    r"|pfe|projet\s+de\s+fin\s+d['’]\s*[ée]tudes|de\s+fin\s+d['’]\s*[ée]tudes|internships?"
+    r"|contrat\s+pro(?:fessionnalisation)?"
+    r")(?![\w-])")
+GLUE = re.compile(r"(?i)^(?:\s|[-–—:|/,]|\b(?:en|de|d['’]|du|des|un|une|le|la|l['’]|pour|"
+                  r"comme|en\s+tant\s+que|chez)\b)+|(?:\s|[-–—:|/,]|\b(?:en|de|d['’]|du|des|"
+                  r"pour|chez)\b)+$")
+
+
+def clean_title(title: str) -> str:
+    """The job in a title, without « stage », « stagiaire », « alternance », « PFE »…
+
+    Returns "" when nothing is left: « stage PFE » names no job, and the caller
+    must ask for one rather than let the model guess.
+    """
+    text = INTERNSHIP.sub(" ", title or "")
+    text = re.sub(r"\s+", " ", text).strip()
+    previous = None
+    while previous != text:
+        previous, text = text, GLUE.sub("", text).strip()
+    return text
+
+
 def query_body(experiences, index: int, context: str = "neighbours") -> str:
     """Model input for one experience: title + career context + free text, no prefix."""
     head = experiences[index].title
@@ -280,10 +311,16 @@ class OccupationMatcher:
     def match(self, experiences, top_n: int = 5, context: str = "neighbours",
               use_reranker: bool = True):
         """Rank the 3 039 ESCO occupations for every experience, given in career order."""
-        exps = [Experience.coerce(e) for e in experiences]
-        exps = [e for e in exps if e.title or e.text]
-        if not exps:
+        originals = [Experience.coerce(e) for e in experiences]
+        originals = [e for e in originals if e.title or e.text]
+        if not originals:
             return []
+        # the models read the job; the student keeps reading what they wrote
+        exps = [Experience(title=clean_title(e.title) if clean_title(e.title) else
+                           ("" if e.text else e.title), text=e.text) for e in originals]
+        # « Stagiaire » alone, with no description, names no job: still ranked,
+        # but always shown as uncertain -- it matched `interpreter` at 11 %.
+        no_job = [not clean_title(e.title) and not e.text for e in originals]
 
         bodies = [query_body(exps, i, context) for i in range(len(exps))]
         queries = self.retriever.encode([QUERY_PREFIX + b for b in bodies], batch_size=16,
@@ -336,8 +373,8 @@ class OccupationMatcher:
                 confidence=top.confidence,
                 margin=round(top.confidence - runner_up, 4),
                 isco_consensus=round(consensus, 2),
-                abstain=top.confidence < self.abstain_below,
-                experience=exps[position].title or exps[position].text[:80],
+                abstain=top.confidence < self.abstain_below or no_job[position],
+                experience=originals[position].title or originals[position].text[:80],
             ))
         return results
 

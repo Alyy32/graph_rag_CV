@@ -39,12 +39,7 @@
 
     <section class="panel">
       <div class="panel-title"><mat-icon>flag</mat-icon> Ton objectif</div>
-      <mat-form-field appearance="outline" class="full">
-        <mat-label>Métier visé</mat-label>
-        <input matInput [ngModel]="profile.targetJob()" (ngModelChange)="profile.targetJob.set($event)"
-               placeholder="data scientist, infirmière, cuisinier…">
-        <mat-icon matPrefix>work</mat-icon>
-      </mat-form-field>
+      <app-target-job class="target" />
       <mat-form-field appearance="outline" class="full">
         <mat-label>Département (facultatif)</mat-label>
         <input matInput maxlength="3" [ngModel]="profile.departement()" (ngModelChange)="profile.departement.set($event)"

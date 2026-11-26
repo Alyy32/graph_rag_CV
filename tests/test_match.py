@@ -192,3 +192,17 @@ def test_skill_gap_counts_what_is_missing(matcher):
     assert gap["coverage"] > 0
     assert len(gap["covered"]) == 1
     assert len(gap["missing"]) == gap["required"] - 1
+
+
+def test_internship_words_are_not_the_job():
+    from src.cv_pipeline.match import clean_title
+    assert clean_title("stage data scientist") == "data scientist"
+    assert clean_title("Stage PFE - Data Scientist") == "Data Scientist"
+    assert clean_title("Développeuse data stagiaire") == "Développeuse data"
+    assert clean_title("stage de fin d'études développeur") == "développeur"
+    assert clean_title("apprenti cuisinier") == "cuisinier"
+    assert clean_title("stage PFE") == "" and clean_title("alternance") == ""
+    # real jobs and English training titles are left alone
+    assert clean_title("stage manager") == "stage manager"
+    assert clean_title("Chief Financial Officer (CFO)") == "Chief Financial Officer (CFO)"
+    assert clean_title("Data Science Intern") == "Data Science Intern"

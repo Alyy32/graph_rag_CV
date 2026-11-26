@@ -10,11 +10,12 @@ import { RouterLink } from '@angular/router';
 
 import { Api, errorText } from '../../core/api';
 import { Profile } from '../../core/profile';
+import { TargetJob } from '../../shared/target-job';
 
 @Component({
   selector: 'app-profile',
   imports: [FormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule,
-    MatInputModule, MatProgressBarModule, MatSnackBarModule],
+    MatInputModule, MatProgressBarModule, MatSnackBarModule, TargetJob],
   templateUrl: './profile.html',
   styleUrl: './profile.scss',
 })

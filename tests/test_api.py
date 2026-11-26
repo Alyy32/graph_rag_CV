@@ -41,7 +41,7 @@ def wait(client, job_id, seconds=5):
 
 
 def test_a_job_reports_progress_then_its_result(client, monkeypatch):
-    def fake(report, cv_text, target_job):
+    def fake(report, cv_text, target_job, target_uri=None):
         report({"step": "lecture"}, {"skills": ["python"]})
         return {"skills": ["python"], "target": target_job}
 
@@ -129,3 +129,25 @@ def test_feedback_is_stored_without_the_cv(client, tmp_path, monkeypatch):
 def test_metrics_are_served(client):
     body = client.get("/api/metrics").json()
     assert body["sections"] and body["architecture"]
+
+
+def test_a_target_naming_no_job_is_refused_before_any_search(client):
+    """« stage PFE » resolved to `stage technician` and sent the crawl to theatres."""
+    for text in ("stage PFE", "stage", "alternance"):
+        response = client.post("/api/companies/search", json={"target_job": text})
+        assert response.status_code == 422 and "quel métier" in response.json()["detail"]
+    assert client.post("/api/skills", json={"cv_text": "Python", "target_job": "stage PFE"}).status_code == 422
+
+
+def test_a_chosen_occupation_skips_the_text(client, monkeypatch):
+    seen = {}
+
+    def fake(report, target_job, departement, cv_text, target_uri):
+        seen.update(target_job=target_job, target_uri=target_uri)
+        return {"companies": []}
+
+    monkeypatch.setattr(services, "search_companies", fake)
+    job = client.post("/api/companies/search", json={
+        "target_job": "stage PFE", "target_uri": "http://data.europa.eu/esco/occupation/x"}).json()
+    wait(client, job["id"])
+    assert seen["target_uri"].endswith("/x")

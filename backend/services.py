@@ -108,13 +108,51 @@ def match_experiences(lines: list[str], top_n: int = 5, use_reranker: bool = Tru
     return {"results": out}
 
 
-def resolve_job(target_job: str):
-    """The ESCO occupation a free-text target job resolves to."""
-    return runtime.matcher().match([target_job], top_n=1)[0].matches[0]
+class NoJobGiven(ValueError):
+    """The target names no job: « stage PFE », « alternance »…"""
+
+
+def resolve_options(target_job: str, limit: int = 5) -> dict:
+    """What a typed target resolves to, with the alternatives, for the student to confirm.
+
+    The interface shows the retained occupation before anything runs on it:
+    a wrong one (« kinésithérapeute » -> kinesiologist) is then one click away
+    from the right one, instead of silently steering a ten-minute crawl.
+    """
+    from src.cv_pipeline.match import clean_title
+    cleaned = clean_title(target_job or "")
+    if not cleaned:
+        return {"cleaned": "", "empty": True, "options": []}
+    result = runtime.matcher().match([cleaned], top_n=limit)[0]
+    return {"cleaned": cleaned, "empty": False,
+            "options": [{"uri": m.uri, "title": m.display_title, "title_en": m.title,
+                         "confidence": m.confidence} for m in result.matches]}
+
+
+def resolve_job(target_job: str, target_uri: str | None = None):
+    """The ESCO occupation to work on: the one the student picked, else the best match.
+
+    Raises NoJobGiven when the text names no job, rather than letting the model
+    guess -- « stage PFE » resolved to `stage technician` and sent the company
+    search to theatres.
+    """
+    from src.cv_pipeline.match import Match, clean_title
+    matcher = runtime.matcher()
+    if target_uri and target_uri in matcher.occupations:
+        info = matcher.occupations[target_uri]
+        return Match(uri=target_uri, title=info["title"], description=info["desc"],
+                     isco_group=info["isco"], cosine=0.0, reranker_score=0.0, score=0.0,
+                     confidence=1.0, title_fr=info.get("title_fr", ""),
+                     description_fr=info.get("desc_fr", ""))
+    cleaned = clean_title(target_job or "")
+    if not cleaned:
+        raise NoJobGiven(f"« {target_job} » ne dit pas quel métier : indique-le, par exemple "
+                         "« data scientist » ou « stage développeur web ».")
+    return matcher.match([cleaned], top_n=1)[0].matches[0]
 
 
 # ------------------------------------------------------------------ skills
-def skills_report(report, cv_text: str, target_job: str = "") -> dict:
+def skills_report(report, cv_text: str, target_job: str = "", target_uri: str | None = None) -> dict:
     extractor = runtime.extractor()
     report({"step": "Lecture des compétences du CV"})
     found = extractor.extract(cv_text)
@@ -137,9 +175,9 @@ def skills_report(report, cv_text: str, target_job: str = "") -> dict:
     partial = dict(out)
     report({"step": "Compétences lues"}, partial)
     target = (target_job or "").strip()
-    if not target:
+    if not target and not target_uri:
         return out
-    top = resolve_job(target)
+    top = resolve_job(target, target_uri)
     report({"step": f"Comparaison avec « {top.display_title} » (et déduction par le modèle local)"})
     with GPU:
         gap = extractor.gap_against(runtime.graph(), top.uri, found, hops=1)
@@ -198,7 +236,8 @@ def company_row(row: dict, target_job: str) -> dict:
             "path": path, "standard_mailto": mailto(company, target_job or "stage")}
 
 
-def search_companies(report, target_job: str, departement: str | None, cv_text: str = "") -> dict:
+def search_companies(report, target_job: str, departement: str | None, cv_text: str = "",
+                     target_uri: str | None = None) -> dict:
     global _prefetch
     graph = runtime.graph()
     if graph.backend != "neo4j":
@@ -206,7 +245,7 @@ def search_companies(report, target_job: str, departement: str | None, cv_text: 
     extractor, recommender = runtime.extractor(), runtime.recommender()
     departement = (departement or "").strip().upper() or None
     report({"step": "Lecture du profil"})
-    top = resolve_job(target_job)
+    top = resolve_job(target_job, target_uri)
     found = extractor.extract(cv_text) if (cv_text or "").strip() else None
     skill_uris = found.uris if found else []
     evidence = []

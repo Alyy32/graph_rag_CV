@@ -12,11 +12,7 @@
     <app-need-profile />
   } @else {
     <section class="panel toolbar">
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>Métier visé</mat-label>
-        <input matInput [ngModel]="profile.targetJob()" (ngModelChange)="profile.targetJob.set($event)"
-               (keydown.enter)="run()" placeholder="data scientist">
-      </mat-form-field>
+      <app-target-job (enter)="run()" />
       <button mat-flat-button (click)="run()" [disabled]="running()"><mat-icon>refresh</mat-icon> Analyser</button>
       @if (running()) {
         <div class="progress"><mat-progress-bar mode="indeterminate" /><span class="small muted">{{ step() }}</span></div>

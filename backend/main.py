@@ -61,6 +61,7 @@ class MatchRequest(BaseModel):
 
 class SkillsRequest(CvText):
     target_job: str = Field("", max_length=120)
+    target_uri: str | None = Field(None, max_length=200)
 
 
 class AdvisorRequest(CvText):
@@ -69,7 +70,12 @@ class AdvisorRequest(CvText):
 
 class CompanySearch(CvText):
     target_job: str = Field(..., min_length=2, max_length=120)
+    target_uri: str | None = Field(None, max_length=200)
     departement: str = Field("", max_length=3)
+
+
+class ResolveRequest(BaseModel):
+    text: str = Field("", max_length=120)
 
 
 class LetterRequest(CvText):
@@ -129,10 +135,26 @@ def match(request: MatchRequest):
                                       request.use_reranker, request.threshold)
 
 
+@app.post("/api/occupations/resolve")
+def resolve(request: ResolveRequest):
+    """What a typed target job resolves to, with alternatives, before anything runs on it."""
+    return services.resolve_options(request.text)
+
+
+def _need_job(text: str, uri: str | None):
+    """Refuse at once a target that names no job, instead of a failed job later."""
+    from src.cv_pipeline.match import clean_title
+    if not uri and (text or "").strip() and not clean_title(text):
+        raise HTTPException(422, f"« {text} » ne dit pas quel métier : indique-le, par exemple "
+                                 "« data scientist » ou « stage développeur web ».")
+
+
 @app.post("/api/skills")
 def skills(request: SkillsRequest):
     _need_cv(request.cv_text)
-    return jobs.start("skills", services.skills_report, request.cv_text, request.target_job)
+    _need_job(request.target_job, request.target_uri)
+    return jobs.start("skills", services.skills_report, request.cv_text, request.target_job,
+                      request.target_uri)
 
 
 @app.post("/api/advisor")
@@ -143,8 +165,9 @@ def advisor(request: AdvisorRequest):
 
 @app.post("/api/companies/search")
 def companies(request: CompanySearch):
+    _need_job(request.target_job, request.target_uri)
     return jobs.start("companies", services.search_companies, request.target_job,
-                      request.departement, request.cv_text)
+                      request.departement, request.cv_text, request.target_uri)
 
 
 @app.post("/api/companies/reset")

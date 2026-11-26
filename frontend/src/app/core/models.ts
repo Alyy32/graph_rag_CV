@@ -21,6 +21,9 @@ export interface Health {
 
 export interface PdfResult { text: string; titles: string[]; note: string }
 
+export interface TargetOption { uri: string; title: string; title_en: string; confidence: number }
+export interface TargetOptions { cleaned: string; empty: boolean; options: TargetOption[] }
+
 export interface OccupationMatch {
   uri: string; title: string; title_en: string; isco: string;
   cosine: number; reranker: number; confidence: number;

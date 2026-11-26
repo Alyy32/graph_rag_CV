@@ -15,6 +15,7 @@ import { Api, errorText } from '../../core/api';
 import { CompanyRow } from '../../core/models';
 import { Profile } from '../../core/profile';
 import { Feedback } from '../../shared/feedback';
+import { TargetJob } from '../../shared/target-job';
 import { LetterDialog } from './letter-dialog';
 
 const KINDS: Record<string, string> = {
@@ -24,7 +25,7 @@ const KINDS: Record<string, string> = {
 @Component({
   selector: 'app-companies',
   imports: [FormsModule, RouterLink, MatButtonModule, MatDialogModule, MatFormFieldModule, MatIconModule,
-    MatInputModule, MatProgressBarModule, MatTooltipModule, Feedback],
+    MatInputModule, MatProgressBarModule, MatTooltipModule, Feedback, TargetJob],
   templateUrl: './companies.html',
   styleUrl: './companies.scss',
 })
@@ -59,7 +60,12 @@ export class CompaniesPage {
     this.error.set('');
     this.found.set(0); this.tried.set(0); this.seconds.set(0);
     this.profile.ready_companies.set([]);
-    this.running = this.api.searchCompanies(target, this.profile.departement(), this.profile.cvText()).subscribe({
+    if (!this.profile.targetUri()) {
+      this.snack.open('Précise ton métier visé : il ne correspond encore à aucun métier.', 'OK', { duration: 5000 });
+      return;
+    }
+    this.running = this.api.searchCompanies(target, this.profile.departement(), this.profile.cvText(),
+      this.profile.targetUri()).subscribe({
       next: job => {
         this.step.set(job.progress.step ?? '');
         this.found.set(job.progress.found ?? 0);

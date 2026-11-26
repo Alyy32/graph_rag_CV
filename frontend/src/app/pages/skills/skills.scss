@@ -1,5 +1,5 @@
 .toolbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: var(--gap); }
-.toolbar mat-form-field { flex: 1; min-width: 240px; }
+.toolbar app-target-job { flex: 1; display: flex; }
 .progress { flex-basis: 100%; display: flex; flex-direction: column; gap: 6px; }
 
 .gap { display: flex; gap: 28px; align-items: center; margin-bottom: var(--gap); flex-wrap: wrap; }

@@ -14,11 +14,12 @@ import { GapItem } from '../../core/models';
 import { Profile } from '../../core/profile';
 import { Feedback } from '../../shared/feedback';
 import { NeedProfile } from '../../shared/need-profile';
+import { TargetJob } from '../../shared/target-job';
 
 @Component({
   selector: 'app-skills',
   imports: [FormsModule, PercentPipe, MatButtonModule, MatExpansionModule, MatFormFieldModule,
-    MatIconModule, MatInputModule, MatProgressBarModule, MatTooltipModule, Feedback, NeedProfile],
+    MatIconModule, MatInputModule, MatProgressBarModule, MatTooltipModule, Feedback, NeedProfile, TargetJob],
   templateUrl: './skills.html',
   styleUrl: './skills.scss',
 })
@@ -40,7 +41,7 @@ export class SkillsPage {
     this.running.set(true);
     this.error.set('');
     const target = this.profile.targetJob().trim();
-    this.api.skills(this.profile.cvText(), target).subscribe({
+    this.api.skills(this.profile.cvText(), target, this.profile.targetUri()).subscribe({
       next: job => {
         this.step.set(job.progress.step ?? '');
         if (job.status === 'done' && job.result) {

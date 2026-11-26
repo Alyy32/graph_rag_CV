@@ -31,6 +31,9 @@ export class Profile {
   readonly cvText = signal<string>(load('cvText', ''));
   readonly titles = signal<string[]>(load('titles', []));
   readonly targetJob = signal<string>(load('targetJob', ''));
+  /** The ESCO occupation the student confirmed for targetJob (null: not resolved yet). */
+  readonly targetUri = signal<string | null>(load('targetUri', null));
+  readonly targetTitle = signal<string>(load('targetTitle', ''));
   readonly departement = signal<string>(load('departement', ''));
   readonly fileName = signal<string>(load('fileName', ''));
 
@@ -49,6 +52,8 @@ export class Profile {
     effect(() => save('cvText', this.cvText()));
     effect(() => save('titles', this.titles()));
     effect(() => save('targetJob', this.targetJob()));
+    effect(() => save('targetUri', this.targetUri()));
+    effect(() => save('targetTitle', this.targetTitle()));
     effect(() => save('departement', this.departement()));
     effect(() => save('fileName', this.fileName()));
   }
@@ -57,6 +62,8 @@ export class Profile {
     this.cvText.set('');
     this.titles.set([]);
     this.targetJob.set('');
+    this.targetUri.set(null);
+    this.targetTitle.set('');
     this.departement.set('');
     this.fileName.set('');
     this.occupations.set(null);

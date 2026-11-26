@@ -4,7 +4,7 @@ import { Observable, switchMap, takeWhile, timer } from 'rxjs';
 
 import {
   AdvisorAnswer, Application, ApplicationsView, AppStatus, CompanyBatch, CompanyPartial,
-  CompanyRow, ExperienceResult, Health, Job, Letter, Metrics, PdfResult, SkillsReport,
+  CompanyRow, ExperienceResult, Health, Job, Letter, Metrics, PdfResult, SkillsReport, TargetOptions,
 } from './models';
 
 const API = '/api';
@@ -28,17 +28,22 @@ export class Api {
       { experiences, top_n: topN, use_reranker: useReranker, threshold });
   }
 
-  skills(cvText: string, targetJob: string) {
-    return this.poll(this.http.post<Job<SkillsReport>>(`${API}/skills`, { cv_text: cvText, target_job: targetJob }));
+  resolveTarget(text: string) {
+    return this.http.post<TargetOptions>(`${API}/occupations/resolve`, { text });
+  }
+
+  skills(cvText: string, targetJob: string, targetUri: string | null = null) {
+    return this.poll(this.http.post<Job<SkillsReport>>(`${API}/skills`,
+      { cv_text: cvText, target_job: targetJob, target_uri: targetUri }));
   }
 
   ask(cvText: string, question: string) {
     return this.poll(this.http.post<Job<AdvisorAnswer>>(`${API}/advisor`, { cv_text: cvText, question }));
   }
 
-  searchCompanies(targetJob: string, departement: string, cvText: string) {
+  searchCompanies(targetJob: string, departement: string, cvText: string, targetUri: string | null = null) {
     return this.poll(this.http.post<Job<CompanyBatch, CompanyPartial>>(`${API}/companies/search`,
-      { target_job: targetJob, departement, cv_text: cvText }));
+      { target_job: targetJob, target_uri: targetUri, departement, cv_text: cvText }));
   }
 
   resetCompanies() { return this.http.post<{ ok: boolean }>(`${API}/companies/reset`, {}); }
