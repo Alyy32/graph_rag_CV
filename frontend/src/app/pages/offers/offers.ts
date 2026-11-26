@@ -12,11 +12,10 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { Api, errorText } from '../../core/api';
 import { InternshipOffer } from '../../core/models';
 import { Profile } from '../../core/profile';
-import { Status } from '../../core/status';
 import { TargetJob } from '../../shared/target-job';
 
 const SOURCES: Record<string, string> = {
-  france_travail: 'France Travail', jsonld: 'site de l’entreprise', greenhouse: 'Greenhouse',
+  jsonld: 'site de l’entreprise', greenhouse: 'Greenhouse',
   lever: 'Lever', ashby: 'Ashby', recruitee: 'Recruitee', smartrecruiters: 'SmartRecruiters',
 };
 
@@ -29,7 +28,6 @@ const SOURCES: Record<string, string> = {
 })
 export class OffersPage {
   protected readonly profile = inject(Profile);
-  protected readonly status = inject(Status);
   private api = inject(Api);
   private snack = inject(MatSnackBar);
 

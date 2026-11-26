@@ -2,20 +2,12 @@
   <header class="page-head">
     <div>
       <h1>Offres de stage et d'alternance</h1>
-      <p>Les offres publiées sur internet par des sources qui l'autorisent : l'API officielle de France
-        Travail, et les pages carrières des entreprises de ton secteur. Chaque offre est relue : on
-        ne garde que les stages et alternances, et seulement si leur métier est le tien ou un métier
-        proche dans le référentiel ESCO.</p>
+      <p>Les offres que les entreprises de ton secteur publient elles-mêmes : sur leur page carrières
+        et dans le flux public de leur logiciel de recrutement. Chaque offre est relue : on ne garde
+        que les stages et alternances, et seulement si leur métier est le tien ou un métier proche
+        dans le référentiel ESCO.</p>
     </div>
   </header>
-
-  @if (status.health() && !status.health()!.france_travail) {
-    <div class="notice warn"><mat-icon>key</mat-icon>
-      <span>France Travail n'est pas encore branché : seules les pages des entreprises sont lues, et elles
-        publient rarement leurs offres de façon lisible. Crée un compte développeur gratuit sur
-        <a href="https://francetravail.io" target="_blank" rel="noopener">francetravail.io</a>, puis mets
-        ses deux identifiants dans le fichier <code>.env</code> (voir <code>.env.example</code>) et relance le serveur.</span></div>
-  }
 
   <section class="panel toolbar">
     <app-target-job class="job" (enter)="search()" />
@@ -42,7 +34,6 @@
         @for (s of r.stats.sources | keyvalue; track s.key) { · {{ source(s.key) }} : {{ s.value }} }
         — {{ r.stats.not_internship }} écartées (ni stage ni alternance), {{ r.stats.off_field }} écartées (autre métier).
       </div>
-      @if (r.stats.france_travail_error) { <div class="small bad-text">France Travail : {{ r.stats.france_travail_error }}</div> }
     </div>
     @if (r.offers.length) {
       <div class="filters">
@@ -87,7 +78,7 @@
     } @empty {
       @if (!searching() && profile.offers()) {
         <div class="panel empty full-row"><mat-icon>search_off</mat-icon>
-          <p>Aucune offre de stage dans ton domaine pour l'instant.@if (!status.health()?.france_travail) { Branche France Travail pour chercher dans toute la France.}
+          <p>Aucune offre de stage dans ton domaine pour l'instant.
             En attendant, l'onglet Entreprises te propose des candidatures spontanées.</p></div>
       } @else if (!searching()) {
         <div class="panel empty full-row"><mat-icon>work_history</mat-icon><p>Indique ton métier visé, puis lance la recherche.</p></div>

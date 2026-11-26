@@ -1,4 +1,4 @@
-"""Internship offers: feeds read, France Travail read, every offer judged the same way."""
+"""Internship offers: company feeds read, every offer judged the same way."""
 from __future__ import annotations
 
 import json
@@ -12,7 +12,7 @@ sys.path.insert(0, str(ROOT))
 from src.cv_pipeline import offers as of  # noqa: E402
 from src.cv_pipeline.offers import (  # noqa: E402
     Offer, Target, ats_links, classify, dedupe, judge_relevance, jsonld_offers,
-    parse_feed, parse_france_travail,
+    parse_feed,
 )
 
 COMPANY = {"siren": "123456789", "name": "ACME", "website": "https://acme.fr"}
@@ -58,58 +58,6 @@ def test_jobposting_markup_is_read():
     assert jsonld_offers("<script type='application/ld+json'>{broken</script>", "u", COMPANY) == []
 
 
-def test_france_travail_results_are_read():
-    data = {"resultats": [{"id": "193ABC", "intitule": "Stagiaire en efficacité énergétique (H/F)",
-        "description": "Stage de 6 mois", "dateCreation": "2026-11-18T09:00:00.000Z",
-        "lieuTravail": {"libelle": "21 - DIJON", "codePostal": "21000"},
-        "entreprise": {"nom": "ENERGIA"}, "typeContratLibelle": "Contrat à durée déterminée",
-        "origineOffre": {"urlOrigine": "https://candidat.francetravail.fr/offres/recherche/detail/193ABC"}},
-        {"id": "2", "intitule": "Apprenti électricien", "lieuTravail": {"libelle": "75 - PARIS 10"},
-         "alternance": True}]}
-    first, second = parse_france_travail(data)
-    assert first.company == "ENERGIA" and first.city == "Dijon" and first.departement == "21"
-    assert classify(first).kind == "stage"
-    assert classify(second).kind == "alternance" and second.company == "Entreprise non communiquée"
-    assert second.url.endswith("/detail/2")
-
-
-def test_france_travail_is_skipped_without_keys(monkeypatch):
-    monkeypatch.delenv("FRANCE_TRAVAIL_CLIENT_ID", raising=False)
-    monkeypatch.delenv("FRANCE_TRAVAIL_CLIENT_SECRET", raising=False)
-    assert of.france_travail("stage énergie") == []
-
-
-def test_france_travail_authenticates_then_pages(monkeypatch):
-    monkeypatch.setenv("FRANCE_TRAVAIL_CLIENT_ID", "id")
-    monkeypatch.setenv("FRANCE_TRAVAIL_CLIENT_SECRET", "secret")
-    calls = []
-
-    class Response:
-        def __init__(self, status, body):
-            self.status_code, self._body = status, body
-
-        def json(self):
-            return self._body
-
-        def raise_for_status(self):
-            if self.status_code >= 400:
-                raise RuntimeError(self.status_code)
-
-    class Client:
-        def post(self, url, data):
-            calls.append(("token", data["grant_type"], data["scope"]))
-            return Response(200, {"access_token": "T"})
-
-        def get(self, url, params, headers):
-            calls.append(("search", params["motsCles"], params.get("departement"), headers["Authorization"]))
-            return Response(200, {"resultats": [{"id": "1", "intitule": "Stage énergie"}]})
-
-    found = of.france_travail("stage énergie", "21", client=Client())
-    assert [o.title for o in found] == ["Stage énergie"]
-    assert calls[0] == ("token", "client_credentials", of.FT_SCOPE)
-    assert calls[1] == ("search", "stage énergie", "21", "Bearer T")
-
-
 def test_internship_and_work_study_are_told_apart_and_jobs_are_not_either():
     assert classify(Offer("x", "1", "Stage - Data analyst", "A", "u")).kind == "stage"
     assert classify(Offer("x", "2", "Data Science Intern", "A", "u")).kind == "stage"
@@ -120,8 +68,8 @@ def test_internship_and_work_study_are_told_apart_and_jobs_are_not_either():
 
 def test_the_same_offer_from_two_sources_is_shown_once():
     a = Offer("greenhouse", "1", "Stage ingénieur énergie", "ACME", "u1", city="Dijon")
-    b = Offer("france_travail", "9", "Stage Ingénieur Énergie", "Acme", "u2", city="DIJON")
-    c = Offer("france_travail", "8", "Stage ingénieur énergie", "Acme", "u3", city="Lyon")
+    b = Offer("jsonld", "9", "Stage Ingénieur Énergie", "Acme", "u2", city="DIJON")
+    c = Offer("jsonld", "8", "Stage ingénieur énergie", "Acme", "u3", city="Lyon")
     assert dedupe([a, b, c]) == [a, c]
 
 

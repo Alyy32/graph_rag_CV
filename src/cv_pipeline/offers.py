@@ -1,18 +1,12 @@
-"""Internship offers published on the internet, from sources that allow it.
+"""Internship offers published by the companies themselves, where they allow it.
 
-Two sources, which cover each other's gaps:
-
-    company feeds   the companies already in the graph, read where they publish
-                    their own offers: the public feed of the hiring software
-                    their careers page links to (Greenhouse, Lever, Ashby,
-                    Recruitee, SmartRecruiters), and the schema.org JobPosting
-                    markup of their own pages. No account needed.
-    France Travail  the official API (« Offres d'emploi v2 »), all of France.
-                    Needs the student's own developer keys in .env
-                    (FRANCE_TRAVAIL_CLIENT_ID / FRANCE_TRAVAIL_CLIENT_SECRET);
-                    without them this source is simply skipped.
-
-LinkedIn, Indeed and search engines are not sources: their terms forbid it.
+The companies of the student's sector, as the graph knows them, are read
+where they publish their own offers: the public feed of the hiring software
+their careers page links to (Greenhouse, Lever, Ashby, Recruitee,
+SmartRecruiters), and the schema.org JobPosting markup of their own pages.
+No account is needed. LinkedIn, Indeed and search engines are not sources:
+their terms forbid it. (The France Travail API was tried and set aside: its
+access is restricted and depends on an approval with no known delay.)
 
 Every offer, whatever its source, goes through the same two checks:
   * is it an internship or a work-study contract? -- its own words (stage,
@@ -27,7 +21,6 @@ from __future__ import annotations
 import html as html_lib
 import json
 import logging
-import os
 import re
 import time
 import unicodedata
@@ -67,7 +60,7 @@ START = re.compile(r"(?i)(?:à\s+partir\s+(?:de|du|d['’])|dès|début|starting
 
 @dataclass
 class Offer:
-    source: str              # "greenhouse", "jsonld", "france_travail"…
+    source: str              # "greenhouse", "jsonld"…
     source_id: str
     title: str
     company: str
@@ -272,69 +265,6 @@ def company_feeds(companies: list[dict], fetcher, client=None, progress=None) ->
         if client is None:
             owner.close()
     return offers, stats
-
-
-# ------------------------------------------------------------- France Travail
-FT_TOKEN = ("https://entreprise.francetravail.fr/connexion/oauth2/access_token"
-            "?realm=%2Fpartenaire")
-FT_SEARCH = "https://api.francetravail.io/partenaire/offresdemploi/v2/offres/search"
-FT_SCOPE = "api_offresdemploiv2 o2dsoffre"
-
-
-def france_travail_ready() -> bool:
-    return bool(os.environ.get("FRANCE_TRAVAIL_CLIENT_ID") and os.environ.get("FRANCE_TRAVAIL_CLIENT_SECRET"))
-
-
-def parse_france_travail(data: dict) -> list[Offer]:
-    out = []
-    for item in (data or {}).get("resultats", []):
-        place = item.get("lieuTravail") or {}
-        origin = (item.get("origineOffre") or {}).get("urlOrigine") or \
-            f"https://candidat.francetravail.fr/offres/recherche/detail/{item.get('id', '')}"
-        city = re.sub(r"^\d+\s*-\s*", "", place.get("libelle", "")).title()
-        contract = " ".join(filter(None, [item.get("typeContratLibelle", ""),
-                                          item.get("natureContrat", ""),
-                                          "alternance" if item.get("alternance") else ""]))
-        out.append(Offer("france_travail", item.get("id", ""), item.get("intitule", ""),
-                         (item.get("entreprise") or {}).get("nom", "") or "Entreprise non communiquée",
-                         origin, city=city, postcode=place.get("codePostal", ""),
-                         published=(item.get("dateCreation") or "")[:10],
-                         description=item.get("description", ""), contract=contract))
-    return out
-
-
-def france_travail(keywords: str, departement: str | None = None, client=None,
-                   pages: int = 3) -> list[Offer]:
-    """Offers from the France Travail API for these keywords; [] without keys."""
-    if not france_travail_ready():
-        return []
-    import httpx
-    owner = client or httpx.Client(timeout=20, headers={"User-Agent": USER_AGENT})
-    try:
-        token = owner.post(FT_TOKEN, data={
-            "grant_type": "client_credentials", "scope": FT_SCOPE,
-            "client_id": os.environ["FRANCE_TRAVAIL_CLIENT_ID"],
-            "client_secret": os.environ["FRANCE_TRAVAIL_CLIENT_SECRET"]})
-        token.raise_for_status()
-        headers = {"Authorization": f"Bearer {token.json()['access_token']}", "Accept": "application/json"}
-        out = []
-        for page in range(pages):
-            params = {"motsCles": keywords, "range": f"{page * 150}-{page * 150 + 149}"}
-            if departement:
-                params["departement"] = departement
-            response = owner.get(FT_SEARCH, params=params, headers=headers)
-            if response.status_code == 204:
-                break
-            response.raise_for_status()
-            found = parse_france_travail(response.json())
-            out += found
-            if response.status_code != 206 or len(found) < 150:
-                break
-            time.sleep(0.15)                 # the API allows a few requests per second
-        return out
-    finally:
-        if client is None:
-            owner.close()
 
 
 # ------------------------------------------------------------- relevance

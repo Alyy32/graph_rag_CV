@@ -21,7 +21,7 @@ export interface InternshipOffer {
 export interface OfferSearch {
   occupation: { uri: string; title: string };
   offers: InternshipOffer[];
-  stats: { france_travail: boolean; france_travail_error?: string; sources: Record<string, number>;
+  stats: { sources: Record<string, number>;
     read: number; not_internship: number; off_field: number; kept: number;
     feeds?: { companies: number; with_feed: number; with_markup: number } };
 }
@@ -29,7 +29,6 @@ export interface OfferSearch {
 export interface Health {
   graph: { backend: string; occupations: number; skills: number; relations: number; companies: number };
   model: { name: string; available: boolean };
-  france_travail: boolean;
   models_loaded: boolean;
   loading: boolean;
   error: string;

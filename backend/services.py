@@ -40,14 +40,8 @@ def health() -> dict:
                       "relations": stats.get("relations", 0),
                       "companies": companies},
             "model": {"name": MODEL, "available": Reasoner().available()},
-            "france_travail": _france_travail_ready(),
             "models_loaded": runtime.state["ready"], "loading": runtime.state["loading"],
             "error": runtime.state["error"]}
-
-
-def _france_travail_ready() -> bool:
-    from src.cv_pipeline.offers import france_travail_ready
-    return france_travail_ready()
 
 
 # ---------------------------------------------------------------------- CV
@@ -342,15 +336,13 @@ def applications() -> dict:
 def search_offers(report, target_job: str, departement: str | None = None,
                   target_uri: str | None = None) -> dict:
     """Internship and work-study offers in the student's field (see offers.py)."""
-    from src.cv_pipeline.match import clean_title
-    from src.cv_pipeline.offers import (Target, classify, company_feeds, dedupe, france_travail,
-                                        france_travail_ready, judge_relevance)
+    from src.cv_pipeline.offers import Target, classify, company_feeds, dedupe, judge_relevance
     matcher, graph = runtime.matcher(), runtime.graph()
     departement = (departement or "").strip().upper() or None
     top = resolve_job(target_job, target_uri)
     neighbours = {n["uri"] for n in matcher.related_occupations(top.uri, limit=10)}
     target = Target(top.uri, top.display_title, top.isco_group, neighbours)
-    found, stats = [], {"france_travail": france_travail_ready(), "sources": {}}
+    found, stats = [], {"sources": {}}
 
     if graph.backend == "neo4j":
         report({"step": "Lecture des offres publiées par les entreprises du secteur"})
@@ -363,15 +355,6 @@ def search_offers(report, target_job: str, departement: str | None = None,
                                              "found": n}))
         stats["feeds"] = feed_stats
         found += feed_offers
-    if stats["france_travail"]:
-        report({"step": "Recherche sur France Travail"})
-        words = clean_title(target_job) or top.display_title.split("/")[0]
-        for kind in ("stage", "alternance"):
-            try:
-                found += france_travail(f"{kind} {words}", departement)
-            except Exception as problem:                 # noqa: BLE001 - reported, not fatal
-                logging.exception("France Travail failed")
-                stats["france_travail_error"] = f"{type(problem).__name__}: {problem}"[:200]
     for offer in found:
         stats["sources"][offer.source] = stats["sources"].get(offer.source, 0) + 1
 
