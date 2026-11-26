@@ -1,0 +1,56 @@
+# La plateforme complète :  docker compose up --build   ->  http://localhost:8080
+#
+# Par défaut, le backend utilise le Neo4j et l'Ollama qui tournent déjà sur la
+# machine (Neo4j Desktop, Ollama avec qwen3.5:9b) via host.docker.internal :
+# le graphe ESCO importé et le modèle téléchargé ne sont pas dupliqués.
+#
+# Pour un Neo4j dans Docker à la place :  docker compose --profile neo4j up --build
+# puis NEO4J_URI=bolt://neo4j:7687 dans .env, et réimporter le graphe
+# (scripts/import_esco.py, import_esco_relations.py, import_sectors.py).
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file: .env
+    environment:
+      NEO4J_URI: ${DOCKER_NEO4J_URI:-bolt://host.docker.internal:7687}
+      REASONER_URL: http://host.docker.internal:11434/api/chat
+      CORS_ORIGINS: http://localhost:8080
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./models:/app/models:ro
+      - ./data/en:/app/data/en:ro
+      - ./data/fr:/app/data/fr:ro
+      - ./data/processed:/app/data/processed:ro
+      - ./data/external:/app/data/external:ro
+      - ./data/platform:/app/data/platform          # suivi, avis, historique : sur la machine
+    restart: unless-stopped
+    # GPU NVIDIA (nécessite le NVIDIA Container Toolkit et une image construite avec TORCH_INDEX cu128) :
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices: [{ driver: nvidia, count: 1, capabilities: [gpu] }]
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  neo4j:
+    image: neo4j:5.26-community
+    profiles: ["neo4j"]
+    environment:
+      NEO4J_AUTH: ${NEO4J_USERNAME:-neo4j}/${NEO4J_PASSWORD}
+    ports:
+      - "7474:7474"
+      - "7687:7687"
+    volumes:
+      - neo4j-data:/data
+
+volumes:
+  neo4j-data:

@@ -1,0 +1,101 @@
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable, switchMap, takeWhile, timer } from 'rxjs';
+
+import {
+  AdvisorAnswer, Application, ApplicationsView, AppStatus, CompanyBatch, CompanyPartial,
+  CompanyRow, ExperienceResult, Health, Job, Letter, Metrics, PdfResult, SkillsReport,
+} from './models';
+
+const API = '/api';
+
+/** Every call the interface makes. Long tasks return a job that is polled. */
+@Injectable({ providedIn: 'root' })
+export class Api {
+  private http = inject(HttpClient);
+
+  health() { return this.http.get<Health>(`${API}/health`); }
+  metrics() { return this.http.get<Metrics>(`${API}/metrics`); }
+
+  readPdf(file: File) {
+    const form = new FormData();
+    form.append('file', file);
+    return this.http.post<PdfResult>(`${API}/cv/pdf`, form);
+  }
+
+  matchExperiences(experiences: string[], topN = 5, useReranker = true, threshold: number | null = null) {
+    return this.http.post<{ results: ExperienceResult[] }>(`${API}/occupations/match`,
+      { experiences, top_n: topN, use_reranker: useReranker, threshold });
+  }
+
+  skills(cvText: string, targetJob: string) {
+    return this.poll(this.http.post<Job<SkillsReport>>(`${API}/skills`, { cv_text: cvText, target_job: targetJob }));
+  }
+
+  ask(cvText: string, question: string) {
+    return this.poll(this.http.post<Job<AdvisorAnswer>>(`${API}/advisor`, { cv_text: cvText, question }));
+  }
+
+  searchCompanies(targetJob: string, departement: string, cvText: string) {
+    return this.poll(this.http.post<Job<CompanyBatch, CompanyPartial>>(`${API}/companies/search`,
+      { target_job: targetJob, departement, cv_text: cvText }));
+  }
+
+  resetCompanies() { return this.http.post<{ ok: boolean }>(`${API}/companies/reset`, {}); }
+
+  letter(row: CompanyRow, targetJob: string, cvText: string) {
+    return this.poll(this.http.post<Job<Letter>>(`${API}/letters`,
+      { company: row.company, path: row.path, target_job: targetJob, cv_text: cvText }));
+  }
+
+  applications() { return this.http.get<ApplicationsView>(`${API}/applications`); }
+
+  addApplication(row: CompanyRow, targetJob: string, letter = '', personalised = false) {
+    return this.http.post<Application>(`${API}/applications`,
+      { company: row.company, target_job: targetJob, letter, personalised });
+  }
+
+  updateApplication(id: string, status: AppStatus, note = '') {
+    return this.http.patch<Application>(`${API}/applications/${encodeURIComponent(id)}`, { status, note });
+  }
+
+  followUp(id: string) {
+    return this.http.post<Application>(`${API}/applications/${encodeURIComponent(id)}/follow-up`, {});
+  }
+
+  removeApplication(id: string) {
+    return this.http.delete<{ ok: boolean }>(`${API}/applications/${encodeURIComponent(id)}`);
+  }
+
+  feedback(tab: 'conseiller' | 'entreprises' | 'competences', useful: boolean, comment: string,
+           context: Record<string, unknown>) {
+    return this.http.post<{ ok: boolean }>(`${API}/feedback`, { tab, useful, comment, context });
+  }
+
+  /** Start a job, then poll it until it is done or failed, emitting each state. */
+  private poll<T, P>(start: Observable<Job<T, P>>): Observable<Job<T, P>> {
+    return start.pipe(
+      switchMap(job => timer(0, 1200).pipe(
+        switchMap(() => this.http.get<Job<T, P>>(`${API}/jobs/${job.id}`)),
+        takeWhile(state => state.status === 'running', true),
+      )),
+    );
+  }
+}
+
+/** A sentence for the student out of whatever the server or network said. */
+export function errorText(error: unknown): string {
+  if (error instanceof HttpErrorResponse) {
+    if (error.status === 0) return "Le serveur ne répond pas. Lance l'API (python -m backend).";
+    const detail = error.error?.detail;
+    if (typeof detail === 'string') return detail;
+    if (Array.isArray(detail)) return detail.map((d: { msg?: string }) => d.msg).join(' ; ');
+    return `Erreur ${error.status}`;
+  }
+  return String(error);
+}
+
+/** Open the student's mail app with a prepared email. */
+export function openMail(url: string) {
+  if (url) window.location.href = url;
+}

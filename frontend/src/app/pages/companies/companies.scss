@@ -1,0 +1,36 @@
+.toolbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: var(--gap); }
+.toolbar .job { flex: 1; min-width: 220px; }
+.toolbar .dep { width: 130px; }
+.progress { display: flex; flex-direction: column; gap: 10px; margin-bottom: var(--gap); }
+.progress mat-icon { color: var(--mat-sys-primary); }
+.summary { margin: 4px 0 12px; }
+.notice { margin-bottom: var(--gap); }
+
+.cards { display: grid; gap: var(--gap); grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); }
+.full-row { grid-column: 1 / -1; }
+.card { display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: var(--radius);
+  background: var(--mat-sys-surface); border: 1px solid var(--mat-sys-outline-variant);
+  transition: box-shadow .15s, border-color .15s; }
+.card:hover { box-shadow: var(--mat-sys-level2); border-color: transparent; }
+.card header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.card h3 { font: var(--mat-sys-title-medium); font-weight: 600; }
+.card header .chip { margin: 0; white-space: nowrap; }
+mat-icon.tiny { font-size: 15px; width: 15px; height: 15px; vertical-align: -2px; margin-right: 2px; }
+
+.facts { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.facts > div { display: flex; gap: 10px; align-items: flex-start; }
+.facts dt mat-icon { font-size: 18px; width: 18px; height: 18px; color: var(--mat-sys-on-surface-variant); }
+.facts dd { margin: 0; word-break: break-word; }
+
+.why { padding: 10px 12px; border-radius: 12px; background: var(--mat-sys-surface-container-low); }
+.why .label { margin: 0 0 6px; display: block; }
+.path { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.path mat-icon { font-size: 14px; width: 14px; height: 14px; color: var(--mat-sys-on-surface-variant); }
+.node { padding: 2px 8px; border-radius: 8px; background: var(--mat-sys-surface); border: 1px solid var(--mat-sys-outline-variant); }
+.node.skill { background: var(--mat-sys-tertiary-container); color: var(--mat-sys-on-tertiary-container); border-color: transparent; }
+
+.card footer { display: flex; align-items: center; gap: 6px; margin-top: auto; }
+
+@media (max-width: 720px) {
+  .cards { grid-template-columns: 1fr; }
+}

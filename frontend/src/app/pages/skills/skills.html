@@ -1,0 +1,120 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Tes compétences et ce qui te manque</h1>
+      <p>Les compétences de ton CV, reliées au référentiel ESCO, comparées aux compétences
+        essentielles de ton métier visé. Celles que ton expérience démontre sans les nommer sont
+        déduites par le modèle local, avec la phrase qui le prouve : relis-la.</p>
+    </div>
+  </header>
+
+  @if (!profile.hasCv()) {
+    <app-need-profile />
+  } @else {
+    <section class="panel toolbar">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Métier visé</mat-label>
+        <input matInput [ngModel]="profile.targetJob()" (ngModelChange)="profile.targetJob.set($event)"
+               (keydown.enter)="run()" placeholder="data scientist">
+      </mat-form-field>
+      <button mat-flat-button (click)="run()" [disabled]="running()"><mat-icon>refresh</mat-icon> Analyser</button>
+      @if (running()) {
+        <div class="progress"><mat-progress-bar mode="indeterminate" /><span class="small muted">{{ step() }}</span></div>
+      }
+    </section>
+    @if (error()) { <div class="notice bad"><mat-icon>error</mat-icon>{{ error() }}</div> }
+
+    @if (profile.skills(); as report) {
+      @if (report.gap; as gap) {
+        <section class="panel gap">
+          <div class="ring" [style.background]="ring(gap.coverage, gap.coverage_with_deduced)">
+            <div class="ring-inner">
+              <strong>{{ gap.coverage_with_deduced | percent:'1.0-0' }}</strong>
+              <span class="small muted">couvert</span>
+            </div>
+          </div>
+          <div class="gap-text">
+            <h2>{{ gap.occupation.title }}</h2>
+            <p class="muted">{{ gap.covered.length }} des {{ gap.required }} compétences essentielles sont dans ton CV
+              ({{ gap.coverage | percent:'1.0-0' }})@if (gap.deduced.length) {, et ton expérience en démontre {{ gap.deduced.length }} de plus}.</p>
+            <div class="legend small">
+              <span><i class="sw primary"></i> dans ton CV</span>
+              <span><i class="sw tertiary"></i> déduites de ton expérience</span>
+              <span><i class="sw rest"></i> à acquérir</span>
+            </div>
+            @if (gap.transversal) {
+              <p class="small muted">{{ gap.transversal }} compétences générales (langues, développement professionnel…) exigées par plus de 22 métiers sont mises à part : elles ne distinguent pas ce métier.</p>
+            }
+            @if (!gap.graph_expansion) {
+              <div class="notice warn small"><mat-icon>warning</mat-icon>Neo4j est éteint : seules les correspondances directes comptent.</div>
+            }
+          </div>
+        </section>
+
+        <div class="grid grid-2 cols">
+          <section class="panel">
+            <div class="panel-title"><mat-icon class="ok-icon">task_alt</mat-icon> Déjà acquises</div>
+            @for (c of gap.covered; track c.label_en) {
+              <div class="item"><strong>{{ c.label }}</strong>
+                <span class="small muted">{{ c.via === 'direct' ? 'directement' : 'via' }} {{ because(c) }}</span></div>
+            } @empty { <p class="muted small">Aucune correspondance directe.</p> }
+
+            @if (gap.deduced.length) {
+              <div class="label">Déduites de ton expérience — relis la phrase</div>
+              @for (d of gap.deduced; track d.label_en) {
+                <div class="item deduced"><strong>{{ d.label }}</strong>
+                  <span class="small quote">« {{ because(d) }} »</span></div>
+              }
+            }
+            @if (gap.plausible.length) {
+              <div class="label">Probablement acquises — à confirmer</div>
+              @for (p of gap.plausible; track p.label_en) {
+                <div class="item"><strong>{{ p.label }}</strong> <span class="small quote">« {{ because(p) }} »</span></div>
+              }
+            }
+          </section>
+
+          <section class="panel">
+            <div class="panel-title"><mat-icon class="warn-icon">school</mat-icon> Encore à acquérir</div>
+            @for (m of gap.missing; track m) { <span class="chip">{{ m }}</span> }
+            @empty { <p class="muted small">Rien : ton CV couvre ce métier.</p> }
+          </section>
+        </div>
+      } @else {
+        <div class="notice"><mat-icon>info</mat-icon>Indique un métier visé pour voir ce qui te manque.</div>
+      }
+
+      <mat-accordion class="cv-skills">
+        <mat-expansion-panel>
+          <mat-expansion-panel-header>
+            <mat-panel-title>Compétences lues dans ton CV</mat-panel-title>
+            <mat-panel-description>{{ report.skills.exact.length + report.skills.semantic.length + report.skills.activity.length }} compétences ESCO · {{ report.technologies.length }} technologies</mat-panel-description>
+          </mat-expansion-panel-header>
+          <div class="label">Par leur libellé</div>
+          @for (s of report.skills.exact; track s.uri) { <span class="chip primary">{{ s.label }}</span> }
+          @if (report.skills.semantic.length) {
+            <div class="label">Par le sens — à vérifier</div>
+            @for (s of report.skills.semantic; track s.uri) { <span class="chip" [matTooltip]="'score ' + s.score">{{ s.evidence }} → {{ s.label }}</span> }
+          }
+          @if (report.skills.activity.length) {
+            <div class="label">Démontrées dans le récit de tes expériences</div>
+            @for (s of report.skills.activity; track s.uri) {
+              <div class="item"><strong>{{ s.label }}</strong> <span class="small quote">« {{ s.evidence }} »</span></div>
+            }
+          }
+          @if (report.technologies.length) {
+            <div class="label">Technologies (O*NET)</div>
+            @for (t of report.technologies; track t.name) { <span class="chip">{{ t.name }}@if (t.hot) { ★} · {{ t.category }}</span> }
+          }
+          @if (report.unmatched.length) {
+            <div class="label">Ni dans ESCO ni dans O*NET</div>
+            @for (u of report.unmatched; track u) { <span class="chip muted">{{ u }}</span> }
+          }
+        </mat-expansion-panel>
+      </mat-accordion>
+
+      <app-feedback tab="competences" question="Cette analyse t'a-t-elle aidé ?"
+                    [context]="{ target_job: profile.targetJob() }" />
+    }
+  }
+</div>

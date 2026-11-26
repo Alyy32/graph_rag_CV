@@ -42,7 +42,7 @@ python -m venv .venv312
 ```
 
 ```bash
-.venv312\Scripts\python.exe -m pip install -r requirements-app.txt
+.venv312\Scripts\python.exe -m pip install -r requirements-app.txt -r requirements-api.txt
 ```
 
 **2. Modèles entraînés** (non versionnés, produits par les notebooks Kaggle de `kaggle/`) :
@@ -76,24 +76,49 @@ ollama pull qwen3.5:9b
 Il tient entièrement dans 8 Go de VRAM. Sans Ollama, la plateforme fonctionne sans
 l'étage de déduction ni l'onglet Conseiller.
 
-**5. Lancer**
+**5. Lancer la plateforme**
+
+L'interface est une application Angular servie par l'API FastAPI. La compiler une fois
+(Node 22 ou plus) :
 
 ```bash
-.venv312\Scripts\python.exe app.py
+npm --prefix frontend ci
 ```
 
-Puis http://127.0.0.1:7860.
+```bash
+npm --prefix frontend run build
+```
 
-## Les onglets
+Puis lancer l'API, qui sert aussi l'interface :
 
-| Onglet | Ce qu'il fait |
+```bash
+.venv312\Scripts\python.exe -m backend
+```
+
+Puis http://127.0.0.1:8000 (documentation de l'API : http://127.0.0.1:8000/api/docs).
+Pour développer l'interface avec rechargement à chaud, lancer en plus
+`npm --prefix frontend start` et ouvrir http://localhost:4200.
+
+**Avec Docker** (Neo4j Desktop et Ollama restent sur la machine, les modèles et les
+données sont montés en volumes) :
+
+```bash
+docker compose up --build
+```
+
+Puis http://localhost:8080. L'ancienne interface Gradio reste disponible
+(`python app.py`, port 7860) pour une démonstration sans Node.
+
+## Les pages
+
+| Page | Ce qu'elle fait |
 |---|---|
-| **Expériences** | reconnaît le métier ESCO de chaque expérience, avec une confiance calibrée et l'abstention quand c'est incertain |
-| **CV (PDF)** | extrait les intitulés de poste d'un CV PDF, colonnes comprises |
+| **Mon profil** | le CV (PDF déposé ou texte collé), le métier visé et le département, saisis une fois pour toutes les pages ; le CV reste dans le navigateur, le serveur le lit puis le supprime |
+| **Métiers** | reconnaît le métier ESCO de chaque expérience, avec une confiance calibrée et l'abstention quand c'est incertain |
 | **Compétences** | lit les compétences du CV et l'écart avec un métier visé : acquises, probables, déduites (avec la phrase), manquantes |
 | **Conseiller** | un agent local répond en français à partir des outils, avec sous chaque réponse un audit de ce qu'il a consulté et cité |
 | **Entreprises** | 20 entreprises du domaine par lot, chacune avec son chemin dans le graphe, son adresse, sa taille, son SIREN et l'e-mail qu'elle publie elle-même ; une lettre écrite pour l'entreprise choisie par le modèle local, à partir de son site et du CV, que l'étudiant relit avant « Envoyer » |
-| **Suivi** | les candidatures envoyées, leur statut (envoyée, relancée, entretien, offre, refus), l'historique, et une relance proposée après 10 jours sans réponse |
+| **Candidatures** | les candidatures envoyées, leur statut (envoyée, relancée, entretien, offre, refus), l'historique, et une relance proposée après 10 jours sans réponse |
 | **Performances** | les chiffres mesurés de chaque étape |
 
 ## Résultats
@@ -119,7 +144,10 @@ qu'à 62 % : la marge restante est d'environ huit points, pas quarante.
 ## Structure
 
 ```
-app.py                      interface (7 onglets)
+backend/                    API FastAPI : routes, tâches longues, sert l'interface
+frontend/                   interface Angular (Angular Material)
+app.py                      ancienne interface Gradio (démonstration sans Node)
+docker-compose.yml          backend + interface (+ Neo4j facultatif)
 evaluate.py                 rejoue le test set, vérifie les métriques, calibre la confiance
 src/cv_pipeline/
     match.py                métier : retriever + re-ranker + abstention

@@ -1,0 +1,107 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { RouterLink } from '@angular/router';
+import { Subscription } from 'rxjs';
+
+import { Api, errorText } from '../../core/api';
+import { CompanyRow } from '../../core/models';
+import { Profile } from '../../core/profile';
+import { Feedback } from '../../shared/feedback';
+import { LetterDialog } from './letter-dialog';
+
+const KINDS: Record<string, string> = {
+  recrutement: 'Adresse de recrutement', nominative: 'Contact recrutement', generale: 'Adresse générale',
+};
+
+@Component({
+  selector: 'app-companies',
+  imports: [FormsModule, RouterLink, MatButtonModule, MatDialogModule, MatFormFieldModule, MatIconModule,
+    MatInputModule, MatProgressBarModule, MatTooltipModule, Feedback],
+  templateUrl: './companies.html',
+  styleUrl: './companies.scss',
+})
+export class CompaniesPage {
+  protected readonly profile = inject(Profile);
+  private api = inject(Api);
+  private dialog = inject(MatDialog);
+  private snack = inject(MatSnackBar);
+
+  protected readonly searching = signal(false);
+  protected readonly step = signal('');
+  protected readonly found = signal(0);
+  protected readonly tried = signal(0);
+  protected readonly seconds = signal(0);
+  protected readonly error = signal('');
+  protected readonly applied = signal<Set<string>>(new Set());
+  private running?: Subscription;
+
+  /** The batch on screen: the final one, or what the graph held while collecting. */
+  protected readonly rows = computed<CompanyRow[]>(() =>
+    this.searching() || !this.profile.batch() ? this.profile.ready_companies() : this.profile.batch()!.companies);
+
+  constructor() { this.loadApplied(); }
+
+  protected kind(k: string) { return KINDS[k] ?? 'Adresse'; }
+
+  protected search() {
+    const target = this.profile.targetJob().trim();
+    if (!target) { this.snack.open('Indique ton métier visé.', 'OK', { duration: 4000 }); return; }
+    this.running?.unsubscribe();
+    this.searching.set(true);
+    this.error.set('');
+    this.found.set(0); this.tried.set(0); this.seconds.set(0);
+    this.profile.ready_companies.set([]);
+    this.running = this.api.searchCompanies(target, this.profile.departement(), this.profile.cvText()).subscribe({
+      next: job => {
+        this.step.set(job.progress.step ?? '');
+        this.found.set(job.progress.found ?? 0);
+        this.tried.set(job.progress.tried ?? 0);
+        this.seconds.set(Math.round(job.seconds));
+        if (job.partial) this.profile.ready_companies.set(job.partial.ready);
+        if (job.status === 'done' && job.result) this.profile.batch.set(job.result);
+        if (job.status === 'error') this.error.set(job.error ?? 'échec');
+        if (job.status !== 'running') this.searching.set(false);
+      },
+      error: e => { this.searching.set(false); this.error.set(errorText(e)); },
+    });
+  }
+
+  protected reset() {
+    this.api.resetCompanies().subscribe(() =>
+      this.snack.open('Historique effacé : les prochaines recherches peuvent reproposer les mêmes entreprises.', 'OK', { duration: 5000 }));
+  }
+
+  protected write(row: CompanyRow) {
+    if (!this.profile.hasCv()) {
+      this.snack.open('La lettre s’écrit à partir de ton CV : importe-le dans Mon profil.', 'OK', { duration: 5000 });
+      return;
+    }
+    this.dialog.open(LetterDialog, {
+      data: { row, targetJob: this.profile.targetJob().trim(), cvText: this.profile.cvText() },
+      width: '820px', maxWidth: '96vw', autoFocus: false,
+    }).afterClosed().subscribe(sent => { if (sent) this.loadApplied(); });
+  }
+
+  /** For an application sent with the card's standard letter. */
+  protected markSent(row: CompanyRow) {
+    this.api.addApplication(row, this.profile.targetJob().trim() || 'stage').subscribe({
+      next: () => { this.loadApplied(); this.snack.open('Ajoutée à tes candidatures.', 'OK', { duration: 3500 }); },
+      error: e => this.snack.open(errorText(e), 'OK', { duration: 6000 }),
+    });
+  }
+
+  private loadApplied() {
+    this.api.applications().subscribe({
+      next: view => this.applied.set(new Set(view.items.map(i => i.siren))),
+      error: () => undefined,
+    });
+  }
+}

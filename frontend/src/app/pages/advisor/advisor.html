@@ -1,0 +1,92 @@
+<div class="page chat-page">
+  <header class="page-head">
+    <div>
+      <h1>Ton conseiller</h1>
+      <p>Un agent qui tourne en local (qwen3.5:9b). Il lit ton CV, compare tes compétences au métier
+        que tu vises et cherche des entreprises dans le graphe. Sous chaque réponse, l'audit montre
+        ce qu'il a consulté et vérifie qu'il n'a rien inventé.</p>
+    </div>
+    @if (profile.chat().length) { <button mat-button (click)="clear()"><mat-icon>delete_sweep</mat-icon> Nouvelle conversation</button> }
+  </header>
+
+  @if (!profile.hasCv()) {
+    <app-need-profile text="Le conseiller s'appuie sur ton CV : importe-le d'abord dans Mon profil." />
+  } @else {
+    <section class="panel chat">
+      <div class="thread" #thread>
+        @if (!profile.chat().length) {
+          <div class="welcome">
+            <mat-icon>forum</mat-icon>
+            <p>Pose une question sur ton parcours, ou commence par l'une de celles-ci :</p>
+            <div class="suggestions">
+              @for (s of suggestions(); track s) { <button mat-stroked-button (click)="ask(s)">{{ s }}</button> }
+            </div>
+          </div>
+        }
+        @for (m of profile.chat(); track $index) {
+          @if (m.role === 'user') {
+            <div class="bubble user">{{ m.text }}</div>
+          } @else if (m.error) {
+            <div class="notice bad"><mat-icon>error</mat-icon>{{ m.error }}</div>
+          } @else {
+            <div class="bubble assistant">
+              <div class="markdown" [innerHTML]="m.text | markdown"></div>
+              @if (m.answer; as a) {
+                <details class="audit">
+                  <summary>
+                    @if (a.audit.invented.length || a.audit.invented_contacts.length) {
+                      <span class="chip bad"><mat-icon>gpp_bad</mat-icon> À vérifier</span>
+                    } @else {
+                      <span class="chip ok"><mat-icon>verified</mat-icon> Rien d'inventé</span>
+                    }
+                    <span class="small muted">{{ a.audit.seconds }} s · {{ a.audit.tools.length }} outil(s) · voir l'audit</span>
+                  </summary>
+                  <div class="small audit-body">
+                    <div><strong>Outils appelés :</strong>
+                      @for (t of a.audit.tools; track $index) { <span class="chip">{{ t.tool }}@if (t.args['target_job']) { ({{ t.args['target_job'] }})}</span> }
+                    </div>
+                    @if (a.audit.resolved_job) { <div><strong>Métier ESCO retenu :</strong> {{ a.audit.resolved_job }}</div> }
+                    @if (a.audit.deduced.length) {
+                      <div><strong>Déduites par le modèle, avec leur preuve :</strong>
+                        <ul>@for (d of a.audit.deduced; track d.label) { <li><strong>{{ d.label }}</strong> — « {{ d.because }} »</li> }</ul></div>
+                    }
+                    @if (a.audit.companies) { <div><strong>Entreprises lues dans le graphe :</strong> {{ a.audit.companies }}</div> }
+                    @if (a.audit.invented.length) {
+                      <div class="bad-text">Compétences citées qu'aucun outil n'a renvoyées : {{ a.audit.invented.join(', ') }}. Ne t'y fie pas.</div>
+                    } @else {
+                      <div>Les {{ a.audit.grounded }} compétences ESCO citées viennent toutes des outils.</div>
+                    }
+                    @if (a.audit.invented_contacts.length) {
+                      <div class="bad-text">Adresses ou sites qu'aucun outil n'a renvoyés : {{ a.audit.invented_contacts.join(', ') }}. N'y écris pas.</div>
+                    } @else if (a.audit.companies) {
+                      <div>Chaque adresse et chaque site cités viennent du graphe.</div>
+                    }
+                  </div>
+                </details>
+              }
+            </div>
+          }
+        }
+        @if (thinking()) {
+          <div class="bubble assistant pending">
+            <mat-progress-bar mode="indeterminate" />
+            <span class="small muted">{{ step() || 'Le conseiller réfléchit' }} · {{ seconds() }} s (jusqu'à 2 min en local)</span>
+          </div>
+        }
+      </div>
+
+      <form class="composer" (submit)="$event.preventDefault(); ask()">
+        <textarea rows="2" [ngModel]="question()" (ngModelChange)="question.set($event)" name="q"
+                  (keydown.enter)="onEnter($any($event))"
+                  placeholder="Ta question… (Entrée pour envoyer)" maxlength="1000"></textarea>
+        <button mat-fab extended type="submit" [disabled]="thinking() || !question().trim()">
+          <mat-icon>send</mat-icon> Envoyer
+        </button>
+      </form>
+    </section>
+    @if (profile.chat().length > 1) {
+      <app-feedback tab="conseiller" question="Ces réponses t'ont-elles aidé ?"
+                    [context]="{ question: profile.chat()[0].text }" />
+    }
+  }
+</div>

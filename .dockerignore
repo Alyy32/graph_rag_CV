@@ -1,0 +1,7 @@
+# Le contexte de build ne contient que le code : données et modèles sont montés en volumes.
+**
+!src/
+!backend/
+!requirements-app.txt
+!requirements-api.txt
+**/__pycache__

@@ -1,0 +1,82 @@
+<div class="page">
+  <section class="hero">
+    <div>
+      <span class="eyebrow">Projet de fin d'études · Polytech Dijon</span>
+      <h1>Ton CV, relu par un graphe de 3 039 métiers</h1>
+      <p>Importe ton CV une fois. La plateforme relie tes expériences aux métiers européens (ESCO),
+        mesure l'écart avec le métier que tu vises, te propose des entreprises de ton domaine et
+        suit tes candidatures. Chaque résultat indique d'où il vient : rien n'est inventé.</p>
+    </div>
+  </section>
+
+  <div class="grid grid-2">
+    <section class="panel">
+      <div class="panel-title"><mat-icon>description</mat-icon> Ton CV</div>
+
+      <label class="drop" [class.over]="dragging()"
+             (dragover)="$event.preventDefault(); dragging.set(true)"
+             (dragleave)="dragging.set(false)" (drop)="onDrop($event)">
+        <input type="file" accept="application/pdf,.pdf" (change)="onFile($event)" hidden>
+        <mat-icon>upload_file</mat-icon>
+        @if (profile.fileName()) {
+          <strong>{{ profile.fileName() }}</strong>
+          <span class="muted small">Clique ou dépose un autre PDF pour le remplacer</span>
+        } @else {
+          <strong>Dépose ton CV en PDF</strong>
+          <span class="muted small">ou clique pour le choisir · il est lu puis supprimé du serveur</span>
+        }
+      </label>
+      @if (reading()) { <mat-progress-bar mode="indeterminate" /> }
+      @if (note()) { <div class="notice small"><mat-icon>info</mat-icon><span>{{ note() }}</span></div> }
+
+      <mat-form-field appearance="outline" class="full cv-text">
+        <mat-label>Texte du CV</mat-label>
+        <textarea matInput rows="10" [ngModel]="profile.cvText()" (ngModelChange)="profile.cvText.set($event)"
+                  placeholder="Ou colle ici le texte de ton CV"></textarea>
+        <mat-hint>Modifiable : corrige ce que le PDF a mal lu.</mat-hint>
+      </mat-form-field>
+    </section>
+
+    <section class="panel">
+      <div class="panel-title"><mat-icon>flag</mat-icon> Ton objectif</div>
+      <mat-form-field appearance="outline" class="full">
+        <mat-label>Métier visé</mat-label>
+        <input matInput [ngModel]="profile.targetJob()" (ngModelChange)="profile.targetJob.set($event)"
+               placeholder="data scientist, infirmière, cuisinier…">
+        <mat-icon matPrefix>work</mat-icon>
+      </mat-form-field>
+      <mat-form-field appearance="outline" class="full">
+        <mat-label>Département (facultatif)</mat-label>
+        <input matInput maxlength="3" [ngModel]="profile.departement()" (ngModelChange)="profile.departement.set($event)"
+               placeholder="21">
+        <mat-icon matPrefix>location_on</mat-icon>
+        <mat-hint>Pour les entreprises : celles qui ont un établissement dans ce département.</mat-hint>
+      </mat-form-field>
+
+      @if (profile.titles().length) {
+        <div class="label">Postes repérés dans ton CV</div>
+        <div>@for (t of profile.titles(); track $index) { <span class="chip">{{ t }}</span> }</div>
+      }
+
+      <div class="status">
+        <div class="check" [class.done]="profile.hasCv()"><mat-icon>{{ profile.hasCv() ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon> CV importé</div>
+        <div class="check" [class.done]="profile.targetJob()"><mat-icon>{{ profile.targetJob() ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon> Métier visé</div>
+      </div>
+      <div class="row end">
+        @if (profile.hasCv()) { <button mat-button (click)="clear()"><mat-icon>delete</mat-icon> Effacer mon profil</button> }
+        <a mat-flat-button routerLink="/competences" [disabled]="!profile.ready()">Voir mes compétences <mat-icon iconPositionEnd>arrow_forward</mat-icon></a>
+      </div>
+    </section>
+  </div>
+
+  <div class="label" style="margin-top:32px">Ensuite</div>
+  <div class="grid grid-4">
+    @for (step of steps; track step.path) {
+      <a class="step" [routerLink]="step.path">
+        <mat-icon>{{ step.icon }}</mat-icon>
+        <strong>{{ step.title }}</strong>
+        <span class="muted small">{{ step.text }}</span>
+      </a>
+    }
+  </div>
+</div>

@@ -1,0 +1,125 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Tes candidatures</h1>
+      <p>De l'envoi à la réponse. Sans réponse 10 jours après ton dernier e-mail, une relance t'est
+        proposée (deux au plus). Quand une entreprise répond, note-le ici. Ce suivi reste sur ton
+        ordinateur.</p>
+    </div>
+    <button mat-button (click)="load()"><mat-icon>refresh</mat-icon> Actualiser</button>
+  </header>
+
+  @if (view(); as v) {
+    <div class="grid grid-4 kpis">
+      <div class="kpi"><div class="value">{{ v.summary.total }}</div><div class="name">Candidatures</div>
+        <div class="note">{{ v.summary.by_status['envoyée'] + v.summary.by_status['relancée'] }} en attente de réponse</div></div>
+      <div class="kpi"><div class="value">{{ v.summary.answer_rate === null ? '—' : (v.summary.answer_rate | percent:'1.0-0') }}</div>
+        <div class="name">Taux de réponse</div><div class="note">{{ v.summary.answered }} réponse(s)</div></div>
+      <div class="kpi"><div class="value">{{ v.summary.by_status['entretien'] + v.summary.by_status['offre'] }}</div>
+        <div class="name">Entretiens et offres</div><div class="note">{{ v.summary.by_status['refus'] }} refus</div></div>
+      <div class="kpi" [class.due]="v.summary.due"><div class="value">{{ v.summary.due }}</div>
+        <div class="name">À relancer aujourd'hui</div><div class="note">après 10 jours sans réponse</div></div>
+    </div>
+
+    @if (!v.items.length) {
+      <div class="panel empty">
+        <mat-icon>outgoing_mail</mat-icon>
+        <p>Aucune candidature pour l'instant. Elles s'ajoutent quand tu envoies une lettre depuis Entreprises.</p>
+        <a mat-flat-button routerLink="/entreprises">Trouver des entreprises</a>
+      </div>
+    } @else {
+      <div class="filters">
+        @for (f of ['toutes', 'à relancer']; track f) {
+          <button class="chip" [class.primary]="filter() === f" (click)="filter.set($any(f))">{{ f }}</button>
+        }
+        @for (s of statuses; track s) {
+          @if (v.summary.by_status[s]) {
+            <button class="chip" [class.primary]="filter() === s" (click)="filter.set(s)">{{ s }} · {{ v.summary.by_status[s] }}</button>
+          }
+        }
+      </div>
+
+      <div class="layout" [class.with-detail]="selected()">
+        <section class="panel table-panel">
+          <table mat-table [dataSource]="items()">
+            <ng-container matColumnDef="company">
+              <th mat-header-cell *matHeaderCellDef>Entreprise</th>
+              <td mat-cell *matCellDef="let i"><strong>{{ i.display_name }}</strong><div class="small muted">{{ i.city }}</div></td>
+            </ng-container>
+            <ng-container matColumnDef="job">
+              <th mat-header-cell *matHeaderCellDef>Métier</th>
+              <td mat-cell *matCellDef="let i">{{ i.target_job }}@if (i.personalised) { <mat-icon class="tiny" matTooltip="Lettre personnalisée">auto_awesome</mat-icon> }</td>
+            </ng-container>
+            <ng-container matColumnDef="sent">
+              <th mat-header-cell *matHeaderCellDef>Envoyée le</th>
+              <td mat-cell *matCellDef="let i">{{ i.sent | date:'dd/MM/yyyy' }}</td>
+            </ng-container>
+            <ng-container matColumnDef="status">
+              <th mat-header-cell *matHeaderCellDef>Statut</th>
+              <td mat-cell *matCellDef="let i"><span class="chip" [class]="'chip ' + tone(i.status)">{{ i.status }}</span></td>
+            </ng-container>
+            <ng-container matColumnDef="follow">
+              <th mat-header-cell *matHeaderCellDef>Relance</th>
+              <td mat-cell *matCellDef="let i">
+                @if (i.due) { <span class="chip warn">aujourd'hui</span> }
+                @else if (i.follow_up_on) { <span class="small">{{ i.follow_up_on | date:'dd/MM' }}</span> }
+                @else { <span class="small muted">—</span> }
+              </td>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="columns"></tr>
+            <tr mat-row *matRowDef="let i; columns: columns" (click)="select(i)" [class.active]="i.id === selectedId()"></tr>
+          </table>
+        </section>
+
+        @if (selected(); as s) {
+          <aside class="panel detail">
+            <div class="row">
+              <h2>{{ s.display_name }}</h2><span class="spacer"></span>
+              <button mat-icon-button (click)="selectedId.set(null)" aria-label="Fermer"><mat-icon>close</mat-icon></button>
+            </div>
+            <div class="small muted">{{ s.city }} · {{ s.email }}</div>
+            <div class="row links small">
+              <a [href]="s.website" target="_blank" rel="noopener"><mat-icon class="tiny">language</mat-icon> site</a>
+              <a [href]="s.official_page" target="_blank" rel="noopener"><mat-icon class="tiny">account_balance</mat-icon> fiche officielle</a>
+            </div>
+
+            <div class="label">Historique</div>
+            <ol class="timeline">
+              @for (h of s.history; track $index) {
+                <li><span class="small muted">{{ h.date | date:'dd/MM/yyyy' }}</span> <strong>{{ h.status }}</strong>
+                  @if (h.note) { <span class="small"> — {{ h.note }}</span> }</li>
+              }
+            </ol>
+
+            @if (s.follow_up_mailto) {
+              <div class="notice" [class.warn]="s.due">
+                <mat-icon>schedule_send</mat-icon>
+                <span>@if (s.due) { Sans réponse depuis 10 jours : c'est le moment de relancer. } @else { Relance possible à partir du {{ s.follow_up_on | date:'dd/MM/yyyy' }}. }</span>
+              </div>
+              <button mat-stroked-button class="full" (click)="followUp()"><mat-icon>reply</mat-icon> Relancer par e-mail</button>
+            }
+
+            <div class="label">La réponse de l'entreprise</div>
+            <mat-form-field appearance="outline" class="full" subscriptSizing="dynamic">
+              <mat-label>Statut</mat-label>
+              <mat-select [value]="newStatus()" (valueChange)="newStatus.set($event)">
+                @for (st of statuses; track st) { <mat-option [value]="st">{{ st }}</mat-option> }
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="full note">
+              <mat-label>Note (facultatif)</mat-label>
+              <input matInput [ngModel]="note()" (ngModelChange)="note.set($event)" maxlength="300" placeholder="entretien jeudi 10 h…">
+            </mat-form-field>
+            <button mat-flat-button class="full" (click)="save()"><mat-icon>save</mat-icon> Mettre à jour</button>
+
+            @if (s.letter) {
+              <details class="letter small"><summary>Lettre envoyée</summary><pre>{{ s.letter }}</pre></details>
+            }
+            <button mat-button class="remove" (click)="remove()"><mat-icon>delete</mat-icon>
+              {{ confirmRemove() ? 'Confirmer le retrait' : 'Retirer du suivi' }}</button>
+          </aside>
+        }
+      </div>
+    }
+  }
+</div>

@@ -1,0 +1,7 @@
+# API FastAPI (backend/) servant l'interface Angular (frontend/), en plus de requirements-app.txt.
+#
+#   pip install -r requirements-app.txt -r requirements-api.txt
+#   python -m backend            # http://127.0.0.1:8000
+fastapi==0.162.0
+uvicorn==0.54.0
+python-multipart==0.0.33

@@ -1,0 +1,64 @@
+<mat-sidenav-container class="shell">
+  <mat-sidenav #drawer [mode]="mobile() ? 'over' : 'side'" [opened]="!mobile()" class="side">
+    <a class="brand" routerLink="/profil" (click)="mobile() && drawer.close()">
+      <span class="logo"><mat-icon>hub</mat-icon></span>
+      <span>
+        <span class="brand-name">Orientation</span>
+        <span class="brand-sub">GraphRAG · ESCO</span>
+      </span>
+    </a>
+
+    <nav>
+      @for (item of nav; track item.path; let i = $index) {
+        <a class="nav-item" [routerLink]="'/' + item.path" routerLinkActive="active"
+           (click)="mobile() && drawer.close()">
+          <mat-icon>{{ item.icon }}</mat-icon>
+          <span class="nav-text">
+            <span class="nav-label">{{ item.label }}</span>
+            <span class="nav-hint">{{ item.hint }}</span>
+          </span>
+        </a>
+      }
+    </nav>
+
+    <div class="side-foot">
+      @if (profile.hasCv()) {
+        <div class="profile-pill">
+          <mat-icon>description</mat-icon>
+          <span>{{ profile.fileName() || 'CV collé' }}@if (profile.targetJob()) { · {{ profile.targetJob() }} }</span>
+        </div>
+      }
+      <div class="health">
+        <span class="dot" [class.on]="graphOk()" [class.off]="status.health() && !graphOk()"></span>
+        <span>Graphe {{ graphOk() ? 'Neo4j' : 'indisponible' }}</span>
+      </div>
+      <div class="health">
+        <span class="dot" [class.on]="modelOk()" [class.off]="status.health() && !modelOk()"></span>
+        <span>Modèle local {{ status.health()?.model?.name ?? '' }}</span>
+      </div>
+      @if (status.health(); as h) {
+        <div class="figures">{{ h.graph.occupations | number }} métiers · {{ h.graph.skills | number }} compétences · {{ h.graph.companies }} entreprises</div>
+      }
+    </div>
+  </mat-sidenav>
+
+  <mat-sidenav-content class="content">
+    @if (mobile()) {
+      <header class="topbar">
+        <button mat-icon-button (click)="drawer.toggle()" aria-label="Menu"><mat-icon>menu</mat-icon></button>
+        <span class="brand-name">Orientation GraphRAG</span>
+      </header>
+    }
+    @if (status.offline()) {
+      <div class="banner bad"><mat-icon>cloud_off</mat-icon>
+        L'API ne répond pas. Lance-la avec <code>python -m backend</code>, puis recharge la page.</div>
+    } @else if (status.health()?.loading) {
+      <div class="banner"><mat-icon>hourglass_top</mat-icon>
+        Chargement des modèles (environ 20 s la première fois)…</div>
+    } @else if (status.health() && !graphOk()) {
+      <div class="banner warn"><mat-icon>warning</mat-icon>
+        Neo4j ne répond pas : lance Neo4j Desktop. En attendant, l'écart de compétences est approximatif et les entreprises indisponibles.</div>
+    }
+    <router-outlet />
+  </mat-sidenav-content>
+</mat-sidenav-container>

@@ -1,0 +1,86 @@
+import { Component, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { RouterLink } from '@angular/router';
+
+import { Api, errorText } from '../../core/api';
+import { Profile } from '../../core/profile';
+
+@Component({
+  selector: 'app-profile',
+  imports: [FormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule,
+    MatInputModule, MatProgressBarModule, MatSnackBarModule],
+  templateUrl: './profile.html',
+  styleUrl: './profile.scss',
+})
+export class ProfilePage {
+  protected readonly profile = inject(Profile);
+  private api = inject(Api);
+  private snack = inject(MatSnackBar);
+
+  protected readonly reading = signal(false);
+  protected readonly note = signal('');
+  protected readonly dragging = signal(false);
+
+  protected readonly steps = [
+    { path: '/metiers', icon: 'work', title: 'Tes expériences, en métiers ESCO',
+      text: 'Chaque poste de ton CV relié à l’un des 3 039 métiers européens, avec une confiance calibrée.' },
+    { path: '/competences', icon: 'psychology', title: 'Ce que tu sais faire, ce qui te manque',
+      text: 'Les compétences de ton CV comparées à ton métier visé, y compris celles que ton expérience démontre.' },
+    { path: '/entreprises', icon: 'apartment', title: 'Les entreprises de ton domaine',
+      text: 'Vingt entreprises par lot, avec l’adresse qu’elles publient et une lettre écrite pour chacune.' },
+    { path: '/candidatures', icon: 'outgoing_mail', title: 'Le suivi de tes candidatures',
+      text: 'Qui a répondu, qui relancer et quand.' },
+  ];
+
+  protected onFile(event: Event) {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    if (file) this.read(file);
+    (event.target as HTMLInputElement).value = '';
+  }
+
+  protected onDrop(event: DragEvent) {
+    event.preventDefault();
+    this.dragging.set(false);
+    const file = event.dataTransfer?.files?.[0];
+    if (file) this.read(file);
+  }
+
+  private read(file: File) {
+    if (!file.name.toLowerCase().endsWith('.pdf')) {
+      this.snack.open('Choisis un fichier PDF.', 'OK', { duration: 4000 });
+      return;
+    }
+    this.reading.set(true);
+    this.api.readPdf(file).subscribe({
+      next: result => {
+        this.reading.set(false);
+        if (!result.text.trim()) {
+          this.note.set('Aucun texte lisible : ce PDF est sans doute scanné. Colle le texte de ton CV ci-dessous.');
+          return;
+        }
+        this.profile.cvText.set(result.text);
+        this.profile.titles.set(result.titles);
+        this.profile.fileName.set(file.name);
+        this.profile.occupations.set(null);
+        this.profile.skills.set(null);
+        this.note.set(result.note);
+      },
+      error: error => {
+        this.reading.set(false);
+        this.snack.open(errorText(error), 'OK', { duration: 6000 });
+      },
+    });
+  }
+
+  protected clear() {
+    this.profile.clear();
+    this.note.set('');
+    this.snack.open('Profil effacé de ce navigateur.', undefined, { duration: 3000 });
+  }
+}

@@ -1,0 +1,33 @@
+import { BreakpointObserver } from '@angular/cdk/layout';
+import { DecimalPipe } from '@angular/common';
+import { Component, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatSidenavModule } from '@angular/material/sidenav';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { map } from 'rxjs';
+
+import { NAV } from './app.routes';
+import { Profile } from './core/profile';
+import { Status } from './core/status';
+
+@Component({
+  selector: 'app-root',
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatSidenavModule, MatIconModule,
+    MatButtonModule, MatTooltipModule, DecimalPipe],
+  templateUrl: './app.html',
+  styleUrl: './app.scss',
+})
+export class App {
+  protected readonly nav = NAV;
+  protected readonly status = inject(Status);
+  protected readonly profile = inject(Profile);
+  protected readonly mobile = toSignal(
+    inject(BreakpointObserver).observe('(max-width: 900px)').pipe(map(state => state.matches)),
+    { initialValue: false });
+
+  protected readonly graphOk = computed(() => this.status.health()?.graph.backend === 'neo4j');
+  protected readonly modelOk = computed(() => !!this.status.health()?.model.available);
+}

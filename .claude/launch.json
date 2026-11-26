@@ -2,6 +2,18 @@
   "version": "0.0.1",
   "configurations": [
     {
+      "name": "platform",
+      "runtimeExecutable": ".venv312/Scripts/python.exe",
+      "runtimeArgs": ["-m", "backend", "--port", "8000"],
+      "port": 8000
+    },
+    {
+      "name": "frontend-dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "frontend", "start"],
+      "port": 4200
+    },
+    {
       "name": "graphrag-ui",
       "runtimeExecutable": ".venv312/Scripts/python.exe",
       "runtimeArgs": ["app.py", "--port", "7860"],

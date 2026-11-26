@@ -1,0 +1,111 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Les entreprises de ton domaine</h1>
+      <p>Le graphe relie ton métier visé à son secteur d'activité (référentiel ESCO–NACE de la
+        Commission européenne), puis aux entreprises de ce secteur (registre SIRENE). Chaque adresse
+        est celle que l'entreprise publie elle-même sur son site : aucune n'est devinée.</p>
+    </div>
+  </header>
+
+  <section class="panel toolbar">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="job">
+      <mat-label>Métier visé</mat-label>
+      <input matInput [ngModel]="profile.targetJob()" (ngModelChange)="profile.targetJob.set($event)"
+             (keydown.enter)="search()" placeholder="data scientist">
+    </mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="dep">
+      <mat-label>Département</mat-label>
+      <input matInput maxlength="3" [ngModel]="profile.departement()" (ngModelChange)="profile.departement.set($event)" placeholder="21">
+    </mat-form-field>
+    <button mat-flat-button (click)="search()" [disabled]="searching()">
+      <mat-icon>travel_explore</mat-icon> {{ profile.batch() ? '20 de plus' : 'Trouver 20 entreprises' }}
+    </button>
+    <button mat-button (click)="reset()" matTooltip="Les entreprises déjà proposées pourront revenir"><mat-icon>history</mat-icon> Effacer l'historique</button>
+  </section>
+
+  @if (searching()) {
+    <section class="panel progress">
+      <mat-progress-bar mode="indeterminate" />
+      <div class="row small">
+        <mat-icon>language</mat-icon>
+        <span>{{ step() }}@if (tried()) { — <strong>{{ found() }}</strong> nouvelles sur {{ tried() }} examinées}</span>
+        <span class="spacer"></span><span class="muted">{{ seconds() }} s</span>
+      </div>
+      <span class="small muted">La plateforme visite le site de chaque entreprise du secteur et ne garde que celles qui publient une adresse et dont le site affiche leur SIREN ou leur adresse. Celles déjà dans le graphe s'affichent ci-dessous.</span>
+    </section>
+  }
+  @if (error()) { <div class="notice bad"><mat-icon>error</mat-icon>{{ error() }}</div> }
+
+  @if (!searching() && profile.batch(); as b) {
+    <div class="summary">
+      <strong>{{ b.companies.length }} entreprises</strong> pour <strong>{{ b.occupation.title }}</strong>
+      @if (profile.departement()) { en {{ profile.departement() }} } · {{ b.collected }} nouvelles ajoutées au graphe
+      @if (b.sectors.length) { <div class="small muted">Secteurs : {{ b.sectors.join(' ; ') }}</div> }
+    </div>
+    @if (b.exhausted) {
+      <div class="notice warn"><mat-icon>info</mat-icon>Toutes les entreprises de ce secteur@if (profile.departement()) { dans ce département} ont été examinées. Essaie un département voisin, aucun département, ou un métier voisin.</div>
+    }
+  }
+
+  <div class="cards">
+    @for (row of rows(); track row.company.siren) {
+      <article class="card">
+        <header>
+          <div>
+            <h3>{{ row.company.display_name }}</h3>
+            <span class="small muted"><mat-icon class="tiny">location_on</mat-icon>{{ row.company.city }}</span>
+          </div>
+          @if (applied().has(row.company.siren)) {
+            <span class="chip ok"><mat-icon class="tiny">check</mat-icon> Candidature envoyée</span>
+          } @else if (row.company.siren_on_site) {
+            <span class="chip ok" matTooltip="Le site affiche le SIREN de l'entreprise : c'est bien elle"><mat-icon class="tiny">verified</mat-icon> SIREN vérifié</span>
+          } @else {
+            <span class="chip" matTooltip="Le site affiche le nom et l'adresse de l'entreprise">Site confirmé</span>
+          }
+        </header>
+
+        <dl class="facts">
+          <div><dt><mat-icon>mail</mat-icon></dt><dd>{{ row.company.email }} <span class="muted small">· {{ kind(row.company.email_kind) }}</span></dd></div>
+          <div><dt><mat-icon>language</mat-icon></dt><dd><a [href]="row.company.website" target="_blank" rel="noopener">{{ row.company.website.replace('https://', '') }}</a></dd></div>
+          @if (row.company.address) { <div><dt><mat-icon>home_pin</mat-icon></dt><dd>{{ row.company.address }}</dd></div> }
+          <div><dt><mat-icon>badge</mat-icon></dt><dd>
+            @if (row.company.headcount) { {{ row.company.headcount }} · }
+            SIREN <a [href]="row.company.official_page" target="_blank" rel="noopener">{{ row.company.siren }}</a>
+          </dd></div>
+        </dl>
+
+        <div class="why small">
+          <span class="label">Pourquoi cette entreprise</span>
+          <div class="path">
+            @if (row.path.skills_fr.length) { <span class="node skill">{{ row.path.skills_fr.slice(0, 3).join(', ') }}@if (row.path.skills_fr.length > 3) {…}</span><mat-icon>arrow_forward</mat-icon> }
+            <span class="node">{{ row.path.occupation_fr }}</span><mat-icon>arrow_forward</mat-icon>
+            <span class="node">{{ row.path.sector_label || row.path.sector }}</span><mat-icon>arrow_forward</mat-icon>
+            <span class="node">NAF {{ row.company.naf }}</span>
+          </div>
+        </div>
+
+        <footer>
+          <button mat-flat-button (click)="write(row)"><mat-icon>edit_note</mat-icon> Rédiger la lettre</button>
+          <a mat-button [href]="row.standard_mailto" matTooltip="Ouvre ta messagerie avec la lettre standard">Lettre standard</a>
+          <span class="spacer"></span>
+          @if (!applied().has(row.company.siren)) {
+            <button mat-icon-button (click)="markSent(row)" matTooltip="J'ai postulé avec la lettre standard"><mat-icon>task_alt</mat-icon></button>
+          } @else {
+            <a mat-icon-button routerLink="/candidatures" matTooltip="Voir dans mes candidatures"><mat-icon>outgoing_mail</mat-icon></a>
+          }
+        </footer>
+      </article>
+    } @empty {
+      @if (!searching()) {
+        <div class="panel empty full-row"><mat-icon>apartment</mat-icon>
+          <p>Indique ton métier visé (et un département si tu veux), puis lance la recherche.</p></div>
+      }
+    }
+  </div>
+
+  @if (profile.batch()) {
+    <app-feedback tab="entreprises" question="Ces entreprises te sont-elles utiles ?"
+                  [context]="{ target_job: profile.targetJob(), departement: profile.departement() }" />
+  }
+</div>
