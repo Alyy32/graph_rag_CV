@@ -375,7 +375,7 @@ def find_companies(target_title: str, departement: str, pasted: str = ""):
     shown, and the previous batch's page cache is cleared.
     """
     import threading
-    global _PREFETCH
+    global _PREFETCH, _LAST_COMPANIES
     source = pasted if (pasted or "").strip() else _LAST_CV_TEXT
     target_title = (target_title or "").strip()
     departement = (departement or "").strip().upper() or None
@@ -417,6 +417,7 @@ def find_companies(target_title: str, departement: str, pasted: str = ""):
 
     # what the graph already holds is shown at once; the crawl only tops it up
     ready = get_recommender().in_graph(skill_uris, target, departement=departement)
+    _LAST_COMPANIES = {"target": target_title, "rows": list(ready)}
     # the letter names the job as the student wrote it
     ready_cards = "".join(_company_card(r, target_title) for r in ready)
 
@@ -438,6 +439,7 @@ def find_companies(target_title: str, departement: str, pasted: str = ""):
 
     batch = state["result"]
     rows = batch["companies"]
+    _LAST_COMPANIES = {"target": target_title, "rows": list(rows) or list(ready)}
     used_up = ""
     if batch.get("exhausted"):
         used_up = ("<p style=\"font-size:13px\">Toutes les entreprises de ce secteur"
@@ -499,6 +501,95 @@ def _feedback_row(tab: str, inputs: dict):
     for button, useful in ((good, True), (bad, False)):
         button.click(handler(useful), inputs=[comment, *inputs.values()],
                      outputs=[status, comment])
+
+
+_LAST_COMPANIES: dict = {"target": "", "rows": []}
+
+
+def letter_choices():
+    """The companies of the batch on screen, for the letter's dropdown."""
+    from src.cv_pipeline.companies import display_name
+    choices = [(f"{display_name(r['company'].get('name', ''))} — {r['company'].get('city', '')}",
+                r["company"]["siren"]) for r in _LAST_COMPANIES["rows"]]
+    return gr.update(choices=choices, value=choices[0][1] if choices else None)
+
+
+def _letter_reasoner():
+    reasoner = getattr(get_extractor(), "reasoner", None)
+    if reasoner is None:
+        from src.cv_pipeline.reasoner import Reasoner
+        reasoner = Reasoner()
+        if not reasoner.available():
+            return None
+    return reasoner
+
+
+def _send_button(email: str, target_title: str, text: str) -> str:
+    from src.cv_pipeline.letter import MAILTO_SAFE_LENGTH, mailto_with
+    if not email or not (text or "").strip():
+        return ""
+    link = mailto_with(email, target_title or "stage", text)
+    warning = ("" if len(link) <= MAILTO_SAFE_LENGTH else
+               '<div style="font-size:12px;color:#b54708;margin-top:4px">Lettre longue : '
+               "certaines messageries la coupent. Si elle arrive tronquée, copie-la depuis "
+               "le cadre ci-dessus.</div>")
+    return (f'<a href="{html.escape(link, quote=True)}" style="display:inline-block;'
+            f'padding:8px 16px;border-radius:8px;background:#4f46e5;color:white;'
+            f'text-decoration:none;font-weight:600">Envoyer à {html.escape(email)}</a>{warning}')
+
+
+def compose_letter(siren: str, target_title: str, pasted: str = ""):
+    """Write the letter for one company of the batch; streamed (info, text, send)."""
+    from src.cv_pipeline.letter import write_letter
+    row = next((r for r in _LAST_COMPANIES["rows"] if r["company"]["siren"] == siren), None)
+    if row is None:
+        yield "<p>Cherche d'abord des entreprises, puis choisis-en une.</p>", "", ""
+        return
+    target_title = (target_title or _LAST_COMPANIES["target"] or "").strip()
+    source = pasted if (pasted or "").strip() else _LAST_CV_TEXT
+    if not source.strip():
+        yield ("<p>Il me faut ton CV (colle-le ci-dessus ou importe le PDF) : la lettre "
+               "ne s'écrit qu'à partir de ce que tu as fait.</p>", "", "")
+        return
+    reasoner = _letter_reasoner()
+    if reasoner is None:
+        yield ("<p>Le modèle local n'est pas joignable (lance Ollama). Le bouton "
+               "« Candidature spontanée » de la fiche garde la lettre standard.</p>", "", "")
+        return
+    company, path = row["company"], row["path"]
+    yield (f"<p>Je lis le site de {html.escape(company.get('website', ''))} et j'écris la "
+           "lettre avec le modèle local (30 à 60 s)…</p>", "", "")
+    skills = [skill_fr(label) for label in (path.get("shared_skills") or [])][:6]
+    letter = write_letter(reasoner, company, path, target_title, source,
+                          fetcher=get_recommender().finder.fetcher, skills=skills)
+    if letter.generic:
+        info = (f"<p>Le modèle n'a pas pu écrire la lettre ({html.escape(letter.error)}) : "
+                "voici la lettre standard.</p>")
+    else:
+        facts = "".join(f"<li>{html.escape(f)}</li>" for f in letter.site_facts_used) or \
+            "<li><i>aucun : le site ne se décrit pas en phrases lisibles, la lettre parle du secteur</i></li>"
+        lines = "".join(f"<li>{html.escape(l)}</li>" for l in letter.cv_lines_used)
+        if letter.unsupported:
+            check = ('<div style="color:#b54708"><b>À vérifier avant d’envoyer :</b> '
+                     + ", ".join(f"<mark>{html.escape(t)}</mark>" for t in letter.unsupported)
+                     + " — ces mots ne figurent ni dans ton CV ni sur le site de l'entreprise. "
+                     "Corrige-les dans le cadre si besoin.</div>")
+        else:
+            check = ('<div style="color:#067647">✓ Chaque nom, sigle et chiffre de la lettre '
+                     "vient de ton CV ou du site de l'entreprise.</div>")
+        info = (f'<div style="font-size:13px;line-height:1.5">{check}'
+                f"<details><summary>Sources utilisées par le modèle</summary>"
+                f"<b>Sur le site de l'entreprise :</b><ul>{facts}</ul>"
+                f"<b>Dans ton CV :</b><ul>{lines}</ul></details>"
+                f'<span style="opacity:.7">{letter.seconds:.0f} s, modèle local. Relis et '
+                "modifie la lettre ci-dessous ; le bouton reprend ta version.</span></div>")
+    yield info, letter.text, _send_button(company.get("email", ""), target_title, letter.text)
+
+
+def letter_link(text: str, siren: str, target_title: str) -> str:
+    row = next((r for r in _LAST_COMPANIES["rows"] if r["company"]["siren"] == siren), None)
+    email = row["company"].get("email", "") if row else ""
+    return _send_button(email, (target_title or _LAST_COMPANIES["target"]).strip(), text)
 
 
 def reset_company_history():
@@ -854,6 +945,19 @@ def build(use_reranker_default: bool = True) -> gr.Blocks:
                             company_more = gr.Button("20 de plus")
                             company_reset = gr.Button("Effacer l'historique", size="sm")
                         companies_out = gr.HTML()
+                        gr.Markdown(
+                            "### Lettre personnalisée\n"
+                            "Choisis une entreprise du lot : le modèle local lit son site et "
+                            "ton CV, et écrit une lettre pour elle. Chaque nom, sigle et "
+                            "chiffre est vérifié contre ces deux sources ; ce qui n'y figure "
+                            "pas est surligné.")
+                        with gr.Row():
+                            letter_pick = gr.Dropdown(label="Entreprise", choices=[], scale=3)
+                            letter_go = gr.Button("Rédiger la lettre", variant="primary", scale=1)
+                        letter_info = gr.HTML()
+                        letter_box = gr.Textbox(label="Ta lettre (modifiable)", lines=12,
+                                                show_copy_button=True)
+                        letter_send = gr.HTML()
                         gr.Markdown("**Ces entreprises te sont-elles utiles ?**")
                         _feedback_row("entreprises", {"target_job": company_target,
                                                       "departement": company_dep})
@@ -890,8 +994,14 @@ def build(use_reranker_default: bool = True) -> gr.Blocks:
         ask.click(ask_agent, inputs=[question, agent_cv],
                   outputs=[agent_answer, agent_audit])
         company_inputs = [company_target, company_dep, company_cv]
-        company_go.click(find_companies, inputs=company_inputs, outputs=companies_out)
-        company_more.click(find_companies, inputs=company_inputs, outputs=companies_out)
+        company_go.click(find_companies, inputs=company_inputs, outputs=companies_out).then(
+            letter_choices, outputs=letter_pick)
+        company_more.click(find_companies, inputs=company_inputs, outputs=companies_out).then(
+            letter_choices, outputs=letter_pick)
+        letter_go.click(compose_letter, inputs=[letter_pick, company_target, company_cv],
+                        outputs=[letter_info, letter_box, letter_send])
+        letter_box.input(letter_link, inputs=[letter_box, letter_pick, company_target],
+                         outputs=letter_send)
         company_reset.click(reset_company_history, outputs=companies_out)
         question.submit(ask_agent, inputs=[question, agent_cv],
                         outputs=[agent_answer, agent_audit])
