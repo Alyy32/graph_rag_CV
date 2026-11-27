@@ -6,9 +6,12 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { RouterLink } from '@angular/router';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { Router, RouterLink } from '@angular/router';
 
+import { AccountSync } from '../../core/account-sync';
 import { Api, errorText } from '../../core/api';
+import { Auth } from '../../core/auth';
 import { Objective } from '../../core/models';
 import { Profile } from '../../core/profile';
 import { TargetJob } from '../../shared/target-job';
@@ -16,7 +19,7 @@ import { TargetJob } from '../../shared/target-job';
 @Component({
   selector: 'app-profile',
   imports: [FormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule,
-    MatInputModule, MatProgressBarModule, MatSnackBarModule, TargetJob],
+    MatInputModule, MatProgressBarModule, MatSnackBarModule, MatSlideToggleModule, TargetJob],
   templateUrl: './profile.html',
   styleUrl: './profile.scss',
 })
@@ -24,6 +27,29 @@ export class ProfilePage {
   protected readonly profile = inject(Profile);
   private api = inject(Api);
   private snack = inject(MatSnackBar);
+  protected readonly auth = inject(Auth);
+  private sync = inject(AccountSync);
+  private router = inject(Router);
+  protected readonly confirmDelete = signal(false);
+
+  protected setKeepCv(keep: boolean) {
+    this.sync.setKeepCv(keep).subscribe({
+      next: () => {
+        const user = this.auth.user();
+        if (user) this.auth.user.set({ ...user, keep_cv: keep });
+        this.snack.open(keep ? 'Ton CV est gardé dans ton compte.' : 'Ton CV a été retiré de ton compte.', undefined, { duration: 3500 });
+      },
+      error: e => this.snack.open(errorText(e), 'OK', { duration: 6000 }),
+    });
+  }
+
+  protected deleteAccount() {
+    if (!this.confirmDelete()) { this.confirmDelete.set(true); return; }
+    this.auth.deleteAccount().subscribe({
+      next: () => { this.sync.forget(); this.router.navigate(['/inscription']); },
+      error: e => this.snack.open(errorText(e), 'OK', { duration: 6000 }),
+    });
+  }
 
   protected readonly reading = signal(false);
   protected readonly note = signal('');

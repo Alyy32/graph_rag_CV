@@ -1,3 +1,4 @@
+@if (auth.user()) {
 <mat-sidenav-container class="shell">
   <mat-sidenav #drawer [mode]="mobile() ? 'over' : 'side'" [opened]="!mobile()" class="side">
     <a class="brand" routerLink="/profil" (click)="mobile() && drawer.close()">
@@ -21,7 +22,24 @@
       }
     </nav>
 
+    @if (auth.isAdmin()) {
+      <nav class="admin-nav">
+        <a class="nav-item" routerLink="/admin" routerLinkActive="active" (click)="mobile() && drawer.close()">
+          <mat-icon>admin_panel_settings</mat-icon>
+          <span class="nav-text"><span class="nav-label">Administration</span><span class="nav-hint">Utilisateurs et activité</span></span>
+        </a>
+      </nav>
+    }
+
     <div class="side-foot">
+      <div class="account">
+        <span class="avatar">{{ (auth.user()?.name || auth.user()?.email || '?')[0].toUpperCase() }}</span>
+        <span class="who">
+          <span class="who-name">{{ auth.user()?.name || 'Mon compte' }}</span>
+          <span class="who-mail">{{ auth.user()?.email }}</span>
+        </span>
+        <button mat-icon-button (click)="logout()" matTooltip="Se déconnecter" aria-label="Se déconnecter"><mat-icon>logout</mat-icon></button>
+      </div>
       @if (profile.hasCv()) {
         <div class="profile-pill">
           <mat-icon>description</mat-icon>
@@ -62,3 +80,6 @@
     <router-outlet />
   </mat-sidenav-content>
 </mat-sidenav-container>
+} @else {
+  <router-outlet />
+}

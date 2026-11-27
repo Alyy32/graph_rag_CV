@@ -29,3 +29,8 @@
   border: 1px solid var(--mat-sys-outline-variant); transition: transform .15s, box-shadow .15s; }
 .step:hover { transform: translateY(-2px); box-shadow: var(--mat-sys-level2); }
 .step mat-icon { color: var(--mat-sys-primary); }
+
+.account { margin-top: 32px; }
+.account .row { margin-top: 10px; }
+.account .danger { padding-top: 12px; margin-top: 16px; border-top: 1px solid var(--mat-sys-outline-variant); }
+.account .delete { color: var(--bad); }

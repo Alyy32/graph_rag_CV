@@ -14,20 +14,22 @@ os.environ["WARM_UP"] = "0"
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from backend import main, runtime, services  # noqa: E402
+from backend import main, services  # noqa: E402
 from backend.jobs import Jobs  # noqa: E402
-from src.cv_pipeline.tracker import Tracker  # noqa: E402
 
 CADOLES = {"siren": "535115729", "name": "CADOLES", "city": "DIJON",
            "email": "contact@cadoles.com", "website": "https://www.cadoles.com"}
 
 
 @pytest.fixture
-def client(tmp_path, monkeypatch):
-    tracker = Tracker(tmp_path / "applications.json")
-    monkeypatch.setitem(runtime._objects, "tracker", tracker)
+def client(mongo, monkeypatch):
+    """A logged-in student, on a throwaway database (see conftest.py)."""
     monkeypatch.setattr(main, "jobs", Jobs())
-    return TestClient(main.app)
+    test_client = TestClient(main.app)
+    response = test_client.post("/api/auth/register", json={
+        "email": "etudiant@test.fr", "password": "un-mot-de-passe-long", "name": "Étudiant"})
+    assert response.status_code == 200, response.text
+    return test_client
 
 
 def wait(client, job_id, seconds=5):

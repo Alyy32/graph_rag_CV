@@ -48,3 +48,12 @@ nav { padding: 6px 12px; display: flex; flex-direction: column; gap: 2px; }
   background: var(--mat-sys-surface-container); font: var(--mat-sys-body-medium); }
 .banner.warn { background: var(--warn-bg); color: var(--warn); }
 .banner.bad { background: var(--bad-bg); color: var(--bad); }
+
+.admin-nav { padding: 6px 12px 0; margin-top: 6px; border-top: 1px solid var(--mat-sys-outline-variant); }
+.account { display: flex; align-items: center; gap: 10px; padding-bottom: 8px; margin-bottom: 4px;
+  border-bottom: 1px solid var(--mat-sys-outline-variant); }
+.avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; flex: none;
+  background: var(--mat-sys-primary-container); color: var(--mat-sys-on-primary-container); font: var(--mat-sys-title-small); }
+.who { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.who-name { font: var(--mat-sys-label-large); color: var(--mat-sys-on-surface); }
+.who-mail { font: var(--mat-sys-body-small); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -6,10 +6,12 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { map } from 'rxjs';
 
 import { NAV } from './app.routes';
+import { AccountSync } from './core/account-sync';
+import { Auth } from './core/auth';
 import { Profile } from './core/profile';
 import { Status } from './core/status';
 
@@ -24,6 +26,16 @@ export class App {
   protected readonly nav = NAV;
   protected readonly status = inject(Status);
   protected readonly profile = inject(Profile);
+  protected readonly auth = inject(Auth);
+  private sync = inject(AccountSync);
+  private router = inject(Router);
+
+  protected logout() {
+    this.auth.logout().subscribe({ complete: () => {
+      this.sync.forget();
+      this.router.navigate(['/connexion']);
+    } });
+  }
   protected readonly mobile = toSignal(
     inject(BreakpointObserver).observe('(max-width: 900px)').pipe(map(state => state.matches)),
     { initialValue: false });

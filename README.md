@@ -117,6 +117,21 @@ docker compose up --build
 Puis http://localhost:8080. L'ancienne interface Gradio reste disponible
 (`python app.py`, port 7860) pour une démonstration sans Node.
 
+## Comptes et administration
+
+Chaque étudiant crée un compte (e-mail + mot de passe) : son profil et ses candidatures le
+suivent d'un ordinateur à l'autre, dans MongoDB (`MONGODB_URI`, `MONGODB_DATABASE` dans `.env`).
+
+- Mots de passe hachés (scrypt, sel aléatoire), jamais stockés ni journalisés ; session dans un
+  cookie HttpOnly dont seule l'empreinte est en base ; expiration après 14 jours ; 5 essais
+  ratés bloquent l'adresse 15 minutes.
+- Le CV n'est gardé dans le compte que si l'étudiant coche « Garder mon CV » ; décocher l'efface.
+  « Supprimer mon compte » efface tout ce que la plateforme détient sur lui.
+- **Administration** (`/admin`) : réservée aux adresses listées dans `ADMIN_EMAILS` (`.env`),
+  qui deviennent admin à l'inscription. Comptes, activité par jour, actions les plus faites,
+  candidatures de l'envoi à la réponse, métiers et départements les plus visés, avis des
+  étudiants, dernières actions. Le tableau compte les actions, il ne lit jamais un CV.
+
 ## Les pages
 
 | Page | Ce qu'elle fait |

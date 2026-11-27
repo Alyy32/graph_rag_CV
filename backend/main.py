@@ -3,28 +3,35 @@
     python -m backend                      # http://127.0.0.1:8000
     uvicorn backend.main:app --reload      # during development
 
+Accounts: every route needs a logged-in student, except /api/health,
+/api/metrics and /api/auth/*. The session is an HttpOnly cookie (auth.py);
+each account has its own profile and applications in MongoDB (accounts.py).
+Routes under /api/admin need the "admin" role.
+
 Short answers (health, matching an experience, the tracker) are plain
 requests. Long ones (company search, letters, skills with deduction, the
 advisor) start a job and return its id at once; GET /api/jobs/{id} gives the
-progress and then the result (see jobs.py).
+progress and then the result (see jobs.py) -- to the account that started it.
 
-Personal data: an uploaded CV is read and deleted in the same request; the
-CV text is never written to disk by the API. The application tracker and the
-feedback live in data/platform/, which git ignores.
+Personal data: an uploaded CV is read and deleted in the same request. Its
+text is kept on the account only if the student chose so (keep_cv). Activity
+events never contain a CV or a letter.
 """
 from __future__ import annotations
 
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from bson import ObjectId
+from bson.errors import InvalidId
+from fastapi import Cookie, Depends, FastAPI, File, HTTPException, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from backend import runtime, services
+from backend import accounts, auth, runtime, services
 from backend.jobs import jobs
 from backend.metrics import METRICS
 
@@ -40,16 +47,61 @@ async def lifespan(_app: FastAPI):
     yield
 
 
-app = FastAPI(title="Orientation GraphRAG", version="1.0.0", lifespan=lifespan,
+app = FastAPI(title="Orientation GraphRAG", version="1.1.0", lifespan=lifespan,
               docs_url="/api/docs", openapi_url="/api/openapi.json")
 app.add_middleware(CORSMiddleware,
                    allow_origins=os.environ.get("CORS_ORIGINS", "http://localhost:4200").split(","),
-                   allow_methods=["*"], allow_headers=["*"])
+                   allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
+
+
+# ------------------------------------------------------------------- accounts
+def current_user(og_session: Annotated[str | None, Cookie()] = None) -> dict:
+    user = auth.user_for(og_session)
+    if user is None:
+        raise HTTPException(401, "Connecte-toi pour continuer.")
+    return user
+
+
+def admin_user(user: Annotated[dict, Depends(current_user)]) -> dict:
+    if user.get("role") != "admin":
+        raise HTTPException(403, "Réservé aux administrateurs.")
+    return user
+
+
+Me = Annotated[dict, Depends(current_user)]
+Admin = Annotated[dict, Depends(admin_user)]
+
+
+def tracker_of(user: dict):
+    return accounts.AccountTracker(user["_id"])
 
 
 # ------------------------------------------------------------------ requests
 class CvText(BaseModel):
     cv_text: str = Field("", max_length=MAX_TEXT)
+
+
+class Register(BaseModel):
+    email: str = Field(..., max_length=120)
+    password: str = Field(..., max_length=200)
+    name: str = Field("", max_length=80)
+    keep_cv: bool = False
+
+
+class Login(BaseModel):
+    email: str = Field(..., max_length=120)
+    password: str = Field(..., max_length=200)
+
+
+class ProfileUpdate(BaseModel):
+    target_job: str | None = Field(None, max_length=120)
+    target_uri: str | None = Field(None, max_length=200)
+    target_title: str | None = Field(None, max_length=200)
+    departement: str | None = Field(None, max_length=3)
+    file_name: str | None = Field(None, max_length=200)
+    objective: dict | None = None
+    cv_text: str | None = Field(None, max_length=MAX_TEXT)
+    keep_cv: bool | None = None
 
 
 class MatchRequest(BaseModel):
@@ -69,6 +121,12 @@ class AdvisorRequest(CvText):
 
 
 class CompanySearch(CvText):
+    target_job: str = Field(..., min_length=2, max_length=120)
+    target_uri: str | None = Field(None, max_length=200)
+    departement: str = Field("", max_length=3)
+
+
+class OfferSearch(BaseModel):
     target_job: str = Field(..., min_length=2, max_length=120)
     target_uri: str | None = Field(None, max_length=200)
     departement: str = Field("", max_length=3)
@@ -103,48 +161,13 @@ class Feedback(BaseModel):
     context: dict = {}
 
 
+class RoleChange(BaseModel):
+    role: Literal["student", "admin"]
+
+
 def _need_cv(text: str):
     if not (text or "").strip():
         raise HTTPException(422, "Il faut un CV : importe-le ou colle son texte dans Mon profil.")
-
-
-# -------------------------------------------------------------------- routes
-@app.get("/api/health")
-def health():
-    return services.health()
-
-
-@app.get("/api/metrics")
-def metrics():
-    return METRICS
-
-
-@app.post("/api/cv/pdf")
-async def cv_pdf(file: UploadFile = File(...)):
-    data = await file.read(MAX_PDF_BYTES + 1)
-    if len(data) > MAX_PDF_BYTES:
-        raise HTTPException(413, "PDF trop lourd (10 Mo au plus).")
-    if not data.startswith(b"%PDF"):
-        raise HTTPException(415, "Ce fichier n'est pas un PDF.")
-    return services.read_pdf(data)
-
-
-@app.post("/api/cv/objective")
-def cv_objective(request: CvText):
-    """The objective sentence of a pasted CV: what internship, which job, when."""
-    return {"objective": services.objective(request.cv_text)}
-
-
-@app.post("/api/occupations/match")
-def match(request: MatchRequest):
-    return services.match_experiences(request.experiences, request.top_n,
-                                      request.use_reranker, request.threshold)
-
-
-@app.post("/api/occupations/resolve")
-def resolve(request: ResolveRequest):
-    """What a typed target job resolves to, with alternatives, before anything runs on it."""
-    return services.resolve_options(request.text)
 
 
 def _need_job(text: str, uri: str | None):
@@ -155,103 +178,248 @@ def _need_job(text: str, uri: str | None):
                                  "« data scientist » ou « stage développeur web ».")
 
 
+# -------------------------------------------------------------- open routes
+@app.get("/api/health")
+def health():
+    return services.health()
+
+
+@app.get("/api/metrics")
+def metrics():
+    return METRICS
+
+
+@app.post("/api/auth/register")
+def register(request: Register, response: Response):
+    try:
+        user = auth.register(request.email, request.password, request.name, request.keep_cv)
+    except auth.AuthError as error:
+        raise HTTPException(error.status, str(error)) from None
+    response.set_cookie(value=auth.open_session(user), **auth.cookie_settings())
+    accounts.log("register", user)
+    return auth.public(user)
+
+
+@app.post("/api/auth/login")
+def login(request: Login, response: Response):
+    try:
+        user = auth.authenticate(request.email, request.password)
+    except auth.AuthError as error:
+        raise HTTPException(error.status, str(error)) from None
+    response.set_cookie(value=auth.open_session(user), **auth.cookie_settings())
+    accounts.log("login", user)
+    return auth.public(user)
+
+
+@app.post("/api/auth/logout")
+def logout(response: Response, og_session: Annotated[str | None, Cookie()] = None):
+    auth.close_session(og_session)
+    response.delete_cookie(auth.COOKIE, path="/")
+    return {"ok": True}
+
+
+# ------------------------------------------------------------ the account
+@app.get("/api/me")
+def me(user: Me):
+    return auth.public(user)
+
+
+@app.get("/api/me/profile")
+def my_profile(user: Me):
+    return accounts.get_profile(user)
+
+
+@app.put("/api/me/profile")
+def save_my_profile(request: ProfileUpdate, user: Me):
+    changes = request.model_dump(exclude_unset=True, exclude={"keep_cv"})
+    return accounts.save_profile(user, changes, request.keep_cv)
+
+
+@app.delete("/api/me")
+def delete_me(user: Me, response: Response):
+    """Delete the account and everything the platform holds about it."""
+    accounts.delete_account(user["_id"])
+    response.delete_cookie(auth.COOKIE, path="/")
+    return {"ok": True}
+
+
+# --------------------------------------------------------------- the work
+@app.post("/api/cv/pdf")
+async def cv_pdf(user: Me, file: UploadFile = File(...)):
+    data = await file.read(MAX_PDF_BYTES + 1)
+    if len(data) > MAX_PDF_BYTES:
+        raise HTTPException(413, "PDF trop lourd (10 Mo au plus).")
+    if not data.startswith(b"%PDF"):
+        raise HTTPException(415, "Ce fichier n'est pas un PDF.")
+    accounts.log("cv_upload", user)
+    return services.read_pdf(data)
+
+
+@app.post("/api/cv/objective")
+def cv_objective(request: CvText, user: Me):
+    """The objective sentence of a pasted CV: what internship, which job, when."""
+    return {"objective": services.objective(request.cv_text)}
+
+
+@app.post("/api/occupations/match")
+def match(request: MatchRequest, user: Me):
+    accounts.log("occupations", user, count=len(request.experiences))
+    return services.match_experiences(request.experiences, request.top_n,
+                                      request.use_reranker, request.threshold)
+
+
+@app.post("/api/occupations/resolve")
+def resolve(request: ResolveRequest, user: Me):
+    """What a typed target job resolves to, with alternatives, before anything runs on it."""
+    return services.resolve_options(request.text)
+
+
 @app.post("/api/skills")
-def skills(request: SkillsRequest):
+def skills(request: SkillsRequest, user: Me):
     _need_cv(request.cv_text)
     _need_job(request.target_job, request.target_uri)
+    accounts.log("skills", user, target_job=request.target_job)
     return jobs.start("skills", services.skills_report, request.cv_text, request.target_job,
-                      request.target_uri)
+                      request.target_uri, owner=str(user["_id"]))
 
 
 @app.post("/api/advisor")
-def advisor(request: AdvisorRequest):
+def advisor(request: AdvisorRequest, user: Me):
     _need_cv(request.cv_text)
-    return jobs.start("advisor", services.ask_advisor, request.cv_text, request.question)
+    accounts.log("advisor", user)
+    return jobs.start("advisor", services.ask_advisor, request.cv_text, request.question,
+                      owner=str(user["_id"]))
 
 
 @app.post("/api/companies/search")
-def companies(request: CompanySearch):
+def companies(request: CompanySearch, user: Me):
     _need_job(request.target_job, request.target_uri)
+    accounts.log("companies", user, target_job=request.target_job, departement=request.departement)
     return jobs.start("companies", services.search_companies, request.target_job,
-                      request.departement, request.cv_text, request.target_uri)
-
-
-class OfferSearch(BaseModel):
-    target_job: str = Field(..., min_length=2, max_length=120)
-    target_uri: str | None = Field(None, max_length=200)
-    departement: str = Field("", max_length=3)
+                      request.departement, request.cv_text, request.target_uri, owner=str(user["_id"]))
 
 
 @app.post("/api/offers/search")
-def offers(request: OfferSearch):
+def offers(request: OfferSearch, user: Me):
     _need_job(request.target_job, request.target_uri)
+    accounts.log("offers", user, target_job=request.target_job, departement=request.departement)
     return jobs.start("offers", services.search_offers, request.target_job,
-                      request.departement, request.target_uri)
+                      request.departement, request.target_uri, owner=str(user["_id"]))
 
 
 @app.post("/api/companies/reset")
-def companies_reset():
+def companies_reset(user: Me):
     return services.reset_companies()
 
 
 @app.post("/api/letters")
-def letters(request: LetterRequest):
+def letters(request: LetterRequest, user: Me):
     _need_cv(request.cv_text)
     if not request.company.get("email"):
         raise HTTPException(422, "Cette entreprise n'a pas d'adresse publiée.")
+    accounts.log("letter", user, company=request.company.get("name"), target_job=request.target_job)
     return jobs.start("letter", services.write_letter, request.company, request.path,
-                      request.target_job, request.cv_text)
+                      request.target_job, request.cv_text, owner=str(user["_id"]))
 
 
 @app.get("/api/jobs/{job_id}")
-def job(job_id: str):
-    found = jobs.get(job_id)
+def job(job_id: str, user: Me):
+    found = jobs.get(job_id, owner=str(user["_id"]))
     if found is None:
         raise HTTPException(404, "Tâche inconnue ou expirée.")
     return found
 
 
+# ------------------------------------------------------------ applications
 @app.get("/api/applications")
-def applications():
-    return services.applications()
+def applications(user: Me):
+    return services.applications(tracker_of(user))
 
 
 @app.post("/api/applications")
-def add_application(request: NewApplication):
+def add_application(request: NewApplication, user: Me):
     if not any(request.company.get(k) for k in ("siren", "email", "website")):
         raise HTTPException(422, "Entreprise sans SIREN, adresse ni lien.")
-    item = runtime.tracker().record(request.company, request.target_job, request.letter,
-                                    personalised=request.personalised)
-    return services.application_view(item)
+    tracker = tracker_of(user)
+    item = tracker.record(request.company, request.target_job, request.letter,
+                          personalised=request.personalised)
+    accounts.log("application", user, company=request.company.get("name"),
+                 target_job=request.target_job, kind="personnalisée" if request.personalised else "standard")
+    return services.application_view(item, tracker)
 
 
 @app.patch("/api/applications/{key}")
-def change_application(key: str, request: StatusChange):
+def change_application(key: str, request: StatusChange, user: Me):
+    tracker = tracker_of(user)
     try:
-        item = runtime.tracker().update(key, request.status, request.note)
+        item = tracker.update(key, request.status, request.note)
     except KeyError:
         raise HTTPException(404, "Candidature inconnue.") from None
-    return services.application_view(item)
+    accounts.log("status", user, status=request.status)
+    return services.application_view(item, tracker)
 
 
 @app.post("/api/applications/{key}/follow-up")
-def follow_up(key: str):
-    if key not in runtime.tracker().items:
+def follow_up(key: str, user: Me):
+    tracker = tracker_of(user)
+    if key not in tracker.items:
         raise HTTPException(404, "Candidature inconnue.")
-    item = runtime.tracker().update(key, "relancée", "relance envoyée")
-    return services.application_view(item)
+    item = tracker.update(key, "relancée", "relance envoyée")
+    accounts.log("follow_up", user)
+    return services.application_view(item, tracker)
 
 
 @app.delete("/api/applications/{key}")
-def remove_application(key: str):
-    runtime.tracker().remove(key)
+def remove_application(key: str, user: Me):
+    tracker_of(user).remove(key)
     return {"ok": True}
 
 
 @app.post("/api/feedback")
-def feedback(request: Feedback):
+def feedback(request: Feedback, user: Me):
     from src.cv_pipeline.feedback import record
     record(request.tab, request.useful, request.comment, request.context)
+    accounts.log("feedback", user, tab=request.tab, useful=request.useful)
+    return {"ok": True}
+
+
+# ------------------------------------------------------------------- admin
+@app.get("/api/admin/overview")
+def admin_overview(admin: Admin, days: int = 30):
+    out = accounts.overview(max(7, min(days, 180)))
+    out["platform"] = services.health()
+    return out
+
+
+@app.get("/api/admin/events")
+def admin_events(admin: Admin, limit: int = 60):
+    return {"events": accounts.recent_events(max(1, min(limit, 300)))}
+
+
+def _object_id(user_id: str) -> ObjectId:
+    try:
+        return ObjectId(user_id)
+    except (InvalidId, TypeError):
+        raise HTTPException(404, "Compte inconnu.") from None
+
+
+@app.patch("/api/admin/users/{user_id}")
+def admin_set_role(user_id: str, request: RoleChange, admin: Admin):
+    from backend.db import database
+    target = _object_id(user_id)
+    if target == admin["_id"] and request.role != "admin":
+        raise HTTPException(422, "Tu ne peux pas retirer ton propre rôle d'administrateur.")
+    if database().users.update_one({"_id": target}, {"$set": {"role": request.role}}).matched_count == 0:
+        raise HTTPException(404, "Compte inconnu.")
+    return {"ok": True}
+
+
+@app.delete("/api/admin/users/{user_id}")
+def admin_delete_user(user_id: str, admin: Admin):
+    target = _object_id(user_id)
+    if target == admin["_id"]:
+        raise HTTPException(422, "Supprime ton propre compte depuis ton profil.")
+    accounts.delete_account(target)
     return {"ok": True}
 
 

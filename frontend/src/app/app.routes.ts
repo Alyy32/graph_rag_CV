@@ -1,5 +1,7 @@
 import { Routes } from '@angular/router';
 
+import { adminGuard, authGuard, guestGuard } from './core/auth';
+
 export interface NavItem { path: string; label: string; icon: string; hint: string; }
 
 export const NAV: NavItem[] = [
@@ -15,13 +17,16 @@ export const NAV: NavItem[] = [
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'profil' },
-  { path: 'profil', title: 'Mon profil', loadComponent: () => import('./pages/profile/profile').then(m => m.ProfilePage) },
-  { path: 'metiers', title: 'Métiers', loadComponent: () => import('./pages/occupations/occupations').then(m => m.OccupationsPage) },
-  { path: 'competences', title: 'Compétences', loadComponent: () => import('./pages/skills/skills').then(m => m.SkillsPage) },
-  { path: 'conseiller', title: 'Conseiller', loadComponent: () => import('./pages/advisor/advisor').then(m => m.AdvisorPage) },
-  { path: 'entreprises', title: 'Entreprises', loadComponent: () => import('./pages/companies/companies').then(m => m.CompaniesPage) },
-  { path: 'offres', title: 'Offres de stage', loadComponent: () => import('./pages/offers/offers').then(m => m.OffersPage) },
-  { path: 'candidatures', title: 'Candidatures', loadComponent: () => import('./pages/applications/applications').then(m => m.ApplicationsPage) },
-  { path: 'performances', title: 'Performances', loadComponent: () => import('./pages/performance/performance').then(m => m.PerformancePage) },
+  { path: 'connexion', title: 'Connexion', canActivate: [guestGuard], loadComponent: () => import('./pages/auth/login').then(m => m.LoginPage) },
+  { path: 'inscription', title: 'Inscription', canActivate: [guestGuard], loadComponent: () => import('./pages/auth/register').then(m => m.RegisterPage) },
+  { path: 'admin', title: 'Administration', canActivate: [authGuard, adminGuard], loadComponent: () => import('./pages/admin/admin').then(m => m.AdminPage) },
+  { path: 'profil', title: 'Mon profil', canActivate: [authGuard], loadComponent: () => import('./pages/profile/profile').then(m => m.ProfilePage) },
+  { path: 'metiers', title: 'Métiers', canActivate: [authGuard], loadComponent: () => import('./pages/occupations/occupations').then(m => m.OccupationsPage) },
+  { path: 'competences', title: 'Compétences', canActivate: [authGuard], loadComponent: () => import('./pages/skills/skills').then(m => m.SkillsPage) },
+  { path: 'conseiller', title: 'Conseiller', canActivate: [authGuard], loadComponent: () => import('./pages/advisor/advisor').then(m => m.AdvisorPage) },
+  { path: 'entreprises', title: 'Entreprises', canActivate: [authGuard], loadComponent: () => import('./pages/companies/companies').then(m => m.CompaniesPage) },
+  { path: 'offres', title: 'Offres de stage', canActivate: [authGuard], loadComponent: () => import('./pages/offers/offers').then(m => m.OffersPage) },
+  { path: 'candidatures', title: 'Candidatures', canActivate: [authGuard], loadComponent: () => import('./pages/applications/applications').then(m => m.ApplicationsPage) },
+  { path: 'performances', title: 'Performances', canActivate: [authGuard], loadComponent: () => import('./pages/performance/performance').then(m => m.PerformancePage) },
   { path: '**', redirectTo: 'profil' },
 ];

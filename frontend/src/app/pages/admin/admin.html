@@ -1,0 +1,142 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Administration</h1>
+      <p>Qui utilise la plateforme, ce qu'ils y font, et ce que ça donne. Le tableau compte les actions ; il
+        ne lit jamais un CV ni une lettre.</p>
+    </div>
+    <div class="row">
+      <mat-button-toggle-group [value]="days()" (change)="setDays($event.value)" hideSingleSelectionIndicator>
+        <mat-button-toggle [value]="7">7 j</mat-button-toggle>
+        <mat-button-toggle [value]="30">30 j</mat-button-toggle>
+        <mat-button-toggle [value]="90">90 j</mat-button-toggle>
+      </mat-button-toggle-group>
+      <button mat-icon-button (click)="load()" matTooltip="Actualiser"><mat-icon>refresh</mat-icon></button>
+    </div>
+  </header>
+
+  @if (data(); as d) {
+    <div class="grid kpis">
+      <div class="kpi"><div class="value">{{ d.users.total }}</div><div class="name">Comptes</div>
+        <div class="note">+{{ d.users.new_7d }} cette semaine · {{ d.users.admins }} admin</div></div>
+      <div class="kpi"><div class="value">{{ d.users.active_7d }}</div><div class="name">Actifs sur 7 jours</div>
+        <div class="note">{{ d.sessions_open }} session(s) ouverte(s)</div></div>
+      <div class="kpi"><div class="value">{{ totalEvents() }}</div><div class="name">Actions sur {{ d.activity.days }} jours</div>
+        <div class="note">analyses, recherches, lettres…</div></div>
+      <div class="kpi"><div class="value">{{ d.applications.total }}</div><div class="name">Candidatures suivies</div>
+        <div class="note">{{ d.applications.personalised }} avec une lettre personnalisée</div></div>
+      <div class="kpi"><div class="value">{{ d.applications.answer_rate === null ? '—' : (d.applications.answer_rate | percent:'1.0-0') }}</div>
+        <div class="name">Taux de réponse</div><div class="note">{{ d.applications.answered }} réponse(s) des entreprises</div></div>
+      <div class="kpi"><div class="value">{{ d.users.keep_cv }}</div><div class="name">CV gardés en compte</div>
+        <div class="note">sur {{ d.users.total }} comptes (choix de l'étudiant)</div></div>
+    </div>
+
+    <section class="panel">
+      <div class="panel-title"><mat-icon>monitoring</mat-icon> Activité par jour</div>
+      <div class="chart" role="img" [attr.aria-label]="'Activité des ' + d.activity.days + ' derniers jours'">
+        @for (p of d.activity.per_day; track p.day) {
+          <div class="bar-slot" [matTooltip]="(p.day | date:'EEEE d MMMM') + ' : ' + p.count + ' action(s)'">
+            <div class="bar" [style.height.%]="p.count / maxDay() * 100" [class.empty]="!p.count"></div>
+          </div>
+        }
+      </div>
+      <div class="axis small muted"><span>{{ d.activity.per_day[0]?.day | date:'d MMM' }}</span><span>aujourd'hui</span></div>
+    </section>
+
+    <div class="grid grid-2 cols">
+      <section class="panel">
+        <div class="panel-title"><mat-icon>bolt</mat-icon> Ce que font les étudiants</div>
+        @for (t of d.activity.by_type; track t.type) {
+          <div class="hbar">
+            <span class="hbar-label"><mat-icon>{{ icon(t.type) }}</mat-icon>{{ t.label }}</span>
+            <div class="meter"><div [style.width.%]="t.count / maxType() * 100"></div></div>
+            <span class="hbar-value">{{ t.count }}</span>
+          </div>
+        } @empty { <p class="muted small">Aucune activité sur la période.</p> }
+      </section>
+
+      <section class="panel">
+        <div class="panel-title"><mat-icon>outgoing_mail</mat-icon> Les candidatures, de l'envoi à la réponse</div>
+        @for (s of statusOrder; track s) {
+          <div class="hbar">
+            <span class="hbar-label">{{ s }}</span>
+            <div class="meter"><div [class]="'tone-' + s" [style.width.%]="(d.applications.by_status[s] || 0) / maxStatus() * 100"></div></div>
+            <span class="hbar-value">{{ d.applications.by_status[s] || 0 }}</span>
+          </div>
+        }
+      </section>
+
+      <section class="panel">
+        <div class="panel-title"><mat-icon>work</mat-icon> Métiers les plus visés</div>
+        @for (j of d.top_jobs; track j.name; let i = $index) {
+          <div class="rank"><span class="pos">{{ i + 1 }}</span><span class="what">{{ j.name }}</span><span class="muted">{{ j.count }}</span></div>
+        } @empty { <p class="muted small">Pas encore de recherche.</p> }
+        <div class="label">Départements</div>
+        @for (dep of d.top_departements; track dep.name) { <span class="chip">{{ dep.name }} · {{ dep.count }}</span> }
+        @empty { <p class="muted small">—</p> }
+      </section>
+
+      <section class="panel">
+        <div class="panel-title"><mat-icon>thumbs_up_down</mat-icon> Avis des étudiants</div>
+        @for (f of feedbackTabs(); track f[0]) {
+          <div class="hbar">
+            <span class="hbar-label">{{ f[0] }}</span>
+            <div class="meter"><div class="tone-entretien" [style.width.%]="(f[1].share_useful || 0) * 100"></div></div>
+            <span class="hbar-value">{{ f[1].useful }}/{{ f[1].votes }}</span>
+          </div>
+        } @empty { <p class="muted small">Aucun avis pour l'instant : les boutons 👍/👎 sont sous le conseiller, les compétences et les entreprises.</p> }
+        <div class="label">La plateforme</div>
+        <div class="small">
+          <span class="chip" [class.ok]="d.platform.graph.backend === 'neo4j'">Graphe {{ d.platform.graph.backend }}</span>
+          <span class="chip" [class.ok]="d.platform.model.available">Modèle {{ d.platform.model.name }}</span>
+          <span class="chip">{{ d.platform.graph.companies }} entreprises dans le graphe</span>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel table-panel">
+      <div class="panel-title"><mat-icon>group</mat-icon> Comptes</div>
+      <table class="simple">
+        <thead><tr><th>Compte</th><th>Inscrit le</th><th>Dernière connexion</th><th>Actions</th><th>Candidatures</th><th>Rôle</th><th></th></tr></thead>
+        <tbody>
+          @for (p of d.people; track p.id) {
+            <tr>
+              <td><strong>{{ p.name || '—' }}</strong><div class="small muted">{{ p.email }}</div></td>
+              <td>{{ p.created_at | date:'dd/MM/yyyy' }}</td>
+              <td>{{ p.last_login ? (p.last_login | date:'dd/MM HH:mm') : '—' }}</td>
+              <td>{{ p.events }}</td>
+              <td>{{ p.applications }}</td>
+              <td><span class="chip" [class.primary]="p.role === 'admin'">{{ p.role === 'admin' ? 'admin' : 'étudiant' }}</span></td>
+              <td class="actions">
+                @if (p.email !== auth.user()?.email) {
+                  <button mat-icon-button (click)="setRole(p.id, p.role === 'admin' ? 'student' : 'admin')"
+                          [matTooltip]="p.role === 'admin' ? 'Retirer le rôle admin' : 'Nommer admin'">
+                    <mat-icon>{{ p.role === 'admin' ? 'remove_moderator' : 'add_moderator' }}</mat-icon></button>
+                  <button mat-icon-button class="danger" (click)="remove(p.id)"
+                          [matTooltip]="confirm() === p.id ? 'Cliquer encore pour supprimer définitivement' : 'Supprimer le compte et ses données'">
+                    <mat-icon>{{ confirm() === p.id ? 'warning' : 'delete' }}</mat-icon></button>
+                } @else { <span class="small muted">toi</span> }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+
+    <section class="panel">
+      <div class="panel-title"><mat-icon>history</mat-icon> Dernières actions</div>
+      <ol class="feed">
+        @for (e of events(); track $index) {
+          <li>
+            <mat-icon>{{ icon(e.type) }}</mat-icon>
+            <span class="what"><strong>{{ e.label }}</strong> <span class="muted">· {{ e.user }}</span>
+              @if (metaText(e.meta)) { <span class="small muted"> — {{ metaText(e.meta) }}</span> }</span>
+            <span class="small muted when">{{ e.at | date:'dd/MM HH:mm' }}</span>
+          </li>
+        } @empty { <li class="muted">Rien pour l'instant.</li> }
+      </ol>
+    </section>
+  } @else {
+    <div class="panel empty"><mat-icon>hourglass_top</mat-icon><p>Chargement…</p></div>
+  }
+</div>

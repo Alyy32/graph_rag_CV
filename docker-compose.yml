@@ -16,6 +16,7 @@ services:
     environment:
       NEO4J_URI: ${DOCKER_NEO4J_URI:-bolt://host.docker.internal:7687}
       REASONER_URL: http://host.docker.internal:11434/api/chat
+      MONGODB_URI: ${DOCKER_MONGODB_URI:-mongodb://host.docker.internal:27017}
       CORS_ORIGINS: http://localhost:8080
     extra_hosts:
       - "host.docker.internal:host-gateway"

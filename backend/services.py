@@ -313,11 +313,11 @@ def write_letter(report, company: dict, path: dict, target_job: str, cv_text: st
 
 
 # -------------------------------------------------------------- applications
-def application_view(item: dict) -> dict:
+def application_view(item: dict, tracker=None) -> dict:
     from datetime import date
     from src.cv_pipeline.companies import display_name, official_page
     from src.cv_pipeline.tracker import follow_up_mailto
-    tracker = runtime.tracker()
+    tracker = tracker or runtime.tracker()
     follow = tracker.follow_up_on(item)
     return item | {"display_name": display_name(item["name"]),
                    "official_page": official_page(item["siren"]) if re.fullmatch(r"\d{9}", item["siren"] or "") else "",
@@ -326,9 +326,9 @@ def application_view(item: dict) -> dict:
                    "follow_up_mailto": follow_up_mailto(item) if follow else None}
 
 
-def applications() -> dict:
-    tracker = runtime.tracker()
-    return {"items": [application_view(i) for i in tracker.all()],
+def applications(tracker=None) -> dict:
+    tracker = tracker or runtime.tracker()
+    return {"items": [application_view(i, tracker) for i in tracker.all()],
             "summary": tracker.summary()}
 
 

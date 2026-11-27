@@ -24,8 +24,9 @@ class Jobs:
         self._jobs: dict = {}
         self._lock = threading.Lock()
 
-    def start(self, kind: str, work, *args, **kwargs) -> dict:
-        job = {"id": uuid.uuid4().hex[:12], "kind": kind, "status": "running",
+    def start(self, kind: str, work, *args, owner=None, **kwargs) -> dict:
+        """`owner`: the account that started it -- only that account can read it."""
+        job = {"id": uuid.uuid4().hex[:12], "kind": kind, "status": "running", "owner": owner,
                "progress": {}, "partial": None, "result": None, "error": None,
                "started": time.time(), "finished": None}
 
@@ -52,9 +53,11 @@ class Jobs:
         threading.Thread(target=run, daemon=True, name=f"job-{kind}").start()
         return self.view(job)
 
-    def get(self, job_id: str) -> dict | None:
+    def get(self, job_id: str, owner=None) -> dict | None:
         job = self._jobs.get(job_id)
-        return self.view(job) if job else None
+        if not job or (job.get("owner") is not None and job["owner"] != owner):
+            return None
+        return self.view(job)
 
     @staticmethod
     def view(job: dict) -> dict:

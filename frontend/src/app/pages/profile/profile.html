@@ -89,4 +89,20 @@
       </a>
     }
   </div>
+
+  <section class="panel account">
+    <div class="panel-title"><mat-icon>manage_accounts</mat-icon> Mon compte</div>
+    <div class="row">
+      <mat-slide-toggle [checked]="!!auth.user()?.keep_cv" (change)="setKeepCv($event.checked)">
+        Garder mon CV dans mon compte
+      </mat-slide-toggle>
+      <span class="small muted">{{ auth.user()?.keep_cv ? 'Ton CV est enregistré avec ton compte, tu le retrouves partout.' : 'Ton CV reste seulement dans ce navigateur.' }}</span>
+    </div>
+    <div class="row danger">
+      <span class="small muted">Supprimer ton compte efface ton profil, ton CV enregistré, tes candidatures et ton historique.</span>
+      <span class="spacer"></span>
+      <button mat-stroked-button class="delete" (click)="deleteAccount()">
+        <mat-icon>delete_forever</mat-icon> {{ confirmDelete() ? 'Confirmer la suppression' : 'Supprimer mon compte' }}</button>
+    </div>
+  </section>
 </div>

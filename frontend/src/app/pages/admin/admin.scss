@@ -1,0 +1,44 @@
+.kpis { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); margin-bottom: var(--gap); }
+.panel { margin-bottom: var(--gap); }
+.cols { margin-bottom: 0; }
+.cols .panel { margin: 0; }
+.cols + .panel { margin-top: var(--gap); }
+
+.chart { height: 160px; display: flex; align-items: flex-end; gap: 3px; padding: 8px 0;
+  border-bottom: 1px solid var(--mat-sys-outline-variant); }
+.bar-slot { flex: 1; height: 100%; display: flex; align-items: flex-end; }
+.bar { width: 100%; min-height: 2px; border-radius: 4px 4px 0 0;
+  background: linear-gradient(180deg, var(--mat-sys-primary), var(--mat-sys-tertiary)); transition: height .3s; }
+.bar.empty { background: var(--mat-sys-surface-container-highest); }
+.axis { display: flex; justify-content: space-between; margin-top: 6px; }
+
+.hbar { display: grid; grid-template-columns: 190px 1fr 50px; gap: 12px; align-items: center; padding: 6px 0; }
+.hbar-label { display: flex; align-items: center; gap: 8px; font: var(--mat-sys-body-medium); }
+.hbar-label mat-icon { font-size: 18px; width: 18px; height: 18px; color: var(--mat-sys-on-surface-variant); }
+.hbar-value { text-align: right; font: var(--mat-sys-label-large); }
+.meter { height: 10px; border-radius: 5px; }
+.meter > div { border-radius: 5px; }
+.tone-entretien, .tone-offre { background: #12b76a !important; }
+.tone-refus { background: #f04438 !important; }
+.tone-relancée { background: #f79009 !important; }
+.tone-abandonnée { background: var(--mat-sys-outline) !important; }
+
+.rank { display: flex; gap: 12px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--mat-sys-outline-variant); }
+.rank .pos { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: var(--mat-sys-label-small);
+  background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
+.rank .what { flex: 1; }
+
+.table-panel { overflow-x: auto; }
+.actions { white-space: nowrap; text-align: right; }
+.danger { color: var(--bad); }
+td .chip { margin: 0; }
+
+.feed { list-style: none; margin: 0; padding: 0; max-height: 420px; overflow-y: auto; }
+.feed li { display: flex; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--mat-sys-outline-variant); }
+.feed li mat-icon { color: var(--mat-sys-primary); flex: none; }
+.feed .what { flex: 1; min-width: 0; }
+.feed .when { white-space: nowrap; }
+
+@media (max-width: 720px) {
+  .hbar { grid-template-columns: 120px 1fr 40px; }
+}
