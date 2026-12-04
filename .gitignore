@@ -47,3 +47,7 @@ data/dns_dead.txt
 
 # onglet Entreprises : historique des entreprises proposées et cache des pages, local
 data/platform/
+
+# questions et réponses des modèles comparés sur Kaggle : régénérables
+kaggle_llm/prompts.json
+kaggle_llm/results/
