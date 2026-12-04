@@ -22,7 +22,7 @@ _prefetch: threading.Thread | None = None
 
 # ------------------------------------------------------------------- health
 def health() -> dict:
-    from src.cv_pipeline.reasoner import MODEL, Reasoner
+    from src.cv_pipeline.reasoner import MODEL, Reasoner, is_remote
     try:
         stats = runtime.light_graph().stats()
     except Exception as problem:                         # noqa: BLE001 - reported
@@ -39,7 +39,8 @@ def health() -> dict:
                       "skills": stats.get("skills", 0),
                       "relations": stats.get("relations", 0),
                       "companies": companies},
-            "model": {"name": MODEL, "available": Reasoner().available()},
+            "model": {"name": MODEL, "available": Reasoner().available(),
+                      "remote": is_remote(Reasoner().url)},
             "models_loaded": runtime.state["ready"], "loading": runtime.state["loading"],
             "error": runtime.state["error"]}
 

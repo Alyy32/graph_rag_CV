@@ -56,23 +56,49 @@ if (-not (PortOpen 7687)) {
 }
 if (PortOpen 7687) { Ok 'Neo4j répond sur le port 7687' }
 
-# 3. Ollama ---------------------------------------------------------------
-Step 'Modèle local (Ollama)'
-$tags = Http 'http://127.0.0.1:11434/api/tags'
-if (-not $tags) {
-    $ollama = (Get-Command ollama -ErrorAction SilentlyContinue).Source
-    $app = Join-Path $env:LOCALAPPDATA 'Programs\Ollama\ollama app.exe'
-    if (Test-Path $app) { Start-Process $app }
-    elseif ($ollama) { Start-Process $ollama -ArgumentList 'serve' -WindowStyle Hidden }
-    else { Warn 'Ollama n''est pas installé : la plateforme marchera sans déduction ni conseiller.' }
-    for ($i = 0; $i -lt 20 -and -not $tags; $i++) { Start-Sleep -Seconds 1; $tags = Http 'http://127.0.0.1:11434/api/tags' }
+# 3. Modèle ---------------------------------------------------------------
+# Sur ce PC (Ollama), ou hébergé ailleurs (Kaggle...) si .env donne REASONER_URL.
+function EnvValue([string]$name) {
+    $line = Get-Content (Join-Path $Root '.env') -ErrorAction SilentlyContinue | Where-Object { $_ -match "^$name=" } | Select-Object -First 1
+    if ($line) { return ($line -split '=', 2)[1].Trim().Trim('"') } else { return '' }
 }
-if ($tags) {
-    $names = @($tags.models | ForEach-Object { $_.name })
-    if ($names -contains 'qwen3.5:9b') { Ok 'Ollama tourne, qwen3.5:9b est là' }
-    else { Warn "Ollama tourne mais qwen3.5:9b manque : lance  ollama pull qwen3.5:9b" }
+$modelUrl = EnvValue 'REASONER_URL'
+$modelName = EnvValue 'REASONER_MODEL'; if (-not $modelName) { $modelName = 'qwen3.5:9b' }
+$modelKey = EnvValue 'REASONER_API_KEY'
+$remote = $modelUrl -and ([uri]$modelUrl).Host -notin @('127.0.0.1', 'localhost')
+
+if ($remote) {
+    Step "Modèle distant ($modelName)"
+    $root = $modelUrl -replace '/api/.*$', ''
+    $headers = @{}; if ($modelKey) { $headers['Authorization'] = "Bearer $modelKey" }
+    $tags = $null
+    try { $tags = Invoke-RestMethod -Uri "$root/api/tags" -Headers $headers -TimeoutSec 15 } catch { }
+    if ($tags) {
+        $names = @($tags.models | ForEach-Object { $_.name })
+        if ($names -contains $modelName) { Ok "Le modèle distant répond : $modelName" }
+        else { Warn "Le serveur répond mais n'a pas $modelName (il a : $($names -join ', '))." }
+    } else {
+        Warn 'Le modèle distant ne répond pas : le notebook Kaggle est-il lancé, et l''adresse du .env à jour ?'
+        Warn 'La déduction et le conseiller seront indisponibles tant qu''il ne répond pas.'
+    }
 } else {
-    Warn 'Ollama ne répond pas : déduction et conseiller indisponibles.'
+    Step 'Modèle local (Ollama)'
+    $tags = Http 'http://127.0.0.1:11434/api/tags'
+    if (-not $tags) {
+        $ollama = (Get-Command ollama -ErrorAction SilentlyContinue).Source
+        $app = Join-Path $env:LOCALAPPDATA 'Programs\Ollama\ollama app.exe'
+        if (Test-Path $app) { Start-Process $app }
+        elseif ($ollama) { Start-Process $ollama -ArgumentList 'serve' -WindowStyle Hidden }
+        else { Warn 'Ollama n''est pas installé : la plateforme marchera sans déduction ni conseiller.' }
+        for ($i = 0; $i -lt 20 -and -not $tags; $i++) { Start-Sleep -Seconds 1; $tags = Http 'http://127.0.0.1:11434/api/tags' }
+    }
+    if ($tags) {
+        $names = @($tags.models | ForEach-Object { $_.name })
+        if ($names -contains $modelName) { Ok "Ollama tourne, $modelName est là" }
+        else { Warn "Ollama tourne mais $modelName manque : lance  ollama pull $modelName" }
+    } else {
+        Warn 'Ollama ne répond pas : déduction et conseiller indisponibles.'
+    }
 }
 
 # 4. Interface Angular ----------------------------------------------------

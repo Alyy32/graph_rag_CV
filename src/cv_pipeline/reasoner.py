@@ -36,6 +36,7 @@ import json
 import os
 import re
 import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 
@@ -48,6 +49,22 @@ from dataclasses import dataclass
 OLLAMA_URL = os.environ.get("REASONER_URL", "http://127.0.0.1:11434/api/chat")
 MODEL = os.environ.get("REASONER_MODEL", "qwen3.5:9b")
 TIMEOUT = 180
+
+
+def auth_headers() -> dict:
+    """The access key of a model hosted elsewhere (REASONER_API_KEY), when there is one.
+
+    A model on a rented or borrowed GPU is reachable from the internet, so it
+    sits behind a key; Ollama on this PC needs none.
+    """
+    key = os.environ.get("REASONER_API_KEY", "")
+    return {"Authorization": f"Bearer {key}"} if key else {}
+
+
+def is_remote(url: str) -> bool:
+    """True when the model is not on this machine."""
+    host = urllib.parse.urlparse(url).hostname or ""
+    return host not in ("127.0.0.1", "localhost", "::1", "")
 MAX_REQUIREMENTS = 40      # keep the prompt short enough to stay reliable
 MAX_SENTENCES = 30
 
@@ -131,7 +148,8 @@ class Reasoner:
         """Is a local model actually reachable? Checked without generating."""
         try:
             root = self.url.rsplit("/api/", 1)[0]
-            with urllib.request.urlopen(f"{root}/api/tags", timeout=5) as response:
+            request = urllib.request.Request(f"{root}/api/tags", headers=auth_headers())
+            with urllib.request.urlopen(request, timeout=8) as response:
                 tags = json.loads(response.read())
             names = {model.get("name", "") for model in tags.get("models", [])}
             return any(name.startswith(self.model.split(":")[0]) for name in names)
@@ -162,7 +180,7 @@ class Reasoner:
             body["think"] = self.think
         request = urllib.request.Request(
             self.url, data=json.dumps(body).encode("utf-8"),
-            headers={"Content-Type": "application/json"})
+            headers={"Content-Type": "application/json", **auth_headers()})
         with urllib.request.urlopen(request, timeout=self.timeout) as response:
             reply = json.loads(response.read())
         message = reply.get("message", {})

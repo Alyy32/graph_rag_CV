@@ -52,7 +52,7 @@
       </div>
       <div class="health">
         <span class="dot" [class.on]="modelOk()" [class.off]="status.health() && !modelOk()"></span>
-        <span>Modèle local {{ status.health()?.model?.name ?? '' }}</span>
+        <span>Modèle {{ status.health()?.model?.remote ? 'distant' : 'local' }} {{ status.health()?.model?.name ?? '' }}</span>
       </div>
       @if (status.health(); as h) {
         <div class="figures">{{ h.graph.occupations | number }} métiers · {{ h.graph.skills | number }} compétences · {{ h.graph.companies }} entreprises</div>

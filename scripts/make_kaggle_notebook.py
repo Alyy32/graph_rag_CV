@@ -9,8 +9,9 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "kaggle_llm" / "benchmark.py"
-TARGET = ROOT / "kaggle_llm" / "benchmark.ipynb"
+import sys
+SOURCE = ROOT / "kaggle_llm" / (sys.argv[1] if len(sys.argv) > 1 else "benchmark.py")
+TARGET = SOURCE.with_suffix(".ipynb")
 
 
 def cells(text: str):

@@ -29,6 +29,8 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
 
+from src.cv_pipeline.reasoner import auth_headers
+
 URL = os.environ.get("REASONER_URL", "http://127.0.0.1:11434/api/chat")
 MODEL = os.environ.get("AGENT_MODEL", os.environ.get("REASONER_MODEL", "qwen3.5:9b"))
 # The agent's conversation carries the CV and tool results, so it needs more
@@ -141,7 +143,7 @@ class CareerAgent:
                             "num_predict": 4096}}
         request = urllib.request.Request(
             self.url, data=json.dumps(body).encode("utf-8"),
-            headers={"Content-Type": "application/json"})
+            headers={"Content-Type": "application/json", **auth_headers()})
         try:
             with urllib.request.urlopen(request, timeout=600) as response:
                 return json.loads(response.read())["message"]

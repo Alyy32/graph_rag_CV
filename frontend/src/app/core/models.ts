@@ -28,7 +28,7 @@ export interface OfferSearch {
 
 export interface Health {
   graph: { backend: string; occupations: number; skills: number; relations: number; companies: number };
-  model: { name: string; available: boolean };
+  model: { name: string; available: boolean; remote?: boolean };
   models_loaded: boolean;
   loading: boolean;
   error: string;

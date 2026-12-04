@@ -117,6 +117,27 @@ docker compose up --build
 Puis http://localhost:8080. L'ancienne interface Gradio reste disponible
 (`python app.py`, port 7860) pour une démonstration sans Node.
 
+## Un gros modèle sur Kaggle (2 × T4)
+
+Le PC (8 Go) ne tient pas plus de ~9 milliards de paramètres. Le notebook
+`kaggle_llm/serve.ipynb` fait tourner un modèle bien plus gros (qwen3.5:27b par défaut, ~17 Go)
+sur les deux GPU de Kaggle et l'ouvre à la plateforme par une adresse https temporaire,
+**protégée par une clé** (un relais refuse toute requête sans elle ; Ollama n'a pas
+d'authentification). La plateforme reste sur le PC, seules les questions au modèle partent.
+
+1. Kaggle : importer `serve.ipynb`, *Accelerator* = GPU T4 x2, *Internet* = On, puis *Run All*
+   (téléphone vérifié requis). Laisser l'onglet ouvert : la session s'arrête au bout de 12 h au plus.
+2. Le notebook affiche trois lignes (`REASONER_URL`, `REASONER_MODEL`, `REASONER_API_KEY`) :
+   les copier dans `.env`, puis relancer `lancer.bat`. La barre latérale indique « Modèle distant ».
+3. Pour revenir au modèle local : enlever ces trois lignes.
+
+L'adresse change à chaque session. Les extraits de CV envoyés au modèle transitent par Kaggle et
+Cloudflare : avec de vrais étudiants, le dire sur la page. Si le modèle distant ne répond pas,
+la déduction et le conseiller sont simplement indisponibles, rien n'est inventé.
+
+Pour **mesurer** ce que gagne un gros modèle (et lequel tient sur 2 × T4), voir
+`kaggle_llm/benchmark.ipynb`, `scripts/kaggle_export.py` et `scripts/kaggle_score.py`.
+
 ## Comptes et administration
 
 Chaque étudiant crée un compte (e-mail + mot de passe) : son profil et ses candidatures le
