@@ -190,7 +190,7 @@ class _Scripted(Reasoner):
     """A reasoner whose model answers from a script, never from a network."""
 
     def __init__(self, answers):
-        super().__init__()
+        super().__init__(url="http://127.0.0.1:11434/api/chat")   # pair by pair, whatever .env says
         self.answers = list(answers)
         self.asked = []
 

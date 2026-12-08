@@ -103,6 +103,22 @@ Exemple : « J'ai corrigé les bugs signalés par les utilisateurs » démontre
 « debug software ».
 Réponds uniquement {"demontre": true} ou {"demontre": false}."""
 
+# The same question for a numbered list of pairs, for a large hosted model (one
+# call instead of one per pair). The model may only return pair numbers.
+BATCH_SYSTEM = """Tu évalues si des phrases de CV démontrent des compétences professionnelles.
+On te donne une liste numérotée de paires (phrase, compétence). Une phrase démontre
+une compétence si la personne a manifestement exercé cette compétence pour faire ce
+qu'elle décrit, même sans la nommer.
+Exemple : « J'ai corrigé les bugs signalés par les utilisateurs » démontre
+« debug software ». « J'ai rédigé le guide utilisateur » ne démontre pas
+« debug software ».
+Juge chaque paire séparément. Dans le doute, n'inclus pas la paire : une compétence
+déclarée à tort masque une vraie lacune.
+Réponds uniquement {"demontre": [numéros des paires démontrées]}, ou {"demontre": []}."""
+BATCH_SCHEMA = {"type": "object",
+                "properties": {"demontre": {"type": "array", "items": {"type": "integer"}}},
+                "required": ["demontre"]}
+
 # The whole of what the model may say about a pair: one boolean.
 PAIR_SCHEMA = {"type": "object",
                "properties": {"demontre": {"type": "boolean"}},
@@ -328,6 +344,50 @@ class Reasoner:
             self.think = previous_think
         return self.read_verdict(raw)
 
+    def deduce_batch(self, pairs, chunk: int = 60):
+        """All the pairs in one question per chunk: a large hosted model handles a
+        numbered list, and one call instead of forty is what makes deduction take
+        seconds rather than minutes on a rate-limited endpoint.
+
+        Same guard as the pair-by-pair path: the model may only return numbers of
+        pairs it was given; any other number is dropped and counted as rejected.
+        Returns the accepted Deductions, or None when a reply cannot be read --
+        the caller then asks pair by pair, so nothing is lost silently.
+        """
+        verdicts, rejected = {}, 0
+        for start in range(0, len(pairs), chunk):
+            part = pairs[start:start + chunk]
+            user = "\n".join(f"{i}. Phrase : {sentence}\n   Compétence : {requirement['label']}"
+                             for i, (requirement, sentence) in enumerate(part, 1))
+            previous = (self._format, self.think)
+            self._format, self.think = BATCH_SCHEMA, False
+            try:
+                raw = self.generate(BATCH_SYSTEM, user)
+            except Exception:                    # noqa: BLE001 - fall back to pair by pair
+                return None
+            finally:
+                self._format, self.think = previous
+            block = re.search(r"\{.*\}", raw or "", re.S)
+            try:
+                chosen = json.loads(block.group(0)).get("demontre") if block else None
+            except (ValueError, AttributeError):
+                chosen = None
+            if not isinstance(chosen, list):
+                return None
+            for number in chosen:
+                if isinstance(number, int) and 1 <= number <= len(part):
+                    verdicts[start + number - 1] = True
+                else:
+                    rejected += 1                # a number that was never offered
+        accepted, held = [], set()
+        for index, (requirement, sentence) in enumerate(pairs):
+            if verdicts.get(index) and requirement["uri"] not in held:
+                held.add(requirement["uri"])
+                accepted.append(Deduction(uri=requirement["uri"], label=requirement["label"],
+                                          sentence=sentence))
+        self.last_judged, self.last_rejected = len(pairs), rejected
+        return accepted
+
     def deduce_pairs(self, pairs) -> list:
         """Judge (requirement, sentence) pairs the retriever proposed.
 
@@ -335,6 +395,12 @@ class Reasoner:
         A failed call or a malformed reply counts as "no": the requirement then
         stays missing, which is the safe direction.
         """
+        from src.cv_pipeline import llm_http
+        if (llm_http.is_openai(self.url) and len(pairs) > 1
+                and os.environ.get("REASONER_BATCH", "1") not in ("0", "false", "no")):
+            batched = self.deduce_batch(pairs)
+            if batched is not None:
+                return batched
         self.last_raw, self.last_rejected, self.last_judged = "", 0, 0
         accepted, held = [], set()
         for requirement, sentence in pairs:

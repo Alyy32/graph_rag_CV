@@ -24,7 +24,7 @@ export class Api {
   }
 
   objective(cvText: string) {
-    return this.http.post<{ objective: Objective | null }>(`${API}/cv/objective`, { cv_text: cvText });
+    return this.http.post<{ objective: Objective | null; titles?: string[] }>(`${API}/cv/objective`, { cv_text: cvText });
   }
 
   matchExperiences(experiences: string[], topN = 5, useReranker = true, threshold: number | null = null) {

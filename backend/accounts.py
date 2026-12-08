@@ -84,6 +84,24 @@ class AccountTracker(Tracker):
             upsert=True)
 
 
+# ------------------------------------------------------- companies already shown
+def get_shown(user: dict) -> dict:
+    """The companies this student was already shown: siren -> website."""
+    doc = database().shown.find_one({"_id": user["_id"]}) or {}
+    return {item["siren"]: item.get("website", "") for item in doc.get("items", [])}
+
+
+def save_shown(user: dict, shown: dict):
+    database().shown.update_one(
+        {"_id": user["_id"]},
+        {"$set": {"items": [{"siren": s, "website": w} for s, w in shown.items()],
+                  "updated_at": datetime.now(timezone.utc)}}, upsert=True)
+
+
+def reset_shown(user: dict):
+    database().shown.delete_one({"_id": user["_id"]})
+
+
 # ---------------------------------------------------------------- deletion
 def delete_account(user_id):
     """Everything the platform holds about one account."""
@@ -91,6 +109,7 @@ def delete_account(user_id):
     for collection in (db.sessions, db.events):
         collection.delete_many({"user_id": user_id})
     db.profiles.delete_one({"_id": user_id})
+    db.shown.delete_one({"_id": user_id})
     db.applications.delete_one({"_id": user_id})
     db.users.delete_one({"_id": user_id})
 

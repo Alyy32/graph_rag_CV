@@ -28,7 +28,7 @@ export function mailtoWith(email: string, targetJob: string, body: string): stri
       @if (writing()) {
         <div class="writing">
           <mat-icon>edit_note</mat-icon>
-          <p>Le modèle local lit le site de l'entreprise et ton CV, puis écrit la lettre…</p>
+          <p>Le modèle de langage lit le site de l'entreprise et ton CV, puis écrit la lettre…</p>
           <mat-progress-bar mode="indeterminate" />
           <span class="small muted">{{ seconds() }} s · 15 à 40 s en général</span>
         </div>

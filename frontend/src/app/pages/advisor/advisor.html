@@ -2,7 +2,7 @@
   <header class="page-head">
     <div>
       <h1>Ton conseiller</h1>
-      <p>Un agent qui tourne en local (qwen3.5:9b). Il lit ton CV, compare tes compétences au métier
+      <p>Un agent appuyé sur un modèle de langage. Il lit ton CV, compare tes compétences au métier
         que tu vises et cherche des entreprises dans le graphe. Sous chaque réponse, l'audit montre
         ce qu'il a consulté et vérifie qu'il n'a rien inventé.</p>
     </div>
@@ -70,7 +70,7 @@
         @if (thinking()) {
           <div class="bubble assistant pending">
             <mat-progress-bar mode="indeterminate" />
-            <span class="small muted">{{ step() || 'Le conseiller réfléchit' }} · {{ seconds() }} s (jusqu'à 2 min en local)</span>
+            <span class="small muted">{{ step() || 'Le conseiller réfléchit' }} · {{ seconds() }} s (jusqu'à 2 min)</span>
           </div>
         }
       </div>

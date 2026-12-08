@@ -703,12 +703,17 @@ class CompanyRecommender:
 
     def next_batch(self, skill_uris, target: dict | None = None,
                    departement: str | None = None, size: int = BATCH_SIZE,
-                   progress=None) -> dict:
+                   progress=None, shown: dict | None = None) -> dict:
+        """The next companies for this student. `shown` is what this student was
+        already shown (per account); without it, the shared ledger's list is used.
+        The sites already examined (`tried`) stay shared either way, so no site is
+        crawled twice whoever asks."""
+        seen = self.ledger.shown if shown is None else shown
         self.finder.fetcher.clear()
         occupations = self.occupations(skill_uris, target)
         if not occupations:
             return {"occupations": [], "companies": [], "collected": 0}
-        exclude = list(self.ledger.shown)
+        exclude = list(seen)
         query = [{"uri": o["uri"], "weight": o["weight"],
                   "shared_skills": o["shared_skills"]} for o in occupations]
 
@@ -734,13 +739,14 @@ class CompanyRecommender:
 
         for row in companies:
             company = row["company"]
-            self.ledger.shown[company["siren"]] = company.get("website", "")
+            seen[company["siren"]] = company.get("website", "")
         self.ledger.save()
         return {"occupations": occupations, "companies": companies, "collected": collected,
                 "exhausted": exhausted}
 
     def in_graph(self, skill_uris, target: dict | None = None,
-                 departement: str | None = None, size: int = BATCH_SIZE) -> list:
+                 departement: str | None = None, size: int = BATCH_SIZE,
+                 shown: dict | None = None) -> list:
         """What the graph can recommend right now, with no side effect.
 
         Lets the interface show these at once while a collection runs, instead
@@ -749,10 +755,12 @@ class CompanyRecommender:
         occupations = self.occupations(skill_uris, target)
         query = [{"uri": o["uri"], "weight": o["weight"],
                   "shared_skills": o["shared_skills"]} for o in occupations]
-        return self._recommend(query, list(self.ledger.shown), size, departement) if query else []
+        seen = self.ledger.shown if shown is None else shown
+        return self._recommend(query, list(seen), size, departement) if query else []
 
     def prefetch(self, skill_uris, target: dict | None = None,
-                 departement: str | None = None, size: int = BATCH_SIZE) -> int:
+                 departement: str | None = None, size: int = BATCH_SIZE,
+                 shown: dict | None = None) -> int:
         """Collect the next batch into the graph ahead of time, showing nothing.
 
         Collecting runs at about one usable company per 30 s -- most sites
@@ -765,7 +773,8 @@ class CompanyRecommender:
             return 0
         query = [{"uri": o["uri"], "weight": o["weight"],
                   "shared_skills": o["shared_skills"]} for o in occupations]
-        waiting = self._recommend(query, list(self.ledger.shown), size, departement)
+        seen = self.ledger.shown if shown is None else shown
+        waiting = self._recommend(query, list(seen), size, departement)
         if len(waiting) >= size:
             return 0
         chosen = [o for o in occupations if o["chosen"]] or occupations[:2]

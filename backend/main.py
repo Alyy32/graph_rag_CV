@@ -257,8 +257,10 @@ async def cv_pdf(user: Me, file: UploadFile = File(...)):
 
 @app.post("/api/cv/objective")
 def cv_objective(request: CvText, user: Me):
-    """The objective sentence of a pasted CV: what internship, which job, when."""
-    return {"objective": services.objective(request.cv_text)}
+    """The objective sentence of a pasted CV (what internship, which job, when) and
+    the job titles it lists -- the same reading as for a PDF, from the text."""
+    return {"objective": services.objective(request.cv_text),
+            "titles": services.titles_of(request.cv_text)}
 
 
 @app.post("/api/occupations/match")
@@ -296,7 +298,8 @@ def companies(request: CompanySearch, user: Me):
     _need_job(request.target_job, request.target_uri)
     accounts.log("companies", user, target_job=request.target_job, departement=request.departement)
     return jobs.start("companies", services.search_companies, request.target_job,
-                      request.departement, request.cv_text, request.target_uri, owner=str(user["_id"]))
+                      request.departement, request.cv_text, request.target_uri, user=user,
+                      owner=str(user["_id"]))
 
 
 @app.post("/api/offers/search")
@@ -309,7 +312,13 @@ def offers(request: OfferSearch, user: Me):
 
 @app.post("/api/companies/reset")
 def companies_reset(user: Me):
-    return services.reset_companies()
+    return services.reset_companies(user)
+
+
+def _company_name(company: dict) -> str:
+    """The name as the pages show it, not the raw registry spelling."""
+    from src.cv_pipeline.companies import display_name
+    return display_name(company.get("name") or "")
 
 
 @app.post("/api/letters")
@@ -317,7 +326,7 @@ def letters(request: LetterRequest, user: Me):
     _need_cv(request.cv_text)
     if not request.company.get("email"):
         raise HTTPException(422, "Cette entreprise n'a pas d'adresse publiée.")
-    accounts.log("letter", user, company=request.company.get("name"), target_job=request.target_job)
+    accounts.log("letter", user, company=_company_name(request.company), target_job=request.target_job)
     return jobs.start("letter", services.write_letter, request.company, request.path,
                       request.target_job, request.cv_text, owner=str(user["_id"]))
 
@@ -343,7 +352,7 @@ def add_application(request: NewApplication, user: Me):
     tracker = tracker_of(user)
     item = tracker.record(request.company, request.target_job, request.letter,
                           personalised=request.personalised)
-    accounts.log("application", user, company=request.company.get("name"),
+    accounts.log("application", user, company=_company_name(request.company),
                  target_job=request.target_job, kind="personnalisée" if request.personalised else "standard")
     return services.application_view(item, tracker)
 

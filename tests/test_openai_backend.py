@@ -155,3 +155,38 @@ def test_calls_are_spaced_under_the_rate_limit(monkeypatch):
     for _ in range(3):
         llm_http._wait_for_slot()
     assert waited, "the third call within a minute must wait"
+
+
+# ------------------------------------------------- deduction in one call
+REQ = [{"uri": "u1", "label": "debug software"}, {"uri": "u2", "label": "data science"},
+       {"uri": "u1", "label": "debug software"}]
+PAIRS = [(REQ[0], "J'ai corrigé les bugs."), (REQ[1], "J'ai rédigé un guide."),
+         (REQ[2], "J'ai débogué l'API.")]
+
+
+def test_all_pairs_are_judged_in_one_call_and_one_per_requirement(server):
+    server.script = [reply('{"demontre": [1, 3]}')]
+    r = Reasoner(model="m", url=server.url)
+    held = r.deduce_pairs(PAIRS)
+    assert len(server.requests) == 1                                  # one call, not three
+    assert [(d.uri, d.sentence) for d in held] == [("u1", "J'ai corrigé les bugs.")]
+
+
+def test_a_number_that_was_never_offered_is_dropped(server):
+    server.script = [reply('{"demontre": [2, 9, "x"]}')]
+    r = Reasoner(model="m", url=server.url)
+    held = r.deduce_pairs(PAIRS)
+    assert [d.uri for d in held] == ["u2"] and r.last_rejected == 2
+
+
+def test_an_unreadable_list_falls_back_to_pair_by_pair(server):
+    server.script = [reply("je ne sais pas")] + [reply('{"demontre": false}')] * 3
+    held = Reasoner(model="m", url=server.url).deduce_pairs(PAIRS)
+    assert held == [] and len(server.requests) == 4
+
+
+def test_the_batch_can_be_switched_off(server, monkeypatch):
+    monkeypatch.setenv("REASONER_BATCH", "0")
+    server.script = [reply('{"demontre": false}')] * 3
+    Reasoner(model="m", url=server.url).deduce_pairs(PAIRS)
+    assert len(server.requests) == 3

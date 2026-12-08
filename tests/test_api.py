@@ -144,7 +144,7 @@ def test_a_target_naming_no_job_is_refused_before_any_search(client):
 def test_a_chosen_occupation_skips_the_text(client, monkeypatch):
     seen = {}
 
-    def fake(report, target_job, departement, cv_text, target_uri):
+    def fake(report, target_job, departement, cv_text, target_uri, user=None):
         seen.update(target_job=target_job, target_uri=target_uri)
         return {"companies": []}
 
@@ -160,7 +160,7 @@ def test_the_objective_is_read_from_pasted_text(client):
         "Étudiant en génie énergétique, à la recherche d'un stage de 6 mois en efficacité énergétique."}).json()
     assert body["objective"]["job"] == "efficacité énergétique"
     assert body["objective"]["studies"].startswith("génie énergétique")
-    assert client.post("/api/cv/objective", json={"cv_text": "Python, SQL"}).json() == {"objective": None}
+    assert client.post("/api/cv/objective", json={"cv_text": "Python, SQL"}).json()["objective"] is None
 
 
 def test_offer_search_refuses_a_target_without_a_job_and_runs_as_a_job(client, monkeypatch):

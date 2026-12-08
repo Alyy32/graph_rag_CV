@@ -10,7 +10,6 @@ export const NAV: NavItem[] = [
   { path: 'competences', label: 'Compétences', icon: 'psychology', hint: 'Acquises, déduites, manquantes' },
   { path: 'conseiller', label: 'Conseiller', icon: 'forum', hint: 'Pose tes questions' },
   { path: 'entreprises', label: 'Entreprises', icon: 'apartment', hint: 'Où envoyer ta candidature' },
-  { path: 'offres', label: 'Offres de stage', icon: 'work_history', hint: 'Publiées par les entreprises' },
   { path: 'candidatures', label: 'Candidatures', icon: 'outgoing_mail', hint: 'Le suivi et les relances' },
   { path: 'performances', label: 'Performances', icon: 'monitoring', hint: 'Les chiffres mesurés' },
 ];

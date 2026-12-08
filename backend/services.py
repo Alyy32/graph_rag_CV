@@ -64,6 +64,15 @@ def read_pdf(data: bytes) -> dict:
     return {"text": text, "titles": titles[:25], "note": note, "objective": objective(text)}
 
 
+def titles_of(text: str) -> list[str]:
+    """Job titles of a pasted CV, read as the PDF path reads them."""
+    from src.cv_pipeline.cv_parser import detect_experiences
+    try:
+        return detect_experiences(text or "")[:25]
+    except Exception:                                    # noqa: BLE001 - titles are optional
+        return []
+
+
 def objective(text: str) -> dict | None:
     """The internship the CV says the student is looking for (see objective.py)."""
     from src.cv_pipeline.objective import find_objective
@@ -187,7 +196,7 @@ def skills_report(report, cv_text: str, target_job: str = "", target_uri: str | 
     if not target and not target_uri:
         return out
     top = resolve_job(target, target_uri)
-    report({"step": f"Comparaison avec « {top.display_title} » (et déduction par le modèle local)"})
+    report({"step": f"Comparaison avec « {top.display_title} » (et déduction par le modèle de langage)"})
     with GPU:
         gap = extractor.gap_against(runtime.graph(), top.uri, found, hops=1)
 
@@ -216,7 +225,7 @@ def ask_advisor(report, cv_text: str, question: str) -> dict:
     from src.cv_pipeline.reasoner import Reasoner
     agent = runtime.agent()
     if not Reasoner(model=agent.model).available():
-        raise RuntimeError(f"le modèle local {agent.model} n'est pas joignable : lance Ollama")
+        raise RuntimeError(f"le modèle {agent.model} n'est pas joignable (clé, réseau ou Ollama)")
     report({"step": "Le conseiller réfléchit et consulte les outils"})
     with GPU:
         run = agent.run(cv_text, question)
@@ -246,7 +255,7 @@ def company_row(row: dict, target_job: str) -> dict:
 
 
 def search_companies(report, target_job: str, departement: str | None, cv_text: str = "",
-                     target_uri: str | None = None) -> dict:
+                     target_uri: str | None = None, user: dict | None = None) -> dict:
     global _prefetch
     graph = runtime.graph()
     if graph.backend != "neo4j":
@@ -267,21 +276,25 @@ def search_companies(report, target_job: str, departement: str | None, cv_text: 
     if _prefetch is not None and _prefetch.is_alive():
         report({"step": "Fin de la préparation du lot précédent"})
         _prefetch.join()
-    ready = recommender.in_graph(skill_uris, target, departement=departement)
+    from backend import accounts
+    shown = accounts.get_shown(user) if user else None      # per account; None = the shared list
+    ready = recommender.in_graph(skill_uris, target, departement=departement, shown=shown)
     occupation = {"uri": top.uri, "title": top.display_title}
     report({"step": "Recherche sur les sites des entreprises du secteur", "found": 0, "tried": 0},
            {"occupation": occupation,
             "ready": [company_row(r, target_job) for r in ready]})
     started = time.time()
     batch = recommender.next_batch(
-        skill_uris, target, departement=departement,
+        skill_uris, target, departement=departement, shown=shown,
         progress=lambda f, t: report({"found": f, "tried": t,
                                       "seconds": round(time.time() - started)}))
     rows = batch["companies"]
+    if user:
+        accounts.save_shown(user, shown)
 
     def prefetch():
         try:
-            recommender.prefetch(skill_uris, target, departement=departement)
+            recommender.prefetch(skill_uris, target, departement=departement, shown=shown)
         except Exception:                                # noqa: BLE001 - best effort
             logging.exception("prefetch failed")
     _prefetch = threading.Thread(target=prefetch, daemon=True, name="prefetch")
@@ -293,8 +306,13 @@ def search_companies(report, target_job: str, departement: str | None, cv_text: 
                                for r in rows})}
 
 
-def reset_companies() -> dict:
-    runtime.recommender().ledger.reset()
+def reset_companies(user: dict | None = None) -> dict:
+    """Forget which companies this student was shown (not which sites were examined)."""
+    if user:
+        from backend import accounts
+        accounts.reset_shown(user)
+    else:
+        runtime.recommender().ledger.reset()
     return {"ok": True}
 
 
@@ -303,7 +321,7 @@ def write_letter(report, company: dict, path: dict, target_job: str, cv_text: st
     from src.cv_pipeline.letter import MAILTO_SAFE_LENGTH, mailto_with, write_letter as write
     reasoner = runtime.reasoner()
     if reasoner is None:
-        raise RuntimeError("le modèle local n'est pas joignable : lance Ollama")
+        raise RuntimeError("le modèle de langage n'est pas joignable (clé, réseau ou Ollama)")
     report({"step": f"Lecture du site {company.get('website', '')} et rédaction"})
     skills = [skill_fr(s) for s in (path.get("shared_skills") or [])][:6]
     with GPU:

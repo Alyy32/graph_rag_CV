@@ -110,7 +110,14 @@ export class ProfilePage {
   /** After pasting: read the objective sentence, once the student leaves the box. */
   protected readObjective() {
     if (!this.profile.hasCv()) return;
-    this.api.objective(this.profile.cvText()).subscribe({ next: r => this.useObjective(r.objective), error: () => undefined });
+    this.api.objective(this.profile.cvText()).subscribe({
+      next: r => {
+        // a pasted CV has no PDF reading: its job titles come from the same text
+        if (!this.profile.fileName() && r.titles?.length) this.profile.titles.set(r.titles);
+        this.useObjective(r.objective);
+      },
+      error: () => undefined,
+    });
   }
 
   /** Prefill the target from the CV -- unless the student already typed their own. */

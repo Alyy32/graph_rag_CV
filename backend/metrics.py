@@ -59,7 +59,7 @@ METRICS = {
     "architecture": [
         {"step": "Graphe", "text": "Neo4j : 3 039 métiers, 13 939 compétences ESCO, secteurs (ESCO–NACE, NAF Insee) et entreprises."},
         {"step": "Retrieval", "text": "bi-encodeur multilingual-e5-base affiné, cross-encodeurs affinés, parcours du graphe."},
-        {"step": "Génération", "text": "qwen3.5:9b en local : questions oui/non sur des paires du graphe, lettres à partir de sources numérotées."},
+        {"step": "Génération", "text": "Nemotron 3 Ultra (API NVIDIA) ou qwen3.5:9b en local : questions oui/non sur des paires du graphe, lettres à partir de sources numérotées."},
         {"step": "Vérification", "text": "chaque compétence, adresse, nom et chiffre cité est recoupé avec ce que les outils ont renvoyé."},
     ],
 }

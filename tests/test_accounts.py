@@ -174,3 +174,26 @@ def test_the_admin_manages_roles_and_accounts_but_not_their_own(mongo):
     assert admin.delete(f"/api/admin/users/{people['ali@test.fr']}").json() == {"ok": True}
     assert admin.delete("/api/admin/users/not-an-id").status_code == 404
     assert mongo.users.count_documents({}) == 1
+
+
+# ------------------------------------------------ companies already shown
+def test_each_account_keeps_its_own_list_of_companies_already_shown(mongo):
+    from backend import accounts, services
+    signup("ali@test.fr"); signup("sara@test.fr")
+    ali, sara = (mongo.users.find_one({"email": e}) for e in ("ali@test.fr", "sara@test.fr"))
+    accounts.save_shown(ali, {"535115729": "https://www.cadoles.com"})
+    assert accounts.get_shown(ali) == {"535115729": "https://www.cadoles.com"}
+    assert accounts.get_shown(sara) == {}                # a new account sees every company
+    accounts.save_shown(sara, {"123456789": ""})
+    services.reset_companies(ali)                        # resetting one list leaves the other
+    assert accounts.get_shown(ali) == {} and accounts.get_shown(sara) == {"123456789": ""}
+    accounts.delete_account(sara["_id"])
+    assert mongo.shown.count_documents({}) == 0
+
+
+def test_a_pasted_cv_gives_its_job_titles_too(mongo, monkeypatch):
+    from backend import services
+    monkeypatch.setattr(services, "titles_of", lambda text: ["Développeur web"])
+    client, _ = signup("ali@test.fr")
+    body = client.post("/api/cv/objective", json={"cv_text": "Expériences\nDéveloppeur web"}).json()
+    assert body["titles"] == ["Développeur web"] and "objective" in body
