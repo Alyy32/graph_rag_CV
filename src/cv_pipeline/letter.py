@@ -332,7 +332,8 @@ def write_letter(reasoner, company: dict, path: dict, target_job: str, cv_text: 
     reasoner._format, reasoner.think = schema(len(facts), len(lines)), False
     try:
         raw = reasoner.generate(SYSTEM, prompt)
-        reply = json.loads(raw)
+        block = re.search(r"\{.*\}", raw or "", re.S)       # a hosted model may wrap the JSON in text
+        reply = json.loads(block.group(0) if block else raw)
     except Exception as problem:                      # noqa: BLE001 - shown, not raised
         letter.error = f"{type(problem).__name__}: {problem}"[:200]
         letter.seconds = time.time() - started

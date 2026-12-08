@@ -69,15 +69,23 @@ $remote = $modelUrl -and ([uri]$modelUrl).Host -notin @('127.0.0.1', 'localhost'
 
 if ($remote) {
     Step "Modèle distant ($modelName)"
-    $root = $modelUrl -replace '/api/.*$', ''
     $headers = @{}; if ($modelKey) { $headers['Authorization'] = "Bearer $modelKey" }
     $tags = $null
-    try { $tags = Invoke-RestMethod -Uri "$root/api/tags" -Headers $headers -TimeoutSec 15 } catch { }
-    if ($tags) {
-        $names = @($tags.models | ForEach-Object { $_.name })
-        if ($names -contains $modelName) { Ok "Le modèle distant répond : $modelName" }
-        else { Warn "Le serveur répond mais n'a pas $modelName (il a : $($names -join ', '))." }
+    if ($modelUrl -match '/chat/completions/?$') {
+        # un modèle hébergé au format OpenAI (NVIDIA, OpenRouter...) : on vérifie l'adresse et la clé
+        $base = $modelUrl -replace '/chat/completions/?$', ''
+        try { $tags = Invoke-RestMethod -Uri "$base/models" -Headers $headers -TimeoutSec 15 } catch { }
+        if ($tags) { Ok "Le service répond et la clé est acceptée : $modelName" }
     } else {
+        $root = $modelUrl -replace '/api/.*$', ''
+        try { $tags = Invoke-RestMethod -Uri "$root/api/tags" -Headers $headers -TimeoutSec 15 } catch { }
+        if ($tags) {
+            $names = @($tags.models | ForEach-Object { $_.name })
+            if ($names -contains $modelName) { Ok "Le modèle distant répond : $modelName" }
+            else { Warn "Le serveur répond mais n'a pas $modelName (il a : $($names -join ', '))." }
+        }
+    }
+    if (-not $tags) {
         Warn 'Le modèle distant ne répond pas : le notebook Kaggle est-il lancé, et l''adresse du .env à jour ?'
         Warn 'La déduction et le conseiller seront indisponibles tant qu''il ne répond pas.'
     }

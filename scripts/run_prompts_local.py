@@ -26,6 +26,13 @@ from src.cv_pipeline.reasoner import auth_headers  # noqa: E402
 
 
 def chat(url: str, model: str, prompt: dict, options: dict):
+    from src.cv_pipeline import llm_http
+    if llm_http.is_openai(url):                       # a hosted model: Nemotron on NVIDIA, OpenRouter...
+        started = time.time()
+        message = llm_http.chat(url, model, [{"role": "system", "content": prompt["system"]},
+                                             {"role": "user", "content": prompt["user"]}],
+                                schema=prompt.get("format"), max_tokens=options["num_predict"], think=False)
+        return {"message": message, "eval_count": None}, time.time() - started
     body = {"model": model, "stream": False, "think": False,
             "messages": [{"role": "system", "content": prompt["system"]},
                          {"role": "user", "content": prompt["user"]}],
@@ -60,7 +67,8 @@ def main() -> int:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     from src.cv_pipeline.reasoner import is_remote
-    label = args.label or ("Kaggle" if is_remote(args.url) else "PC")
+    from src.cv_pipeline.llm_http import is_openai
+    label = args.label or ("API" if is_openai(args.url) else "Kaggle" if is_remote(args.url) else "PC")
     path = out / f"answers_{re.sub(r'[^a-z0-9]+', '_', args.model.lower())}_{label.lower()}.json"
     path.write_text(json.dumps({"model": args.model, "name": f"{args.model} ({label})",
                                 "options": data["options"], "answers": results},

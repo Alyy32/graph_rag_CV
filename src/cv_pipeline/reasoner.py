@@ -146,6 +146,9 @@ class Reasoner:
     # ------------------------------------------------------------- the backend
     def available(self) -> bool:
         """Is a local model actually reachable? Checked without generating."""
+        from src.cv_pipeline import llm_http
+        if llm_http.is_openai(self.url):
+            return llm_http.available(self.url)
         try:
             root = self.url.rsplit("/api/", 1)[0]
             request = urllib.request.Request(f"{root}/api/tags", headers=auth_headers())
@@ -158,6 +161,13 @@ class Reasoner:
 
     def generate(self, system: str, user: str) -> str:
         """The only backend-specific call. Temperature 0, so a run reproduces."""
+        from src.cv_pipeline import llm_http
+        if llm_http.is_openai(self.url):
+            message = llm_http.chat(self.url, self.model,
+                                    [{"role": "system", "content": system}, {"role": "user", "content": user}],
+                                    schema=self._format, max_tokens=self.num_predict, think=self.think)
+            self.last_thinking = ""
+            return message["content"]
         body = {
             "model": self.model,
             "messages": [{"role": "system", "content": system},

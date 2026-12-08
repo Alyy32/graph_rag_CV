@@ -138,6 +138,26 @@ la déduction et le conseiller sont simplement indisponibles, rien n'est invent�
 Pour **mesurer** ce que gagne un gros modèle (et lequel tient sur 2 × T4), voir
 `kaggle_llm/benchmark.ipynb`, `scripts/kaggle_export.py` et `scripts/kaggle_score.py`.
 
+## Un modèle hébergé gratuitement : Nemotron 3 Ultra (NVIDIA)
+
+Nemotron 3 Ultra (550 milliards de paramètres, 55 actifs) est proposé gratuitement par NVIDIA
+(https://build.nvidia.com). La plateforme parle aussi le format OpenAI (`src/cv_pipeline/llm_http.py`) :
+l'adresse qui finit par `/chat/completions` suffit à la choisir. Dans `.env` :
+
+```
+REASONER_URL=https://integrate.api.nvidia.com/v1/chat/completions
+REASONER_MODEL=nvidia/nemotron-3-ultra-550b-a55b
+REASONER_API_KEY=nvapi-...
+```
+
+Ce qui change avec un service gratuit hébergé : la limite de requêtes est respectée et les refus 429
+sont rejoués (`REASONER_MAX_RPM`) ; le raisonnement du modèle est coupé par défaut (tâches courtes) ;
+la forme de la réponse n'est pas imposée par le serveur, elle est demandée dans la consigne puis
+**vérifiée**, et une réponse mal formée compte comme « non ». Un modèle hébergé ne garantit pas deux
+réponses identiques : la reproductibilité se mesure avec des passes répétées. **Les extraits de CV
+envoyés au modèle quittent l'ordinateur et sont soumis aux conditions d'essai de NVIDIA** : le dire
+aux étudiants, et ne tester qu'avec des CV d'exemple.
+
 ## Comptes et administration
 
 Chaque étudiant crée un compte (e-mail + mot de passe) : son profil et ses candidatures le

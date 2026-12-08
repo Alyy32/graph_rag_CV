@@ -137,6 +137,12 @@ class CareerAgent:
 
     # ---------------------------------------------------------------- backend
     def _ollama_chat(self, messages):
+        from src.cv_pipeline import llm_http
+        if llm_http.is_openai(self.url):
+            # the API wants ids on tool calls and results, and refuses Ollama's `tool_name`
+            wanted = ("role", "content", "tool_calls", "tool_call_id")
+            clean = [{k: m[k] for k in wanted if k in m} for m in messages]
+            return llm_http.chat(self.url, self.model, clean, tools=TOOLS, max_tokens=4096, timeout=600)
         body = {"model": self.model, "messages": messages, "tools": TOOLS,
                 "stream": False,
                 "options": {"temperature": 0, "seed": 0, "num_ctx": self.num_ctx,
@@ -258,8 +264,10 @@ class CareerAgent:
                         args = {}
                 run.calls.append({"tool": name, "args": args})
                 result = self.call_tool(name, args, found, run)
-                messages.append({"role": "tool", "tool_name": name,
-                                 "content": json.dumps(result, ensure_ascii=False)})
+                reply = {"role": "tool", "tool_name": name, "content": json.dumps(result, ensure_ascii=False)}
+                if call.get("id"):
+                    reply["tool_call_id"] = call["id"]
+                messages.append(reply)
         run.seconds = time.time() - started
         self.check_grounding(run)
         return run
