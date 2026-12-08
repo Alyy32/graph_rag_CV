@@ -39,7 +39,7 @@ le LLM ne reçoit que ce que le graphe lui donne, et tout ce qu'il écrit est re
 | Comptes | MongoDB : mots de passe scrypt, session en cookie HttpOnly, CV gardé seulement si l'étudiant l'accepte, suppression de compte |
 | Administration | tableau de bord `/admin` (comptes, activité, candidatures, avis) |
 | Plateforme | Angular + FastAPI, fichiers Docker (écrits, **images jamais construites**), `lancer.bat` (double-clic) |
-| Gros modèle | notebook Kaggle `kaggle_llm/serve.ipynb` : 27B sur 2×T4, derrière une clé, utilisé par la plateforme via `.env` |
+| Gros modèle | Nemotron 3 Ultra (550B) par l'API gratuite de NVIDIA ; ou un 27B sur Kaggle (`kaggle_llm/serve.ipynb`) ; choisi dans `.env` |
 
 ## 4. Résultats mesurés
 
@@ -56,20 +56,29 @@ le LLM ne reçoit que ce que le graphe lui donne, et tout ce qu'il écrit est re
 | Requêtes d'étudiants (37) | bon métier en tête dans 34 ; « stage PFE » menait au théâtre (corrigé : il ne mène plus nulle part, on demande un métier) |
 | Tests automatiques | 268 |
 
-**Gros modèle sur Kaggle (même 119 questions, mêmes réglages) :**
+**Trois tailles de modèle (mêmes 119 questions, mêmes réglages, mesuré le 4 et le 8 décembre 2026) :**
 
-| | 9B (PC) | 27B (Kaggle) |
-|---|---|---|
-| Couverture après déduction | 22,0 % | 23,1 % |
-| Juge : inventions repérées (3 existent) | 0/3 | 1/3 |
-| Juge : fausses alertes | 0/63 | 0/63 |
-| Lettres : termes sans source | 0 | 0 |
-| Conseiller : bon métier / compétences inventées | 3/3 / 0 | 3/3 / 0 |
-| Temps par réponse | 0,9 s | 3,6 s (réseau compris) |
+| | qwen3.5 9B (PC) | qwen3.5 27B (Kaggle 2×T4) | **Nemotron 3 Ultra 550B (API NVIDIA gratuite)** |
+|---|---|---|---|
+| Couverture après déduction | 22,0 % | 23,1 % | 22,0 % |
+| Réponses mal formées | 0/42 | 0/42 | 0/42 |
+| Juge : inventions repérées (3 existent) | 0/3 | 1/3 | **2/3** |
+| Juge : fausses alertes | 0/63 | 0/63 | 0/63 |
+| Lettres : termes sans source / genre faux | 0 / 0 sur 8 | 0 / 0 sur 8 | 0 / 0 sur 8 |
+| Lettres relues : déformation « emploi → stage » | non | **oui** | non |
+| Conseiller : bon métier / compétences citées / inventées | 3/3 / 61 / 0 | 3/3 / 73 / 0 | 3/3 / 73 / 0 |
+| Conseiller : secondes par scénario | 70, 35, 38 | 95, 76, 97 | **47, 20, 48** |
+| Secondes par réponse (questions courtes) | 0,9 | 3,6 | 1,5 |
 
-**Lecture :** la taille du modèle change très peu, parce que le LLM est borné par le graphe (oui/non sur des
-paires proposées, sources numérotées, vérification après coup). Le point faible est le **juge LLM** qui
-contrôle les lettres.
+**Lecture :** la taille du modèle change peu la déduction (le LLM est borné par le graphe : oui/non sur des
+paires proposées, sources numérotées, vérification après coup), mais elle aide là où il faut raisonner :
+le juge (0 → 1 → 2 inventions repérées sur 3, sans fausse alerte) et le conseiller (plus de compétences
+citées, toujours sans invention). Nemotron 3 Ultra est le meilleur des trois et, même à distance, plus rapide
+que le 27B. Limites : seulement 3 inventions dans le test du juge ; un modèle hébergé ne garantit pas des
+réponses identiques d'une fois sur l'autre (non mesuré) ; les extraits de CV partent chez NVIDIA.
+
+**Modèle utilisé par la plateforme :** Nemotron 3 Ultra par l'API NVIDIA (3 lignes `REASONER_*` dans `.env`,
+voir le README). Sans ces lignes, la plateforme revient au 9B local.
 
 ## 5. Limites à dire honnêtement
 
