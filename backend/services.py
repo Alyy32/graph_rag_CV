@@ -421,4 +421,82 @@ def import_resume(report, kind: str, payload, base: dict | None = None) -> dict:
         data, dropped = resume_import.from_github(payload, reasoner if reasoner.available() else None,
                                                   encoder=encoder)
     report({"step": "Vérification : chaque ligne doit venir de la source"})
-    return {"data": resume_import.merge(base, data) if base else data, "dropped": dropped, "source": kind}
+    data = resume_import.tidy_skills(resume_import.merge(base, data) if base else data)
+    return {"data": data, "dropped": dropped, "source": kind}
+
+
+def _pdf_text(data: bytes) -> str:
+    """Text of an uploaded PDF; the file is deleted at once."""
+    from src.cv_pipeline.cv_parser import pdf_text
+    handle, name = tempfile.mkstemp(suffix=".pdf")
+    try:
+        with os.fdopen(handle, "wb") as stream:
+            stream.write(data)
+        return pdf_text(name)
+    except Exception:                                    # noqa: BLE001 - reported as unreadable
+        return ""
+    finally:
+        Path(name).unlink(missing_ok=True)
+
+
+def import_mix(report, pdfs: list, text: str = "", linkedin: bytes | None = None,
+               github: str = "", base: dict | None = None) -> dict:
+    """One CV from everything the student has: CVs in PDF (their own, the one
+    Indeed or Europass lets them download), pasted text, their LinkedIn export,
+    their GitHub. Sources are read in parallel, then merged in a fixed order --
+    what the student wrote themselves first, LinkedIn next, GitHub last -- so a
+    duplicate keeps the most curated version. Each dropped line says its source."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    from src.cv_pipeline import resume_import
+    from src.cv_pipeline.reasoner import Reasoner
+    reasoner = Reasoner()
+    online = reasoner.available()
+    try:
+        encoder = runtime.extractor().encoder
+    except Exception:                                    # noqa: BLE001 - the word check still runs
+        encoder = None
+
+    tasks = []                                           # (label, function) in merge order
+    for name, data in pdfs:
+        tasks.append((name, lambda data=data, name=name: _from_cv_text(_pdf_text(data), name, reasoner, encoder, online)))
+    if (text or "").strip():
+        tasks.append(("Texte ajouté", lambda: _from_cv_text(text, "Texte ajouté", reasoner, encoder, online)))
+    if linkedin:
+        tasks.append(("LinkedIn", lambda: resume_import.from_linkedin(linkedin, reasoner if online else None, encoder)))
+    if (github or "").strip():
+        tasks.append((f"GitHub {github.strip()}", lambda: resume_import.from_github(
+            github, reasoner if online else None, encoder=encoder)))
+    if not tasks:
+        raise ValueError("Ajoute au moins une source.")
+
+    report({"step": f"Lecture de {len(tasks)} source(s) en parallèle : " + ", ".join(label for label, _ in tasks)})
+    results, problems = [], []
+    with ThreadPoolExecutor(max_workers=min(4, len(tasks))) as pool:
+        futures = [(label, pool.submit(work)) for label, work in tasks]
+        for label, future in futures:
+            try:
+                results.append((label, *future.result()))
+            except Exception as problem:                 # noqa: BLE001 - one source failing keeps the others
+                problems.append({"source": label, "error": str(problem)})
+            report({"step": f"{len(results) + len(problems)}/{len(tasks)} source(s) lue(s)"})
+    if not results:
+        raise ValueError(" ; ".join(f"{p['source']} : {p['error']}" for p in problems))
+
+    report({"step": "Fusion des sources et vérification"})
+    data, dropped = base, []
+    for label, cv, lost in results:
+        data = resume_import.merge(data, cv)
+        dropped += [{**d, "source": label} for d in lost]
+    data = resume_import.tidy_skills(data)
+    return {"data": data, "dropped": dropped, "source": "mix", "problems": problems,
+            "sources": [label for label, *_ in results]}
+
+
+def _from_cv_text(text: str, label: str, reasoner, encoder, online: bool):
+    from src.cv_pipeline import resume_import
+    if not (text or "").strip():
+        raise ValueError("aucun texte lisible (PDF scanné ?)")
+    if not online:
+        raise RuntimeError(f"le modèle {reasoner.model} n'est pas joignable")
+    return resume_import.from_text(text, reasoner, encoder)

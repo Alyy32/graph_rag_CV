@@ -135,3 +135,8 @@ def test_a_short_cv_breathes_and_a_long_one_is_tightened_to_one_page():
     long_cv["projects"] = long_cv["projects"] * 4
     pdf, tight = fit(long_cv)
     assert tight < 1.0 and page_count(pdf) == 1                    # tightened, still one page
+
+
+def test_a_list_where_text_is_expected_is_joined_not_printed_as_a_list():
+    r = normalize({"skills": [{"category": "Données", "items": ["Python", "Pandas"]}]})
+    assert r["skills"][0]["items"] == "Python, Pandas"

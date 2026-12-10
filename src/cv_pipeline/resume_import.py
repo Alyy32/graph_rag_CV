@@ -423,8 +423,9 @@ def _readme_text(markdown: str) -> str:
     return re.sub(r"\s+", " ", text).strip()[:1800]
 
 
-def from_github(username: str, reasoner=None, fetch=_get, top: int = 4, encoder=None) -> tuple[dict, list]:
+def from_github(username: str, reasoner=None, fetch=None, top: int = 4, encoder=None) -> tuple[dict, list]:
     """The student's public repositories as projects, their languages as skills."""
+    fetch = fetch or _get
     username = (username or "").strip().lstrip("@")
     if not USERNAME.match(username):
         raise ValueError("Nom d'utilisateur GitHub invalide.")
@@ -470,32 +471,114 @@ def from_github(username: str, reasoner=None, fetch=_get, top: int = 4, encoder=
 
 
 # ------------------------------------------------------------------ merge
+GENERIC = {"sas", "sarl", "inc", "ltd", "gmbh", "group", "groupe", "france", "the", "les", "des", "and"}
+
+
+def _words(text: str) -> set[str]:
+    return {w for w in re.findall(r"[a-z0-9]{2,}", _fold(str(text or "").replace("**", "")))
+            if w not in STOP and w not in GENERIC}
+
+
+def _same(a: str, b: str) -> bool:
+    """Two spellings of one thing: 'Entreprise Exemple' / 'ENTREPRISE EXEMPLE SAS'."""
+    wa, wb = _words(a), _words(b)
+    if not wa or not wb:
+        return False
+    return wa <= wb or wb <= wa or len(wa & wb) / len(wa | wb) >= 0.6
+
+
+def _years(dates: str) -> set[str]:
+    years = set(re.findall(r"\d{4}", dates or ""))
+    if "présent" in (dates or "") and years:
+        years |= {str(y) for y in range(int(min(years)), int(min(years)) + 6)}
+    return years
+
+
+def _duplicate(section: str, a: dict, b: dict) -> bool:
+    if section == "experience":
+        if a["organization"] and b["organization"]:
+            return _same(a["organization"], b["organization"]) and (
+                _same(a["role"], b["role"]) or bool(_years(a["dates"]) & _years(b["dates"])))
+        return _same(a["role"], b["role"]) and bool(_years(a["dates"]) & _years(b["dates"]))
+    if section == "projects":
+        return _same(a["title"], b["title"])
+    if section == "education":
+        return _same(a["school"], b["school"])
+    if section == "extras":
+        return _fold(a["label"]) == _fold(b["label"])
+    return False
+
+
 def merge(base: dict | None, extra: dict) -> dict:
-    """Add an import to a CV without overwriting what the student wrote."""
+    """Add an import to a CV without overwriting what is already there.
+
+    The same entry seen in two sources (an internship in the PDF and on
+    LinkedIn) is kept once: the first source wins, the second only fills the
+    fields the first left empty. A skill already listed in any category is not
+    listed again."""
     out, extra = normalize(base), normalize(extra)
     for key, value in extra["header"].items():
         if key == "links":
-            labels = {link["label"].lower() for link in out["header"]["links"]}
-            out["header"]["links"] += [link for link in value if link["label"].lower() not in labels]
+            have = {_fold(link["label"]).split(":")[0].strip() for link in out["header"]["links"]}
+            out["header"]["links"] += [link for link in value
+                                       if _fold(link["label"]).split(":")[0].strip() not in have]
             out["header"]["links"] = out["header"]["links"][:4]
         elif value and not out["header"][key]:
             out["header"][key] = value
     if extra["profile"] and not out["profile"]:
         out["profile"] = extra["profile"]
+
+    listed = {_fold(x.replace("**", "").strip()) for s in out["skills"] for x in s["items"].split(",") if x.strip()}
     for skill in extra["skills"]:
-        same = next((s for s in out["skills"] if s["category"].lower() == skill["category"].lower()), None)
-        if same is None:
-            out["skills"].append(skill)
+        new = []
+        for item in (x.strip() for x in skill["items"].split(",")):
+            folded = _fold(item.replace("**", ""))
+            if item and folded not in listed:
+                listed.add(folded)
+                new.append(item)
+        if not new:
             continue
-        have = {_fold(x.replace("**", "").strip()) for x in same["items"].split(",")}
-        new = [x.strip() for x in skill["items"].split(",") if _fold(x.replace("**", "").strip()) not in have]
-        same["items"] = ", ".join(x for x in [same["items"], *new] if x)
-    keys = {"experience": ("role", "organization"), "projects": ("title",), "education": ("school", "degree"),
-            "extras": ("label",)}
-    for section, fields in keys.items():
-        seen = {tuple(_fold(item[f]) for f in fields) for item in out[section]}
-        out[section] += [item for item in extra[section] if tuple(_fold(item[f]) for f in fields) not in seen]
+        same = next((s for s in out["skills"] if _fold(s["category"]) == _fold(skill["category"])), None)
+        if same is None:
+            out["skills"].append({"category": skill["category"], "items": ", ".join(new)})
+        else:
+            same["items"] = ", ".join(x for x in [same["items"], *new] if x)
+
+    for section in ("experience", "projects", "education", "extras"):
+        for item in extra[section]:
+            twin = next((x for x in out[section] if _duplicate(section, x, item)), None)
+            if twin is None:
+                out[section].append(item)
+                continue
+            for key, value in item.items():          # complete, never replace
+                if value and not twin.get(key):
+                    twin[key] = value
     return out
 
 
-__all__ = ["from_text", "from_linkedin", "from_github", "merge", "Source", "EMPTY"]
+def tidy_skills(resume: dict, most: int = 5) -> dict:
+    """After a merge: languages go to their own line, and the smallest skill
+    categories are folded into "Autres compétences" until the format's limit."""
+    out = normalize(resume)
+    keep = []
+    for skill in out["skills"]:
+        if _fold(skill["category"]) in ("langues", "languages", "langue"):
+            if not any(_fold(x["label"]) == "langues" for x in out["extras"]):
+                out["extras"].append({"label": "Langues", "text": skill["items"].replace(", ", " · ")})
+        else:
+            keep.append(skill)
+    def size(skill):
+        return len([x for x in skill["items"].split(",") if x.strip()])
+    while len(keep) > most:
+        rest = next((s for s in keep if _fold(s["category"]) == "autres competences"), None)
+        smallest = min((s for s in keep if s is not rest), key=size)
+        keep.remove(smallest)
+        if rest is None:
+            rest = {"category": "Autres compétences", "items": ""}
+            keep.append(rest)
+        rest["items"] = ", ".join(x for x in (rest["items"], smallest["items"]) if x)
+    out["skills"] = keep
+    return out
+
+
+__all__ = ["from_text", "from_linkedin", "from_github", "merge", "tidy_skills", "Source", "EMPTY"]

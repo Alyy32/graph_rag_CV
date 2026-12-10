@@ -26,7 +26,7 @@ from typing import Annotated, Literal
 
 from bson import ObjectId
 from bson.errors import InvalidId
-from fastapi import Cookie, Depends, FastAPI, File, HTTPException, Response, UploadFile
+from fastapi import Cookie, Depends, FastAPI, File, Form, HTTPException, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
@@ -500,6 +500,36 @@ async def import_resume_linkedin(user: Me, file: UploadFile = File(...)):
         raise HTTPException(415, "Ce fichier n'est pas une archive ZIP.")
     accounts.log("resume", user, kind="import LinkedIn")
     return jobs.start("resume_import", services.import_resume, "linkedin", data, owner=str(user["_id"]))
+
+
+@app.post("/api/resumes/import/mix")
+async def import_resume_mix(user: Me, pdfs: list[UploadFile] = File(default=[]),
+                            linkedin: UploadFile | None = File(None),
+                            github: str = Form("", max_length=40), text: str = Form("", max_length=MAX_TEXT)):
+    """One CV from several sources at once: CVs in PDF (the student's own, or the
+    one Indeed or Europass lets them download), their LinkedIn export, their
+    GitHub, pasted text. Nothing is fetched that the student did not hand over."""
+    files = []
+    for upload in pdfs[:5]:
+        data = await upload.read(MAX_PDF_BYTES + 1)
+        if len(data) > MAX_PDF_BYTES:
+            raise HTTPException(413, f"{upload.filename} : PDF trop lourd (10 Mo au plus).")
+        if not data.startswith(b"%PDF"):
+            raise HTTPException(415, f"{upload.filename} n'est pas un PDF.")
+        files.append(((upload.filename or "CV").rsplit(".", 1)[0], data))
+    archive = None
+    if linkedin is not None and linkedin.filename:
+        archive = await linkedin.read(MAX_ZIP_BYTES + 1)
+        if len(archive) > MAX_ZIP_BYTES:
+            raise HTTPException(413, "Archive LinkedIn trop lourde (30 Mo au plus).")
+        if not archive.startswith(b"PK"):
+            raise HTTPException(415, "L'export LinkedIn doit être l'archive ZIP téléchargée depuis LinkedIn.")
+    if not (files or archive or github.strip() or text.strip()):
+        raise HTTPException(422, "Ajoute au moins une source.")
+    accounts.log("resume", user, kind="import mixte", count=len(files) + bool(archive) + bool(github.strip())
+                 + bool(text.strip()))
+    return jobs.start("resume_import", services.import_mix, files, text, archive, github,
+                      owner=str(user["_id"]))
 
 
 @app.post("/api/resumes/render")

@@ -163,6 +163,8 @@ export interface ResumeList {
 export interface FormatIssue { level: 'error' | 'warning'; where: string; message: string; }
 export interface ResumeRender { pdf: string; pages: number; issues: FormatIssue[]; images: string[]; }
 export interface ResumeImport {
-  data: ResumeData; source: 'text' | 'linkedin' | 'github';
-  dropped: { where: string; text: string }[];
+  data: ResumeData; source: 'text' | 'linkedin' | 'github' | 'mix';
+  dropped: { where: string; text: string; source?: string }[];
+  problems?: { source: string; error: string }[];
+  sources?: string[];
 }

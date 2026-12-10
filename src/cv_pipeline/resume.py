@@ -109,6 +109,8 @@ EMAIL_OK = re.compile(r"^[^@\s]+@[^@\s]+\.[a-z]{2,}$", re.I)
 
 # ------------------------------------------------------------------ tidy
 def _text(value) -> str:
+    if isinstance(value, (list, tuple)):           # a model may answer ["Python", "SQL"]
+        value = ", ".join(str(v) for v in value if v)
     return re.sub(r"\s+", " ", str(value or "")).strip()
 
 

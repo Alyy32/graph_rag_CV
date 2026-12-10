@@ -56,8 +56,10 @@ export class ResumeEditorPage {
   private changes = new Subject<void>();
 
   /** After an import: the lines the source did not support, shown once. */
-  protected readonly dropped = signal<{ where: string; text: string }[]>(
-    (history.state?.dropped as { where: string; text: string }[] | undefined) ?? []);
+  protected readonly dropped = signal<{ where: string; text: string; source?: string }[]>(
+    (history.state?.dropped as { where: string; text: string; source?: string }[] | undefined) ?? []);
+  protected readonly problems = signal<{ source: string; error: string }[]>(
+    (history.state?.problems as { source: string; error: string }[] | undefined) ?? []);
   protected readonly importedFrom = signal<string>((history.state?.source as string | undefined) ?? '');
   protected github = '';
   protected readonly importing = signal(false);

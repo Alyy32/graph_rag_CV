@@ -102,6 +102,15 @@ export class Api {
   importResumeGithub(username: string, base: ResumeData | null = null) {
     return this.poll(this.http.post<Job<ResumeImport>>(`${API}/resumes/import/github`, { username, base }));
   }
+  /** Several sources at once: PDFs (own CV, Indeed, Europass), LinkedIn export, GitHub, text. */
+  importResumeMix(pdfs: File[], linkedin: File | null, github: string, text: string) {
+    const form = new FormData();
+    pdfs.forEach(f => form.append('pdfs', f));
+    if (linkedin) form.append('linkedin', linkedin);
+    form.append('github', github);
+    form.append('text', text);
+    return this.poll(this.http.post<Job<ResumeImport>>(`${API}/resumes/import/mix`, form));
+  }
   importResumeLinkedin(file: File) {
     const form = new FormData();
     form.append('file', file);

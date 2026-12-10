@@ -215,3 +215,68 @@ def test_the_linkedin_import_runs_as_a_job_for_its_owner(mongo, monkeypatch):
     assert other.get(f"/api/jobs/{job['id']}").status_code == 404             # not hers
     assert client.post("/api/resumes/import/linkedin",
                        files={"file": ("cv.pdf", b"%PDF-1.7", "application/pdf")}).status_code == 415
+
+
+# ------------------------------------------------------------ mixed sources
+def test_the_same_internship_from_two_sources_is_kept_once_and_completed():
+    from_pdf = {"experience": [{"role": "Stagiaire data", "organization": "Entreprise Exemple",
+                                "dates": "juin – août 2026", "bullets": ["Ma ligne, écrite par moi."]}],
+                "skills": [{"category": "Données", "items": "Python, SQL"}]}
+    from_li = {"header": {"email": "camille.martin@exemple.fr"},
+               "experience": [{"role": "Data intern", "organization": "ENTREPRISE EXEMPLE SAS", "place": "Lyon",
+                               "dates": "juin – août 2026", "bullets": ["Une autre version."]},
+                              {"role": "Développeuse bénévole", "organization": "Association Exemple",
+                               "dates": "2025 – présent"}],
+               "skills": [{"category": "Autres compétences", "items": "python, Docker"}]}
+    out = merge(from_pdf, from_li)
+    first = out["experience"][0]
+    assert len(out["experience"]) == 2                                   # same internship once, plus the new one
+    assert first["bullets"] == ["Ma ligne, écrite par moi."] and first["place"] == "Lyon"   # completed, not replaced
+    assert out["header"]["email"] == "camille.martin@exemple.fr"
+    assert out["skills"] == [{"category": "Données", "items": "Python, SQL"},
+                             {"category": "Autres compétences", "items": "Docker"}]  # python already listed
+
+
+def test_all_sources_at_once_and_one_failing_source_does_not_block_the_others(mongo, monkeypatch):
+    from backend import runtime
+    from src.cv_pipeline import resume_import
+    from src.cv_pipeline.reasoner import Reasoner
+    monkeypatch.setattr(Reasoner, "available", lambda self: False)
+    monkeypatch.setattr(runtime, "extractor", lambda: (_ for _ in ()).throw(RuntimeError("no models")))
+    monkeypatch.setattr(resume_import, "_get", fake_github)
+    client = TestClient(main.app)
+    client.post("/api/auth/register", json={"email": "ali@test.fr", "password": "un-mot-de-passe-long"})
+    job = client.post("/api/resumes/import/mix", data={"github": "camille-dev", "text": ""}, files=[
+        ("pdfs", ("scanne.pdf", b"%PDF-1.7 rien de lisible", "application/pdf")),
+        ("linkedin", ("export.zip", EXPORT.read_bytes(), "application/zip"))]).json()
+    for _ in range(50):
+        state = client.get(f"/api/jobs/{job['id']}").json()
+        if state["status"] != "running":
+            break
+        time.sleep(0.1)
+    assert state["status"] == "done", state
+    result = state["result"]
+    assert result["sources"] == ["LinkedIn", "GitHub camille-dev"]
+    assert [p["source"] for p in result["problems"]] == ["scanne"]          # unreadable PDF, reported
+    cv = result["data"]
+    assert cv["header"]["full_name"] == "Camille Martin"                    # from LinkedIn
+    assert {p["title"] for p in cv["projects"]} >= {"Mri classifier"}        # from GitHub
+    assert {link["label"] for link in cv["header"]["links"]} == {"LinkedIn", "GitHub : camille-dev"}
+    assert client.post("/api/resumes/import/mix", data={"github": "", "text": ""}).status_code == 422
+
+
+def test_languages_leave_the_skills_and_small_categories_are_folded():
+    from src.cv_pipeline.resume_import import tidy_skills
+    cv = {"skills": [{"category": "Données", "items": "Python, SQL, Pandas"},
+                     {"category": "Langues", "items": "Français, Anglais B2"},
+                     {"category": "Web", "items": "Angular, HTML"},
+                     {"category": "Outils", "items": "Git, Docker"},
+                     {"category": "Cloud", "items": "AWS"},
+                     {"category": "Transverses", "items": "Communication"},
+                     {"category": "Visualisation", "items": "Power BI"}]}
+    out = tidy_skills(cv)
+    assert len(out["skills"]) == 5 and "Langues" not in {s["category"] for s in out["skills"]}
+    assert out["extras"] == [{"label": "Langues", "text": "Français · Anglais B2"}]
+    every = ", ".join(s["items"] for s in out["skills"])
+    for skill in ("Python", "AWS", "Communication", "Power BI", "Docker"):
+        assert skill in every                                              # nothing lost, only regrouped

@@ -19,14 +19,22 @@
         <div class="panel-title"><mat-icon>verified_user</mat-icon> Écarté car absent de ta source
           <button mat-icon-button (click)="dropped.set([])" matTooltip="Fermer"><mat-icon>close</mat-icon></button></div>
         <p class="small muted">Nemotron a proposé ces lignes, mais leurs chiffres, leurs noms ou leur sens ne
-          se retrouvent pas dans {{ importedFrom() === 'github' ? 'tes dépôts GitHub' : importedFrom() === 'linkedin' ? 'ton export LinkedIn' : 'ton CV' }}.
+          se retrouvent pas dans {{ importedFrom() === 'github' ? 'tes dépôts GitHub' : importedFrom() === 'linkedin' ? 'ton export LinkedIn' : importedFrom() === 'mix' ? 'la source indiquée' : 'ton CV' }}.
           Elles ne sont pas dans le CV ; ajoute-les toi-même si elles sont vraies.</p>
-        <ul>@for (x of dropped(); track $index) { <li>{{ x.text }}</li> }</ul>
+        <ul>@for (x of dropped(); track $index) {
+          <li>@if (x.source) { <span class="chip">{{ x.source }}</span> }{{ x.text }}</li> }</ul>
       </div>
     } @else if (importedFrom()) {
       <div class="panel dropped ok"><mat-icon>verified_user</mat-icon>
         <span>Import vérifié : chaque ligne écrite par Nemotron se retrouve dans ta source. Relis quand même.</span>
         <button mat-icon-button (click)="importedFrom.set('')" matTooltip="Fermer"><mat-icon>close</mat-icon></button>
+      </div>
+    }
+    @if (problems().length) {
+      <div class="panel dropped">
+        <div class="panel-title"><mat-icon>error_outline</mat-icon> Source(s) non lue(s)
+          <button mat-icon-button (click)="problems.set([])" matTooltip="Fermer"><mat-icon>close</mat-icon></button></div>
+        <ul>@for (p of problems(); track $index) { <li><strong>{{ p.source }}</strong> : {{ p.error }}</li> }</ul>
       </div>
     }
     <div class="layout">

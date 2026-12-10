@@ -42,34 +42,72 @@ import { Profile } from '../../core/profile';
     </div>
 
     <div class="panel import">
-      <div class="panel-title">Créer un CV à partir de ce que tu as déjà</div>
-      <p class="small muted">Nemotron range ton contenu dans le format recommandé, sans rien ajouter :
-        chaque ligne qu'il écrit est comparée à ta source, et ce qui n'y figure pas est écarté
-        (tu verras quoi).</p>
-      <div class="sources">
-        <button mat-stroked-button (click)="pdfInput.click()" [disabled]="importing() || full()">
-          <mat-icon>picture_as_pdf</mat-icon> Mon CV actuel (PDF)</button>
-        <input #pdfInput type="file" accept=".pdf,application/pdf" hidden (change)="fromPdf($event)">
-        @if (profile.hasCv()) {
-          <button mat-stroked-button (click)="fromText(profile.cvText(), 'CV importé')" [disabled]="importing() || full()">
-            <mat-icon>person</mat-icon> Le CV de Mon profil</button>
-        }
-        <button mat-stroked-button (click)="zipInput.click()" [disabled]="importing() || full()"
-                matTooltip="LinkedIn → Préférences → Confidentialité des données → Obtenir une copie de vos données">
-          <mat-icon>work</mat-icon> Export LinkedIn (.zip)</button>
-        <input #zipInput type="file" accept=".zip,application/zip" hidden (change)="fromLinkedin($event)">
-        <span class="github">
+      <div class="panel-title"><mat-icon>merge</mat-icon> Assemble ton CV à partir de tout ce que tu as</div>
+      <p class="small muted">Ajoute une ou plusieurs sources, puis crée le CV en un clic. Nemotron range tout
+        dans le format recommandé et fusionne les doublons (le même stage vu sur LinkedIn et dans ton PDF
+        n'apparaît qu'une fois). Il n'ajoute rien : chaque ligne qu'il écrit est comparée à sa source, et ce
+        qui n'y figure pas est écarté — tu verras quoi.</p>
+
+      <div class="source-grid">
+        <div class="source" [class.on]="pdfs().length">
+          <mat-icon>picture_as_pdf</mat-icon>
+          <div class="what"><strong>CV en PDF</strong>
+            <span class="small muted">Ton CV actuel, le CV téléchargé depuis Indeed (Profil → Télécharger le CV),
+              Europass… 5 au plus.</span>
+            @for (f of pdfs(); track $index; let i = $index) {
+              <span class="chip">{{ f.name }} <mat-icon class="x" (click)="removePdf(i)">close</mat-icon></span>
+            }
+          </div>
+          <button mat-stroked-button (click)="pdfInput.click()" [disabled]="importing() || pdfs().length >= 5">Ajouter</button>
+          <input #pdfInput type="file" accept=".pdf,application/pdf" multiple hidden (change)="addPdfs($event)">
+        </div>
+
+        <div class="source" [class.on]="linkedin()">
+          <mat-icon>work</mat-icon>
+          <div class="what"><strong>LinkedIn</strong>
+            <span class="small muted">L'archive que tu télécharges toi-même : Préférences → Confidentialité des
+              données → Obtenir une copie de vos données. Ton profil n'est jamais lu en ligne.</span>
+            @if (linkedin(); as f) {
+              <span class="chip">{{ f.name }} <mat-icon class="x" (click)="linkedin.set(null)">close</mat-icon></span>
+            }
+          </div>
+          <button mat-stroked-button (click)="zipInput.click()" [disabled]="importing()">{{ linkedin() ? 'Changer' : 'Ajouter' }}</button>
+          <input #zipInput type="file" accept=".zip,application/zip" hidden (change)="setLinkedin($event)">
+        </div>
+
+        <div class="source" [class.on]="github.trim()">
+          <mat-icon>code</mat-icon>
+          <div class="what"><strong>GitHub</strong>
+            <span class="small muted">Tes dépôts publics deviennent des projets, leurs langages des compétences.</span>
+          </div>
           <mat-form-field subscriptSizing="dynamic" class="gh-field">
             <mat-label>Nom GitHub</mat-label>
-            <input matInput [(ngModel)]="github" (keyup.enter)="fromGithub()" placeholder="ton-pseudo">
+            <input matInput [(ngModel)]="github" placeholder="ton-pseudo" [disabled]="importing()">
           </mat-form-field>
-          <button mat-stroked-button (click)="fromGithub()" [disabled]="importing() || full() || !github.trim()">
-            <mat-icon>code</mat-icon> Depuis GitHub</button>
-        </span>
+        </div>
+
+        <div class="source wide" [class.on]="text.trim()">
+          <mat-icon>edit_note</mat-icon>
+          <div class="what"><strong>Autre chose</strong>
+            <span class="small muted">Colle ce que tu veux : une expérience, un projet, une certification,
+              un ancien CV en texte…</span>
+            @if (profile.hasCv() && !text.trim()) {
+              <button mat-button class="use-profile" (click)="text = profile.cvText()">
+                <mat-icon>person</mat-icon> Reprendre le CV de Mon profil</button>
+            }
+          </div>
+          <mat-form-field subscriptSizing="dynamic" class="text-field">
+            <mat-label>Texte libre</mat-label>
+            <textarea matInput rows="3" [(ngModel)]="text" [disabled]="importing()"></textarea>
+          </mat-form-field>
+        </div>
       </div>
-      <p class="small muted hint">LinkedIn : télécharge toi-même l'export de tes données (Préférences →
-        Confidentialité des données → Obtenir une copie de vos données). La plateforme ne lit jamais ton profil
-        en ligne. GitHub : seuls tes dépôts publics sont lus.</p>
+
+      <div class="go">
+        <span class="small muted">{{ count() }} source(s)</span>
+        <button mat-flat-button (click)="assemble()" [disabled]="importing() || full() || !count()">
+          <mat-icon>auto_awesome</mat-icon> Créer mon CV</button>
+      </div>
       @if (importing()) {
         <mat-progress-bar mode="indeterminate" />
         <p class="small">{{ step() || 'Import en cours' }}…</p>
@@ -116,10 +154,20 @@ import { Profile } from '../../core/profile';
 .row { display: flex; flex-wrap: wrap; gap: 2px; margin-left: -8px; }
 .danger { color: var(--bad); }
 .import { margin-bottom: var(--gap); }
-.sources { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
-.github { display: inline-flex; gap: 8px; align-items: center; }
+.import .panel-title { display: flex; align-items: center; gap: 8px; }
+.source-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 10px; margin: 12px 0; }
+.source { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 12px;
+  border: 1px dashed var(--mat-sys-outline-variant); }
+.source.on { border-style: solid; border-color: var(--mat-sys-primary); background: var(--mat-sys-surface-container-low); }
+.source.wide { grid-column: 1 / -1; }
+.source > mat-icon { color: var(--mat-sys-primary); margin-top: 2px; }
+.what { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.what .chip { align-self: flex-start; }
+.x { font-size: 16px; width: 16px; height: 16px; cursor: pointer; }
 .gh-field { width: 170px; }
-.hint { margin: 4px 0 0; }
+.text-field { flex: 1.4; }
+.use-profile { align-self: flex-start; margin-left: -8px; }
+.go { display: flex; justify-content: flex-end; align-items: center; gap: 12px; }
 `,
 })
 export class ResumesPage {
@@ -153,40 +201,33 @@ export class ResumesPage {
   }
 
   // ------------------------------------------------------------ imports
-  protected fromPdf(event: Event) {
+  protected readonly pdfs = signal<File[]>([]);
+  protected readonly linkedin = signal<File | null>(null);
+  protected text = '';
+  protected count() {
+    return this.pdfs().length + (this.linkedin() ? 1 : 0) + (this.github.trim() ? 1 : 0) + (this.text.trim() ? 1 : 0);
+  }
+
+  protected addPdfs(event: Event) {
     const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
+    const files = Array.from(input.files ?? []).filter(f => f.name.toLowerCase().endsWith('.pdf'));
     input.value = '';
-    if (!file) return;
-    this.importing.set(true);
-    this.step.set('Lecture du PDF');
-    this.api.readPdf(file).subscribe({
-      next: r => {
-        if (!r.text.trim()) {
-          this.importing.set(false);
-          this.snack.open('Aucun texte lisible dans ce PDF (scanné ?). Colle son texte dans Mon profil.', 'OK', { duration: 6000 });
-          return;
-        }
-        this.fromText(r.text, file.name.replace(/\.pdf$/i, ''));
-      },
-      error: e => { this.importing.set(false); this.snack.open(errorText(e), 'OK', { duration: 6000 }); },
-    });
+    this.pdfs.update(list => [...list, ...files].slice(0, 5));
   }
+  protected removePdf(i: number) { this.pdfs.update(list => list.filter((_, j) => j !== i)); }
 
-  protected fromText(text: string, title: string) {
-    this.run(this.api.importResumeText(text), title);
-  }
-
-  protected fromLinkedin(event: Event) {
+  protected setLinkedin(event: Event) {
     const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
+    this.linkedin.set(input.files?.[0] ?? null);
     input.value = '';
-    if (file) this.run(this.api.importResumeLinkedin(file), 'CV depuis LinkedIn');
   }
 
-  protected fromGithub() {
-    const name = this.github.trim();
-    if (name) this.run(this.api.importResumeGithub(name), `CV avec mes projets GitHub`);
+  /** Every source at once, merged into one new CV. */
+  protected assemble() {
+    const names = [...this.pdfs().map(f => f.name.replace(/\.pdf$/i, '')), this.linkedin() ? 'LinkedIn' : '',
+                   this.github.trim() ? 'GitHub' : ''].filter(Boolean);
+    const title = names.length ? `CV (${names.join(' + ')})` : 'CV importé';
+    this.run(this.api.importResumeMix(this.pdfs(), this.linkedin(), this.github.trim(), this.text), title);
   }
 
   /** Follow the import, then save it as a new CV and open it with what was left out. */
@@ -204,7 +245,8 @@ export class ResumesPage {
         this.api.createResume('blank', title, null, result.data).subscribe({
           next: created => {
             this.importing.set(false);
-            this.router.navigate(['/cv', created.id], { state: { dropped: result.dropped, source: result.source } });
+            this.router.navigate(['/cv', created.id], { state: { dropped: result.dropped, source: result.source,
+              problems: result.problems ?? [] } });
           },
           error: e => { this.importing.set(false); this.snack.open(errorText(e), 'OK', { duration: 6000 }); },
         });
