@@ -168,3 +168,12 @@ export interface ResumeImport {
   problems?: { source: string; error: string }[];
   sources?: string[];
 }
+export interface ResumeGraphContext {
+  occupation: string; target: string; coverage: number;
+  covered: string[]; deduced: string[]; missing: string[];
+}
+export interface ResumeProposal {
+  message: string; questions: string[]; applied: string[];
+  rejected: { operation: string; why: string; value: string }[];
+  data: ResumeData; graph: ResumeGraphContext | null; issues: FormatIssue[];
+}

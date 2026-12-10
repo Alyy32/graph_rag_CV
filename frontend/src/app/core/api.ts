@@ -5,7 +5,8 @@ import { Observable, switchMap, takeWhile, timer } from 'rxjs';
 import {
   AdvisorAnswer, Application, ApplicationsView, AppStatus, CompanyBatch, CompanyPartial,
   CompanyRow, ExperienceResult, Health, InternshipOffer, Job, Letter, Metrics, Objective, OfferSearch, PdfResult,
-  Resume, ResumeData, ResumeImport, ResumeList, ResumeRender, SkillsReport, TargetOptions,
+  Resume, ResumeData, ResumeGraphContext, ResumeImport, ResumeList, ResumeProposal, ResumeRender, SkillsReport,
+  TargetOptions,
 } from './models';
 
 const API = '/api';
@@ -120,6 +121,11 @@ export class Api {
     return this.http.put<Resume>(`${API}/resumes/${encodeURIComponent(id)}`, { title, target_job: targetJob, data });
   }
   deleteResume(id: string) { return this.http.delete<{ ok: boolean }>(`${API}/resumes/${encodeURIComponent(id)}`); }
+  resumeChat(data: ResumeData, history: { role: 'user' | 'assistant'; content: string }[], targetJob: string,
+             graph: ResumeGraphContext | null) {
+    return this.poll(this.http.post<Job<ResumeProposal>>(`${API}/resumes/chat`,
+      { data, history, target_job: targetJob, graph }));
+  }
   renderResume(data: ResumeData) { return this.http.post<ResumeRender>(`${API}/resumes/render`, { data }); }
 
   feedback(tab:'conseiller' | 'entreprises' | 'competences', useful: boolean, comment: string,

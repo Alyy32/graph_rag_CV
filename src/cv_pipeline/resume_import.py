@@ -39,8 +39,13 @@ using used based also more most such than then them they these those some each o
 """.split())
 
 
+DASHES = re.compile(r"[‐-―−-]")
+QUOTES = re.compile(r"[‘’ʼ`´]")
+
+
 def _fold(text: str) -> str:
-    text = unicodedata.normalize("NFKD", str(text or "").lower())
+    text = QUOTES.sub("'", DASHES.sub("-", str(text or "")))
+    text = unicodedata.normalize("NFKD", text.lower())
     return "".join(c for c in text if not unicodedata.combining(c))
 
 
@@ -80,6 +85,7 @@ class Source:
         self.folded = _fold(text)
         self.compact = re.sub(r"[\s  .,]", "", self.folded)
         self.stems = {w[:5] for w in re.findall(r"[a-z]{4,}", self.folded)}
+        self.alnum = re.sub(r"[^a-z0-9]", "", self.folded)
         self.encoder = encoder
         self._passages = None
 
@@ -102,17 +108,23 @@ class Source:
         plain = line.replace("**", "")
         if any(n not in self.compact for n in _numbers(_fold(plain))):
             return False
-        if any(not self.mentions(term) for term in _terms(plain)):
-            return False
+        unknown = [term for term in _terms(plain) if not self.mentions(term)]
         words = [w for w in re.findall(r"[a-z]{4,}", _fold(plain)) if w not in STOP]
-        if not words or sum(w[:5] in self.stems for w in words) / len(words) >= share:
+        if not unknown and (not words or sum(w[:5] in self.stems for w in words) / len(words) >= share):
             return True
+        # Across languages (a French line from an English README) words differ and a
+        # short acronym may be translated (MRI -> IRM); tool and product names may not.
+        if any(not (t.isupper() and len(t) <= 4) for t in unknown):
+            return False
         return share > 0 and self._meaning(plain) >= MEANING_THRESHOLD
 
     def mentions(self, term: str) -> bool:
         """A short item (a skill, a name) is in the source as written."""
         term = _fold(term.replace("**", "")).strip()
-        return bool(term) and term in self.folded
+        if not term:
+            return False
+        bare = re.sub(r"[^a-z0-9]", "", term)       # Qwen2.5-Coder = qwen2.5<odd dash>coder
+        return term in self.folded or (len(bare) >= 3 and bare in self.alnum)
 
 
 def _check(resume: dict, source: Source, dropped: list) -> dict:
@@ -248,11 +260,13 @@ POLISH_SCHEMA = {
 
 
 def polish(reasoner, descriptions: list[str], limits: list[int], skills: list[str],
-           summary: str, dropped: list, encoder=None) -> tuple[list[list[str]], list[dict], str]:
+           summary: str, dropped: list, encoder=None,
+           fallbacks: list[str] | None = None) -> tuple[list[list[str]], list[dict], str]:
     """Bullets for each description, skills grouped by number, a short profile.
     Every bullet is checked against its own description; a skill can only be
     one of `skills`. Without a model: the description itself, one group."""
-    fallback = ([[d] if d else [] for d in descriptions],
+    shorts = fallbacks if fallbacks is not None else descriptions
+    fallback = ([[d[:200]] if d else [] for d in shorts],
                 [{"category": "Compétences", "items": ", ".join(skills)}] if skills else [], "")
     if reasoner is None or not (any(descriptions) or skills or summary):
         return fallback
@@ -279,8 +293,9 @@ def polish(reasoner, descriptions: list[str], limits: list[int], skills: list[st
             elif isinstance(line, str):
                 dropped.append({"where": "bullets", "text": line})
     for i, d in enumerate(descriptions):
-        if d and not bullets[i]:
-            bullets[i] = [d[:200]]                       # nothing usable: keep the student's words
+        if d and not bullets[i]:                         # nothing usable: keep the student's own words
+            words = (fallbacks[i] if fallbacks else d)[:200]
+            bullets[i] = [words] if words else []
     groups, used = [], set()
     for row in reply.get("skill_groups") or []:
         if not isinstance(row, dict):
@@ -455,7 +470,9 @@ def from_github(username: str, reasoner=None, fetch=None, top: int = 4, encoder=
         if repo.get("language") and repo["language"] not in languages:
             languages.append(repo["language"])
     dropped: list = []
-    bullets, _, _ = polish(reasoner, descriptions, [1] * len(chosen), [], "", dropped, encoder)
+    short = [(r.get("description") or "").strip() for r in chosen]
+    short = [d if len(d) <= 130 else "" for d in short]
+    bullets, _, _ = polish(reasoner, descriptions, [1] * len(chosen), [], "", dropped, encoder, short)
 
     def years(repo):
         a, b = (repo.get("created_at") or "")[:4], (repo.get("pushed_at") or "")[:4]
@@ -509,7 +526,17 @@ def _duplicate(section: str, a: dict, b: dict) -> bool:
     return False
 
 
-def merge(base: dict | None, extra: dict) -> dict:
+# Cosine of the fine-tuned retriever between two projects (title, tag, first line).
+# The same project in French and English: 0.77-0.82; different ones: 0.24-0.55,
+# including two medical-imaging projects.
+SAME_PROJECT = 0.68
+
+
+def _project_text(item: dict) -> str:
+    return " ".join(x for x in (item["title"], item.get("tag", ""), (item.get("bullets") or [""])[0]) if x)
+
+
+def merge(base: dict | None, extra: dict, encoder=None) -> dict:
     """Add an import to a CV without overwriting what is already there.
 
     The same entry seen in two sources (an internship in the PDF and on
@@ -547,6 +574,12 @@ def merge(base: dict | None, extra: dict) -> dict:
     for section in ("experience", "projects", "education", "extras"):
         for item in extra[section]:
             twin = next((x for x in out[section] if _duplicate(section, x, item)), None)
+            if twin is None and section == "projects" and encoder is not None and out[section]:
+                vectors = encoder.encode([QUERY + _project_text(x) for x in [item, *out[section]]],
+                                         normalize_embeddings=True, convert_to_numpy=True)
+                scores = vectors[1:] @ vectors[0]
+                if float(scores.max()) >= SAME_PROJECT:
+                    twin = out[section][int(scores.argmax())]
             if twin is None:
                 out[section].append(item)
                 continue

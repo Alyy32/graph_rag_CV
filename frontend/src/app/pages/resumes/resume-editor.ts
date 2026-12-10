@@ -6,6 +6,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { PercentPipe } from '@angular/common';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -14,7 +15,12 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Subject, debounceTime, switchMap, catchError, of } from 'rxjs';
 
 import { Api, errorText } from '../../core/api';
-import { FormatIssue, Resume, ResumeData } from '../../core/models';
+import { FormatIssue, Resume, ResumeData, ResumeGraphContext, ResumeProposal } from '../../core/models';
+
+interface ChatTurn {
+  role: 'user' | 'assistant'; content: string;
+  proposal?: ResumeProposal; state?: 'open' | 'applied' | 'ignored';
+}
 
 type ListSection = 'skills' | 'experience' | 'projects' | 'education' | 'extras';
 const BLANK: Record<ListSection, () => object> = {
@@ -28,7 +34,7 @@ const BLANK: Record<ListSection, () => object> = {
 /** One CV: the fields on the left, the PDF in the recommended format on the right. */
 @Component({
   selector: 'app-resume-editor',
-  imports: [FormsModule, NgTemplateOutlet, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule,
+  imports: [FormsModule, NgTemplateOutlet, PercentPipe, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule,
     MatProgressBarModule, MatSelectModule, MatTooltipModule],
   templateUrl: './resume-editor.html',
   styleUrl: './resume-editor.scss',
@@ -64,6 +70,64 @@ export class ResumeEditorPage {
   protected github = '';
   protected readonly importing = signal(false);
   protected readonly importStep = signal('');
+
+  // ------------------------------------------------------------ chat
+  protected readonly chat = signal<ChatTurn[]>([]);
+  protected chatInput = '';
+  protected readonly thinking = signal(false);
+  protected readonly thinkStep = signal('');
+  private graph: ResumeGraphContext | null = null;
+  protected readonly graphInfo = signal<ResumeGraphContext | null>(null);
+  protected readonly examples = [
+    'Oriente mon CV vers un stage de data scientist et garde mes 4 projets les plus pertinents.',
+    'Raccourcis les lignes trop longues et mets en gras les outils importants.',
+    'Adapte mon CV pour une entreprise qui fait de l’IA générative.',
+  ];
+
+  protected send(text = this.chatInput) {
+    const message = text.trim();
+    if (!message || !this.d || this.thinking()) return;
+    this.chatInput = '';
+    this.chat.update(turns => [...turns, { role: 'user', content: message }]);
+    const history = this.chat().map(t => ({
+      role: t.role,
+      content: t.role === 'assistant' && t.proposal?.questions.length
+        ? `${t.content} Questions : ${t.proposal.questions.join(' ')}` : t.content,
+    }));
+    this.thinking.set(true);
+    this.api.resumeChat(this.d, history, this.targetJob, this.graph).subscribe({
+      next: state => {
+        if (state.progress?.step) this.thinkStep.set(state.progress.step);
+        if (state.status === 'error') {
+          this.thinking.set(false);
+          this.chat.update(turns => [...turns, { role: 'assistant', content: state.error || 'Réponse impossible.' }]);
+        }
+        if (state.status !== 'done' || !state.result) return;
+        const p = state.result;
+        this.thinking.set(false);
+        if (p.graph) { this.graph = p.graph; this.graphInfo.set(p.graph); }
+        this.chat.update(turns => [...turns, { role: 'assistant', content: p.message, proposal: p, state: 'open' }]);
+      },
+      error: e => {
+        this.thinking.set(false);
+        this.chat.update(turns => [...turns, { role: 'assistant', content: errorText(e) }]);
+      },
+    });
+  }
+
+  /** Accept a proposal: the CV becomes the proposed one (then re-rendered; not saved yet). */
+  protected accept(turn: ChatTurn) {
+    if (!turn.proposal) return;
+    this.d = turn.proposal.data;
+    this.chat.update(turns => turns.map(t => t === turn ? { ...t, state: 'applied' } : t));
+    this.changed();
+  }
+  protected ignore(turn: ChatTurn) {
+    this.chat.update(turns => turns.map(t => t === turn ? { ...t, state: 'ignored' } : t));
+  }
+  protected answer(question: string) {
+    this.chatInput = `${question.replace(/\?$/, '')} : `;
+  }
 
   /** Add the student's GitHub projects to this CV (nothing they wrote is overwritten). */
   protected addGithub() {

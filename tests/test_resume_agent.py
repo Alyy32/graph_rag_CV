@@ -1,0 +1,92 @@
+"""The CV chat: the model proposes operations, code applies only what the student's material supports."""
+from __future__ import annotations
+
+import copy
+
+import pytest
+
+from src.cv_pipeline.resume import SAMPLE
+from src.cv_pipeline.resume_agent import apply, cv_text, propose
+from src.cv_pipeline.resume_import import Source
+
+
+def source(said: str = "") -> Source:
+    return Source(cv_text(SAMPLE) + "\n" + said)
+
+
+def test_rewording_with_the_cvs_own_facts_is_applied():
+    cv, applied, rejected = apply(SAMPLE, [
+        {"op": "set_line", "section": "experience", "index": 0, "line": 0,
+         "value": "Analyse de **50 000 commandes** avec **Pandas** après nettoyage."},
+        {"op": "set_header", "field": "title", "value": "Étudiante ingénieure Data"}], source())
+    assert cv["experience"][0]["bullets"][0].startswith("Analyse de **50 000 commandes**")
+    assert cv["header"]["title"] == "Étudiante ingénieure Data"
+    assert len(applied) == 2 and rejected == []
+
+
+def test_an_invented_number_tool_or_skill_is_refused():
+    cv, applied, rejected = apply(SAMPLE, [
+        {"op": "set_line", "section": "experience", "index": 0, "line": 0,
+         "value": "Analyse de **80 000 commandes** avec Pandas."},
+        {"op": "add_skill", "category": "Cloud", "value": "Kubernetes"},
+        {"op": "set_skills", "index": 0, "value": "Python, SQL, Spark"}], source())
+    assert cv["experience"][0]["bullets"] == SAMPLE["experience"][0]["bullets"]
+    assert "Kubernetes" not in str(cv["skills"]) and "Spark" not in str(cv["skills"])
+    assert applied == [] and len(rejected) == 3
+
+
+def test_what_the_student_says_in_the_chat_becomes_usable():
+    said = "Oui, j'ai déjà utilisé Tableau pour visualiser les ventes."
+    cv, applied, _ = apply(SAMPLE, [{"op": "add_skill", "category": "Visualisation", "value": "Tableau"}],
+                           source(said))
+    assert {"category": "Visualisation", "items": "Tableau"} in cv["skills"] and applied
+
+
+def test_removals_and_moves_use_the_original_indexes():
+    cv = copy.deepcopy(SAMPLE)
+    cv["projects"] = [{"title": f"Projet {i}", "bullets": [f"Ligne {i}."]} for i in range(4)]
+    out, applied, rejected = apply(cv, [
+        {"op": "remove_item", "section": "projects", "index": 1},
+        {"op": "remove_item", "section": "projects", "index": 3},
+        {"op": "move_item", "section": "projects", "index": 2, "to": 0}], Source(cv_text(cv)))
+    assert [p["title"] for p in out["projects"]] == ["Projet 2", "Projet 0"]
+    assert len(applied) == 3 and rejected == []
+
+
+def test_malformed_operations_are_reported_not_applied():
+    out, applied, rejected = apply(SAMPLE, [{"op": "rewrite_everything"},
+                                            {"op": "set_line", "section": "experience", "index": 7, "line": 0,
+                                             "value": "x"}, "pas un objet"], source())
+    assert out == apply(SAMPLE, [], source())[0] and applied == [] and len(rejected) == 2
+
+
+class FakeModel:
+    def __init__(self, reply):
+        self.reply, self._format, self.think, self.model, self.asked = reply, None, None, "fake", []
+
+    def generate(self, system, user):
+        import json
+        self.asked.append(user)
+        return json.dumps(self.reply, ensure_ascii=False)
+
+
+def test_a_turn_sends_the_graph_context_and_returns_a_checked_proposal():
+    model = FakeModel({"message": "Je mets en avant l'analyse de données.",
+                       "operations": [{"op": "set_projects_title", "value": "Projets data"},
+                                      {"op": "add_skill", "category": "Données", "value": "Hadoop"}],
+                       "questions": ["As-tu déjà construit un système de recommandation ?"]})
+    graph = {"occupation": "scientifique des données", "covered": ["Python"], "deduced": [],
+             "missing": ["construire des systèmes de recommandation"]}
+    out = propose(SAMPLE, [{"role": "user", "content": "Oriente vers data scientist"}], model, graph, "data scientist")
+    assert "MANQUANTES" in model.asked[0] and "construire des systèmes de recommandation" in model.asked[0]
+    assert out["data"]["projects_title"] == "Projets data"
+    assert [r["value"] for r in out["rejected"]] == ["Hadoop"]
+    assert out["questions"] == ["As-tu déjà construit un système de recommandation ?"]
+
+
+def test_an_unreadable_reply_is_an_error():
+    class Broken(FakeModel):
+        def generate(self, system, user):
+            return "désolé"
+    with pytest.raises(ValueError):
+        propose(SAMPLE, [{"role": "user", "content": "x"}], Broken({}))

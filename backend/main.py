@@ -532,6 +532,30 @@ async def import_resume_mix(user: Me, pdfs: list[UploadFile] = File(default=[]),
                       owner=str(user["_id"]))
 
 
+class ChatMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(..., max_length=4000)
+
+
+class ResumeChat(BaseModel):
+    data: dict
+    history: list[ChatMessage] = Field(..., min_length=1, max_length=30)
+    target_job: str = Field("", max_length=200)
+    graph: dict | None = None                     # the context the first turn computed
+
+
+@app.post("/api/resumes/chat")
+def resume_chat(request: ResumeChat, user: Me):
+    """One turn of the CV chat. The proposal comes back applied to a copy of the
+    CV; the student accepts or ignores it, nothing is saved here."""
+    if request.history[-1].role != "user" or not request.history[-1].content.strip():
+        raise HTTPException(422, "Écris ce que tu veux changer.")
+    accounts.log("resume", user, kind="chat", target_job=request.target_job)
+    return jobs.start("resume_chat", services.resume_chat, _resume_data(request.data),
+                      [m.model_dump() for m in request.history], request.target_job, request.graph,
+                      owner=str(user["_id"]))
+
+
 @app.post("/api/resumes/render")
 def render_resume(request: ResumeData, user: Me):
     """The PDF of what is on screen (saved or not) and the format controller's report."""

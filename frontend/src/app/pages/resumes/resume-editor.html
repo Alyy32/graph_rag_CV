@@ -40,6 +40,67 @@
     <div class="layout">
       <!-- ------------------------------------------------------------ form -->
       <div class="form">
+        <section class="panel chat">
+          <div class="panel-title"><mat-icon>forum</mat-icon> Discuter avec Nemotron</div>
+          <p class="small muted">Dis comment orienter ton CV. Nemotron propose des modifications ; le graphe ESCO lui
+            donne les compétences de ton <strong>métier visé</strong> (champ ci-dessous). Il ne peut rien ajouter
+            que ton CV ou tes réponses ne disent : ce qu'il invente est écarté. Rien n'est appliqué sans ton accord.</p>
+          @if (graphInfo(); as g) {
+            <div class="graph small"><mat-icon>hub</mat-icon> Métier ESCO : <strong>{{ g.occupation }}</strong> ·
+              ton CV couvre {{ g.coverage | percent:'1.0-0' }} de ses compétences essentielles
+              @if (g.missing.length) { · manquantes : {{ g.missing.slice(0, 4).join(', ') }}… }</div>
+          }
+          <div class="turns">
+            @if (!chat().length) {
+              <div class="examples">
+                @for (e of examples; track e) { <button class="chip" (click)="chatInput = e">{{ e }}</button> }
+              </div>
+            }
+            @for (t of chat(); track $index) {
+              <div class="turn" [class.user]="t.role === 'user'">
+                <div class="bubble">{{ t.content }}</div>
+                @if (t.proposal; as p) {
+                  <div class="proposal" [class.done]="t.state !== 'open'">
+                    @if (p.applied.length) {
+                      <div class="small"><strong>Propositions</strong></div>
+                      <ul class="ops">@for (a of p.applied; track $index) { <li>{{ a }}</li> }</ul>
+                    }
+                    @if (p.rejected.length) {
+                      <div class="small rejected"><mat-icon>verified_user</mat-icon> Écarté par la vérification</div>
+                      <ul class="ops refused">@for (r of p.rejected; track $index) {
+                        <li>{{ r.operation }} — {{ r.why }}@if (r.value) { : « {{ r.value }} » }</li> }</ul>
+                    }
+                    @if (p.issues.length) {
+                      <div class="small warn-text">Format : {{ p.issues.length }} conseil(s) après ces changements</div>
+                    }
+                    @if (t.state === 'open' && p.applied.length) {
+                      <div class="row">
+                        <button mat-flat-button (click)="accept(t)"><mat-icon>check</mat-icon> Appliquer</button>
+                        <button mat-button (click)="ignore(t)">Ignorer</button>
+                      </div>
+                    } @else if (t.state === 'applied') {
+                      <div class="small ok-text"><mat-icon>check_circle</mat-icon> Appliqué — pense à enregistrer.</div>
+                    } @else if (t.state === 'ignored') {
+                      <div class="small muted">Ignoré.</div>
+                    }
+                    @for (q of p.questions; track $index) {
+                      <button class="chip question" (click)="answer(q)"><mat-icon>help_outline</mat-icon> {{ q }}</button>
+                    }
+                  </div>
+                }
+              </div>
+            }
+            @if (thinking()) { <mat-progress-bar mode="indeterminate" /><p class="small muted">{{ thinkStep() || 'Nemotron réfléchit' }}…</p> }
+          </div>
+          <div class="ask">
+            <mat-form-field subscriptSizing="dynamic" class="grow"><mat-label>Ton message</mat-label>
+              <textarea matInput rows="2" [(ngModel)]="chatInput" (keydown.enter)="$event.preventDefault(); send()"
+                        [disabled]="thinking()" placeholder="ex. Oriente mon CV vers un poste de data scientist"></textarea>
+            </mat-form-field>
+            <button mat-flat-button (click)="send()" [disabled]="thinking() || !chatInput.trim()"><mat-icon>send</mat-icon></button>
+          </div>
+        </section>
+
         <section class="panel">
           <div class="panel-title">Ce CV</div>
           <div class="two">

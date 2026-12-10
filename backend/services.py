@@ -486,7 +486,7 @@ def import_mix(report, pdfs: list, text: str = "", linkedin: bytes | None = None
     report({"step": "Fusion des sources et vérification"})
     data, dropped = base, []
     for label, cv, lost in results:
-        data = resume_import.merge(data, cv)
+        data = resume_import.merge(data, cv, encoder)
         dropped += [{**d, "source": label} for d in lost]
     data = resume_import.tidy_skills(data)
     return {"data": data, "dropped": dropped, "source": "mix", "problems": problems,
@@ -500,3 +500,64 @@ def _from_cv_text(text: str, label: str, reasoner, encoder, online: bool):
     if not online:
         raise RuntimeError(f"le modèle {reasoner.model} n'est pas joignable")
     return resume_import.from_text(text, reasoner, encoder)
+
+
+_GRAPH_CONTEXT: dict = {}
+
+
+def resume_graph_context(report, cv: dict, target_job: str) -> dict | None:
+    """The target job's essential skills against this CV, from the graph: covered,
+    deduced (with Nemotron), missing. Cached per (CV text, job): a conversation
+    asks it once, not at every message."""
+    import hashlib
+
+    from src.cv_pipeline.resume_agent import cv_text
+    target = (target_job or "").strip()
+    if not target:
+        return None
+    text = cv_text(cv)
+    key = hashlib.sha256(f"{target}\n{text}".encode()).hexdigest()
+    if key not in _GRAPH_CONTEXT:
+        report({"step": f"Graphe : compétences essentielles de « {target} » comparées à ton CV"})
+        gap = skills_report(lambda *a, **k: None, text, target).get("gap")
+        if not gap:
+            return None
+        if len(_GRAPH_CONTEXT) > 50:
+            _GRAPH_CONTEXT.clear()
+        _GRAPH_CONTEXT[key] = {
+            "occupation": gap["occupation"]["title"],
+            "covered": [c["label"] for c in gap["covered"]] + [p["label"] for p in gap["plausible"]],
+            "deduced": [d["label"] for d in gap["deduced"]],
+            "missing": gap["missing"],
+            "coverage": gap.get("coverage_with_deduced", gap["coverage"]),
+            "target": target,
+        }
+    return _GRAPH_CONTEXT[key]
+
+
+def resume_chat(report, cv: dict, history: list, target_job: str = "", graph: dict | None = None) -> dict:
+    """One turn of the CV chat: the graph context for the target job, then
+    Nemotron's proposal, applied and checked by code (nothing saved yet)."""
+    from src.cv_pipeline.reasoner import Reasoner
+    from src.cv_pipeline.resume_agent import propose
+    reasoner = Reasoner()
+    if not reasoner.available():
+        raise RuntimeError(f"le modèle {reasoner.model} n'est pas joignable (clé, réseau ou Ollama)")
+    # the page sends back the graph context of the conversation's first turn: the
+    # target's skills do not change while the student edits the CV
+    if not (graph and graph.get("target") == (target_job or "").strip()):
+        graph = None
+        try:
+            graph = resume_graph_context(report, cv, target_job)
+        except Exception:                                # noqa: BLE001 - the chat works without it
+            logging.exception("graph context for the CV chat failed")
+    try:
+        encoder = runtime.extractor().encoder
+    except Exception:                                    # noqa: BLE001 - the word check still runs
+        encoder = None
+    report({"step": "Nemotron prépare ses propositions"})
+    out = propose(cv, history, reasoner, graph, target_job, encoder)
+    from src.cv_pipeline.resume import check
+    out["graph"] = graph
+    out["issues"] = check(out["data"])                   # the format rules, on the proposal
+    return out
