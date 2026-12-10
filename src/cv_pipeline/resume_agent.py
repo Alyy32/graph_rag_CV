@@ -33,6 +33,8 @@ PATH = re.compile(r"^(?:header\.(full_name|title|specialty|location|phone|email|
                   r"|(experience|projects|education|extras|skills)\[(\d+)\]\.(\w+))$")
 # personal facts: only exactly what the student wrote (in the CV or the chat)
 EXACT = {"full_name", "location", "phone", "email", "url", "school", "organization"}
+# most entries per section that still fit one page
+MOST = {"experience": 4, "projects": 5, "education": 3, "extras": 5}
 # labels of the layout, not facts about the student
 FREE = {"category", "label"}
 HEADER_FIELDS = ("title", "specialty", "objective", "mobility")
@@ -55,7 +57,7 @@ Ce que tu ne fais JAMAIS : inventer une expérience, un chiffre, un outil, une e
 ou une compétence. Les compétences « manquantes » du graphe ne vont PAS dans le CV : pose une question
 à l'étudiant (« As-tu déjà fait X ? Si oui, où ? »).
 
-Format du CV : une page, 3 lignes au plus par expérience, 2 par projet, une ligne ≤ 130 caractères,
+Format du CV : une page, 4 expériences et 5 projets au plus (retire avant d'ajouter), 3 lignes au plus par expérience, 2 par projet, une ligne ≤ 130 caractères,
 5 catégories de compétences au plus.
 
 Opérations possibles (champ "op") :
@@ -444,8 +446,13 @@ def apply(cv: dict, operations: list, source: Source, reserve_items: list | None
                       key=lambda op: (op.get("index", -1), op.get("line", -1)), reverse=True)
     out["links"] = out["header"]["links"]
     before["links"] = before["header"]["links"]
+    done = set()
     for op in removals:
         section, i, line = op.get("section"), op.get("index"), op.get("line")
+        key = (op["op"], section, i, line if op["op"] == "remove_line" else None)
+        if key in done:                                  # the same removal asked twice: once
+            continue
+        done.add(key)
         if section not in SECTIONS or not isinstance(i, int) or not 0 <= i < len(out[section]):
             refuse(op, "élément inexistant")
         elif op["op"] == "remove_item":
@@ -475,6 +482,11 @@ def apply(cv: dict, operations: list, source: Source, reserve_items: list | None
     out.pop("links", None)
     before.pop("links", None)
     for section, to, item in added:
+        if len(out[section]) >= MOST[section]:
+            rejected.append({"operation": f"Ajout de « {item.get('title') or item.get('role') or item.get('school') or ''} »",
+                             "value": "", "why": f"le CV a déjà {MOST[section]} éléments dans cette section : "
+                                                 "il ne tiendrait plus sur une page (retire d'abord quelque chose)"})
+            continue
         to = to if isinstance(to, int) else len(out[section])
         out[section].insert(max(0, min(to, len(out[section]))), item)
     return normalize(out), applied, rejected

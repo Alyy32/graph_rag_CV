@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, switchMap, takeWhile, timer } from 'rxjs';
 
 import {
-  AdvisorAnswer, Application, ApplicationsView, AppStatus, CompanyBatch, CompanyPartial,
+  AdvisorAnswer, Application, HelpAnswer, ApplicationsView, AppStatus, CompanyBatch, CompanyPartial,
   CompanyRow, ExperienceResult, Health, InternshipOffer, Job, Letter, Metrics, Objective, OfferSearch, PdfResult,
   Resume, ResumeData, ResumeGraphContext, ResumeImport, ResumeList, ResumeProposal, ResumeRender, SkillsReport,
   TargetOptions,
@@ -130,6 +130,11 @@ export class Api {
              graph: ResumeGraphContext | null, resumeId = '') {
     return this.poll(this.http.post<Job<ResumeProposal>>(`${API}/resumes/chat`,
       { data, history, target_job: targetJob, graph, resume_id: resumeId }));
+  }
+  siteHelp(question: string, history: { role: 'user' | 'assistant'; content: string }[], page: string,
+           hasCv: boolean, targetJob: string) {
+    return this.poll(this.http.post<Job<HelpAnswer>>(`${API}/help`,
+      { question, history, page, has_cv: hasCv, target_job: targetJob }));
   }
   renderResume(data: ResumeData) { return this.http.post<ResumeRender>(`${API}/resumes/render`, { data }); }
 

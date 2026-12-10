@@ -555,6 +555,24 @@ class ChatMessage(BaseModel):
     content: str = Field(..., max_length=4000)
 
 
+class SiteHelp(BaseModel):
+    question: str = Field(..., min_length=2, max_length=1000)
+    history: list[ChatMessage] = Field(default=[], max_length=20)
+    page: str = Field("", max_length=200)
+    has_cv: bool = False
+    target_job: str = Field("", max_length=200)
+
+
+@app.post("/api/help")
+def site_help(request: SiteHelp, user: Me):
+    """The site assistant on every page: where to go and what to click."""
+    accounts.log("help", user, kind=request.page[:60])
+    state = {"page": "/" + request.page.strip("/").split("/")[0], "has_cv": request.has_cv,
+             "target_job": request.target_job, "resumes": len(accounts.list_resumes(user))}
+    return jobs.start("site_help", services.site_help, request.question,
+                      [m.model_dump() for m in request.history], state, owner=str(user["_id"]))
+
+
 class ResumeChat(BaseModel):
     data: dict
     history: list[ChatMessage] = Field(..., min_length=1, max_length=30)

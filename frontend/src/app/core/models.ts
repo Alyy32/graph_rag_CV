@@ -173,6 +173,8 @@ export interface ResumeGraphContext {
   occupation: string; target: string; coverage: number;
   covered: string[]; deduced: string[]; missing: string[];
 }
+export interface HelpLink { label: string; path?: string; url?: string; }
+export interface HelpAnswer { message: string; links: HelpLink[]; }
 export interface ResumeProposal {
   message: string; questions: string[]; applied: string[];
   rejected: { operation: string; why: string; value: string }[];

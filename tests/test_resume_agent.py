@@ -173,3 +173,22 @@ def test_the_spacing_is_a_choice_and_the_cv_stays_on_one_page():
     assert cv["layout"]["spacing"] == "serree" and applied
     assert fit(cv)[1] == 0.8 and fit(SAMPLE)[1] == 1.3
     assert apply(SAMPLE, [{"op": "set_spacing", "value": "énorme"}], source())[2]
+
+
+def test_adding_beyond_what_fits_one_page_is_refused():
+    from src.cv_pipeline.resume_agent import reserve
+    cv = copy.deepcopy(SAMPLE)
+    cv["projects"] = [{"title": f"Projet {i}", "bullets": [f"Ligne {i}."]} for i in range(5)]
+    pool = reserve(cv, [("CV dev", OTHER)], REPOS)
+    out, applied, rejected = apply(cv, [{"op": "add_item", "from": "R1"},
+                                        {"op": "remove_item", "section": "projects", "index": 4},
+                                        {"op": "add_item", "from": "R2"}], Source(cv_text(cv)), pool)
+    assert len(out["projects"]) == 5 and out["projects"][-1]["title"] == "Portail client ERP"
+    assert "une page" in rejected[0]["why"]
+
+
+def test_the_same_removal_asked_twice_removes_one_item():
+    cv = copy.deepcopy(SAMPLE)
+    cv["projects"] = [{"title": f"Projet {i}", "bullets": [f"Ligne {i}."]} for i in range(3)]
+    out, applied, _ = apply(cv, [{"op": "remove_item", "section": "projects", "index": 0}] * 3, Source(cv_text(cv)))
+    assert [p["title"] for p in out["projects"]] == ["Projet 1", "Projet 2"] and len(applied) == 1

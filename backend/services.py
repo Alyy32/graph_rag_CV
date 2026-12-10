@@ -535,6 +535,17 @@ def resume_graph_context(report, cv: dict, target_job: str) -> dict | None:
     return _GRAPH_CONTEXT[key]
 
 
+def site_help(report, question: str, history: list, state: dict) -> dict:
+    """The site assistant: how to use the platform, with links to the right pages."""
+    from src.cv_pipeline.reasoner import Reasoner
+    from src.cv_pipeline.site_help import answer
+    reasoner = Reasoner()
+    if not reasoner.available():
+        raise RuntimeError(f"le modèle {reasoner.model} n'est pas joignable (clé, réseau ou Ollama)")
+    report({"step": "L'assistant cherche la bonne page"})
+    return answer(question, history, state, reasoner)
+
+
 _REPOS: dict = {}            # GitHub user -> (time, repositories with README), for an hour
 REPO_TTL, REPO_READMES = 3600, 8
 

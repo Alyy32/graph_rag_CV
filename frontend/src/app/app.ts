@@ -14,11 +14,12 @@ import { AccountSync } from './core/account-sync';
 import { Auth } from './core/auth';
 import { Profile } from './core/profile';
 import { Status } from './core/status';
+import { SiteHelp } from './shared/site-help';
 
 @Component({
   selector: 'app-root',
   imports: [RouterOutlet, RouterLink, RouterLinkActive, MatSidenavModule, MatIconModule,
-    MatButtonModule, MatTooltipModule, DecimalPipe],
+    MatButtonModule, MatTooltipModule, DecimalPipe, SiteHelp],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })

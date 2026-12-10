@@ -22,7 +22,7 @@ EVENT_TYPES = {
     "advisor": "Question au conseiller", "companies": "Recherche d'entreprises",
     "offers": "Recherche d'offres", "letter": "Lettre rédigée",
     "application": "Candidature suivie", "status": "Statut mis à jour",
-    "follow_up": "Relance", "feedback": "Avis", "resume": "CV créé",
+    "follow_up": "Relance", "feedback": "Avis", "resume": "CV créé", "help": "Aide du site",
 }
 PROFILE_KEYS = {"target_job", "target_uri", "target_title", "departement", "objective", "file_name"}
 
