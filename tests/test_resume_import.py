@@ -11,7 +11,40 @@ from fastapi.testclient import TestClient
 from backend import main
 from src.cv_pipeline.resume_import import Source, from_github, from_linkedin, from_text, merge
 
-EXPORT = Path(__file__).parent / "fixtures" / "linkedin_export_example.zip"
+# A made-up LinkedIn data export, built here (archives are not versioned).
+EXPORT_FILES = {
+    "Profile.csv": 'First Name,Last Name,Maiden Name,Address,Birth Date,Headline,Summary,Industry,Zip Code,'
+                   'Geo Location,Twitter Handles,Websites,Instant Messengers\n'
+                   'Camille,Martin,,,,"Étudiante ingénieure en informatique | Data et IA","Passionnée de données, '
+                   'j\'ai analysé des ventes en stage.",Software,,"Dijon, France",,,\n',
+    "Positions.csv": 'Company Name,Title,Description,Location,Started On,Finished On\n'
+                     'Entreprise Exemple,Stagiaire data,"J\'ai nettoyé et analysé 50 000 commandes avec Pandas. '
+                     'J\'ai créé un tableau de bord des ventes avec Power BI.","Lyon, France",Jun 2026,Aug 2026\n'
+                     'Association Exemple,Développeuse bénévole,"Site web de l\'association en Angular, '
+                     'mis en ligne avec Docker.",Dijon,Jan 2025,\n',
+    "Education.csv": "School Name,Start Date,End Date,Notes,Degree Name,Activities\n"
+                     "École d'ingénieurs Exemple,2024,2027,,Cycle ingénieur en informatique,\n",
+    "Skills.csv": "Name\nPython\nSQL\nPandas\nPower BI\nAngular\nDocker\nCommunication\n",
+    "Languages.csv": "Name,Proficiency\nFrench,Native or bilingual proficiency\n"
+                     "English,Professional working proficiency\n",
+    "Email Addresses.csv": "Email Address,Confirmed,Primary,Updated On\ncamille.martin@exemple.fr,Yes,Yes,1/1/26\n",
+    "Connections.csv": "Notes:\nWhen exporting your connection data...\n\nFirst Name,Last Name,URL\n",
+}
+
+
+class _Export:
+    @staticmethod
+    def read_bytes() -> bytes:
+        import io
+        import zipfile
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w") as archive:
+            for name, text in EXPORT_FILES.items():
+                archive.writestr(name, text)
+        return buffer.getvalue()
+
+
+EXPORT = _Export()
 CV_TEXT = """Camille Martin
 Étudiante ingénieure en informatique – Data et IA
 Dijon, France · camille.martin@exemple.fr
