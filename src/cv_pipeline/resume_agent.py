@@ -23,11 +23,18 @@ from __future__ import annotations
 import copy
 import re
 
-from src.cv_pipeline.resume import normalize
+from src.cv_pipeline.resume import ITEM_DEFAULTS, SPACING_CHOICES, normalize
 from src.cv_pipeline.resume_import import (QUERY, SAME_PROJECT, Source, _ask_json, _duplicate,
                                            _project_text)
 
-SECTIONS = ("experience", "projects", "education", "extras", "skills")
+SECTIONS = ("experience", "projects", "education", "extras", "skills", "links")
+PATH = re.compile(r"^(?:header\.(full_name|title|specialty|location|phone|email|objective|mobility)"
+                  r"|header\.links\[(\d+)\]\.(label|url)"
+                  r"|(experience|projects|education|extras|skills)\[(\d+)\]\.(\w+))$")
+# personal facts: only exactly what the student wrote (in the CV or the chat)
+EXACT = {"full_name", "location", "phone", "email", "url", "school", "organization"}
+# labels of the layout, not facts about the student
+FREE = {"category", "label"}
 HEADER_FIELDS = ("title", "specialty", "objective", "mobility")
 
 SYSTEM = """Tu es l'assistant CV d'une plateforme d'orientation. L'étudiant te dit comment orienter
@@ -62,6 +69,16 @@ Opérations possibles (champ "op") :
 - set_skills {index, value}            (remplace la liste d'une catégorie, virgules)
 - add_skill {category, value}           (ajoute une compétence, catégorie existante ou nouvelle)
 - set_projects_title {value}
+- set_field {path, value}   n'importe quel champ : "header.full_name|location|phone|email",
+  "header.links[0].label|url", "experience[1].role|project|organization|place|dates",
+  "projects[0].title|tag|dates", "education[0].school|degree|dates|details",
+  "extras[0].label|text", "skills[0].category"
+- new_item {section: experience|projects|education|extras, fields: {...}, to}
+  (un élément que l'étudiant vient de décrire dans la conversation ; "bullets" : liste de lignes)
+- add_link {label, url}     (lien donné par l'étudiant : GitHub, LinkedIn, portfolio...)
+- set_spacing {value: auto|aeree|normale|serree|tres_serree}   (espacement de la mise en page ;
+  le CV reste toujours sur une page)
+remove_item et move_item acceptent aussi la section "links".
 - add_item {from: "R1", to, lines: ["ligne", ...]}   (copie un élément de la RÉSERVE à la position `to` ;
   `lines` facultatif : 1 à 3 lignes reformulées à partir de ce que la réserve en dit)
 Les index commencent à 0 et désignent l'état du CV AVANT tes modifications.
@@ -76,7 +93,8 @@ SCHEMA = {
         "message": STR,
         "operations": {"type": "array", "items": {"type": "object", "properties": {
             "op": STR, "section": STR, "field": STR, "index": INT, "line": INT, "to": INT,
-            "category": STR, "value": STR, "from": STR, "lines": {"type": "array", "items": STR}},
+            "category": STR, "value": STR, "from": STR, "lines": {"type": "array", "items": STR},
+            "path": STR, "label": STR, "url": STR, "fields": {"type": "object"}},
             "required": ["op"]}},
         "questions": {"type": "array", "items": STR},
     },
@@ -89,8 +107,9 @@ def cv_text(cv: dict) -> str:
     """Everything the CV says, flat: the source new text is checked against."""
     r, parts = normalize(cv), []
     h = r["header"]
-    parts += [h[k] for k in ("full_name", "title", "specialty", "location", "objective", "mobility") if h[k]]
-    parts += [link["label"] for link in h["links"]]
+    parts += [h[k] for k in ("full_name", "title", "specialty", "location", "phone", "email",
+                             "objective", "mobility") if h[k]]
+    parts += [f"{link['label']} {link['url']}" for link in h["links"]]
     parts.append(r["profile"])
     parts += [f"{s['category']} : {s['items']}" for s in r["skills"]]
     for e in r["experience"]:
@@ -108,20 +127,26 @@ def cv_text(cv: dict) -> str:
 def _for_model(cv: dict) -> str:
     """The CV with the indexes the operations refer to."""
     r = normalize(cv)
-    lines = [f"EN-TÊTE : titre « {r['header']['title']} », spécialité « {r['header']['specialty']} », "
-             f"objectif « {r['header']['objective']} », mobilité « {r['header']['mobility']} »",
-             f"PROFIL : {r['profile']}", "COMPÉTENCES :"]
+    h = r["header"]
+    lines = [f"EN-TÊTE : nom « {h['full_name']} », titre « {h['title']} », spécialité « {h['specialty']} », "
+             f"ville « {h['location']} », téléphone {'renseigné' if h['phone'] else 'vide'}, "
+             f"e-mail {'renseigné' if h['email'] else 'vide'}, objectif « {h['objective']} », "
+             f"mobilité « {h['mobility']} », photo {'oui' if h.get('photo') else 'non'}",
+             "LIENS :"]
+    lines += [f"  links[{i}] {link['label']} -> {link['url']}" for i, link in enumerate(h["links"])]
+    lines += [f"ESPACEMENT : {r['layout']['spacing']}", f"PROFIL : {r['profile']}", "COMPÉTENCES :"]
     lines += [f"  skills[{i}] {s['category']} : {s['items']}" for i, s in enumerate(r["skills"])]
     lines.append("EXPÉRIENCE :")
     for i, e in enumerate(r["experience"]):
-        lines.append(f"  experience[{i}] {e['role']} – {e['project']} | {e['organization']} | {e['dates']}")
+        lines.append(f"  experience[{i}] {e['role']} – {e['project']} | {e['organization']} | {e['place']} | {e['dates']}")
         lines += [f"    line {j}: {b}" for j, b in enumerate(e["bullets"])]
     lines.append(f"PROJETS (titre de section : {r['projects_title']}) :")
     for i, p in enumerate(r["projects"]):
         lines.append(f"  projects[{i}] {p['title']} – {p['tag']} | {p['dates']}")
         lines += [f"    line {j}: {b}" for j, b in enumerate(p["bullets"])]
     lines.append("FORMATION :")
-    lines += [f"  education[{i}] {e['school']} – {e['degree']} | {e['dates']}" for i, e in enumerate(r["education"])]
+    lines += [f"  education[{i}] {e['school']} – {e['degree']} | {e['dates']} | {e['details']}"
+              for i, e in enumerate(r["education"])]
     lines.append("AUTRES :")
     lines += [f"  extras[{i}] {x['label']} : {x['text']}" for i, x in enumerate(r["extras"])]
     return "\n".join(lines)
@@ -215,7 +240,9 @@ def _graph_part(graph: dict | None) -> str:
 # ------------------------------------------------------------------- apply
 def _describe(op: dict, cv: dict) -> str:
     kind, section, i = op.get("op"), op.get("section", ""), op.get("index")
-    names = {"experience": "role", "projects": "title", "education": "school", "extras": "label", "skills": "category"}
+    names = {"experience": "role", "projects": "title", "education": "school", "extras": "label",
+             "skills": "category", "links": "label"}
+    cv = {**cv, "links": cv["header"]["links"]}
     item = ""
     if section in names and isinstance(i, int) and 0 <= i < len(cv[section]):
         item = f"« {cv[section][i][names[section]]} »"
@@ -230,6 +257,10 @@ def _describe(op: dict, cv: dict) -> str:
         "set_skills": f"Compétences {item} réordonnées",
         "add_skill": f"Compétence ajoutée : {op.get('value', '')} ({op.get('category', '')})",
         "set_projects_title": f"Titre de la section projets : « {op.get('value', '')} »",
+        "set_field": f"{op.get('path', '')} : « {op.get('value', '')} »",
+        "new_item": f"Nouvel élément dans {section} : « {op.get('_title', '')} »",
+        "add_link": f"Lien ajouté : {op.get('label', '')}",
+        "set_spacing": f"Espacement : {op.get('value', '')}",
         "add_item": f"Ajouté depuis la réserve : « {op.get('_title', op.get('from', ''))} »",
     }.get(kind, kind or "?")
 
@@ -263,6 +294,85 @@ def apply(cv: dict, operations: list, source: Source, reserve_items: list | None
         value = op.get("value")
         if kind in ("move_item", "remove_item", "remove_line"):
             structural.append(op)
+            continue
+        if kind == "set_field":
+            found = PATH.match(str(op.get("path") or "").strip())
+            if not found or not isinstance(value, str):
+                refuse(op, "champ inconnu")
+                continue
+            head, link_i, link_key, section_name, item_i, key = found.groups()
+            if head:
+                target, key = out["header"], head
+            elif link_key:
+                links = out["header"]["links"]
+                target = links[int(link_i)] if int(link_i) < len(links) else None
+                key = link_key
+            else:
+                rows = out[section_name]
+                target = rows[int(item_i)] if int(item_i) < len(rows) else None
+                if key not in ITEM_DEFAULTS[section_name] or key == "bullets":
+                    target = None
+            if target is None:
+                refuse(op, "champ inexistant (pour les lignes, utilise set_line)")
+                continue
+            value = value.strip()
+            ok = (not value) if not value else (
+                len(value) <= 40 if key in FREE else
+                source.mentions(value) if key in EXACT or key == "tag" else
+                source.supported(value, 0.5))
+            if value and not ok:
+                refuse(op, "absent de ton CV et de ce que tu as dit" if key not in FREE else "libellé trop long")
+                continue
+            target[key] = value
+            applied.append(_describe(op, before))
+            continue
+        if kind == "new_item":
+            section, fields = op.get("section"), op.get("fields")
+            if section not in ("experience", "projects", "education", "extras") or not isinstance(fields, dict):
+                refuse(op, "élément mal formé")
+                continue
+            item = dict(ITEM_DEFAULTS[section])
+            bad = []
+            for key in item:
+                given = fields.get(key)
+                if key == "bullets":
+                    lines = [x for x in (given or []) if isinstance(x, str) and x.strip()][:3]
+                    item[key] = [x for x in lines if source.supported(x, 0.6)]
+                    bad += [x for x in lines if x not in item[key]]
+                elif isinstance(given, str) and given.strip():
+                    given = given.strip()
+                    if key in FREE or (source.mentions(given) if key in EXACT or key == "tag"
+                                       else source.supported(given, 0.5)):
+                        item[key] = given
+                    else:
+                        bad.append(given)
+            op["_title"] = item.get("title") or item.get("role") or item.get("school") or item.get("label") or ""
+            main = {"experience": "role", "projects": "title", "education": "school", "extras": "text"}[section]
+            if not item[main]:
+                refuse(op, "absent de ton CV et de ce que tu as dit")
+                continue
+            for x in bad:
+                rejected.append({"operation": f"Champ de « {op['_title']} »", "value": x,
+                                 "why": "absent de ton CV et de ce que tu as dit"})
+            added.append((section, op.get("to"), item))
+            applied.append(_describe(op, before))
+            continue
+        if kind == "add_link":
+            label, url = str(op.get("label") or "").strip(), str(op.get("url") or "").strip()
+            if not label or not re.match(r"^https?://\S+$", url) or len(out["header"]["links"]) >= 4:
+                refuse(op, "lien mal formé (ou déjà 4 liens)")
+            elif not source.mentions(url):
+                refuse(op, "adresse que tu n'as pas donnée")
+            else:
+                out["header"]["links"].append({"label": label, "url": url})
+                applied.append(_describe(op, before))
+            continue
+        if kind == "set_spacing":
+            if value in SPACING_CHOICES:
+                out["layout"]["spacing"] = value
+                applied.append(_describe(op, before))
+            else:
+                refuse(op, "espacement inconnu")
             continue
         if kind == "add_item":
             found = pool.pop(str(op.get("from") or "").strip(), None)
@@ -332,6 +442,8 @@ def apply(cv: dict, operations: list, source: Source, reserve_items: list | None
     # removals and moves, by the original indexes
     removals = sorted((op for op in structural if op.get("op") in ("remove_item", "remove_line")),
                       key=lambda op: (op.get("index", -1), op.get("line", -1)), reverse=True)
+    out["links"] = out["header"]["links"]
+    before["links"] = before["header"]["links"]
     for op in removals:
         section, i, line = op.get("section"), op.get("index"), op.get("line")
         if section not in SECTIONS or not isinstance(i, int) or not 0 <= i < len(out[section]):
@@ -349,14 +461,19 @@ def apply(cv: dict, operations: list, source: Source, reserve_items: list | None
         section, i, to = op.get("section"), op.get("index"), op.get("to")
         if section in SECTIONS and isinstance(i, int) and isinstance(to, int) and 0 <= i < len(before[section]):
             item = before[section][i]
-            current = next((k for k, x in enumerate(out[section]) if x == item or x.get("role", x.get("title"))
-                            == item.get("role", item.get("title"))), None)
+            name = {"experience": "role", "projects": "title", "education": "school", "extras": "label",
+                    "skills": "category", "links": "label"}[section]
+            current = next((k for k, x in enumerate(out[section]) if x == item), None)
+            if current is None:                          # edited by another operation: find it by name
+                current = next((k for k, x in enumerate(out[section]) if x.get(name) == item.get(name)), None)
             if current is not None:
                 moved = out[section].pop(current)
                 out[section].insert(max(0, min(to, len(out[section]))), moved)
                 applied.append(_describe(op, before))
                 continue
         refuse(op, "déplacement impossible")
+    out.pop("links", None)
+    before.pop("links", None)
     for section, to, item in added:
         to = to if isinstance(to, int) else len(out[section])
         out[section].insert(max(0, min(to, len(out[section]))), item)

@@ -32,7 +32,7 @@ def test_a_line_that_starts_in_bold_keeps_its_bold():
 
 def test_unknown_fields_never_reach_the_template():
     r = normalize({"layout": "two columns", "header": {"full_name": "A", "font": "Comic Sans"}})
-    assert "layout" not in r and "font" not in r["header"]
+    assert r["layout"] == {"spacing": "auto"} and "font" not in r["header"]
 
 
 # ------------------------------------------------------- format controller

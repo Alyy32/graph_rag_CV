@@ -78,12 +78,23 @@ export class ResumeEditorPage {
   protected readonly thinkStep = signal('');
   private graph: ResumeGraphContext | null = null;
   protected readonly graphInfo = signal<ResumeGraphContext | null>(null);
+  protected readonly spacings = [
+    { value: 'auto', label: 'Automatique (le plus aéré qui tient sur une page)' },
+    { value: 'aeree', label: 'Aérée' }, { value: 'normale', label: 'Normale' },
+    { value: 'serree', label: 'Serrée' }, { value: 'tres_serree', label: 'Très serrée' },
+  ];
+  protected setSpacing(value: string) {
+    if (!this.d) return;
+    this.d.layout = { spacing: value };
+    this.changed();
+  }
   protected readonly reserve = signal<{ id: string; origin: string; title: string }[]>([]);
   protected reserveTitles() { return this.reserve().map(r => `${r.title} (${r.origin})`).join(' · '); }
   protected readonly examples = [
     'Oriente mon CV vers le développement : va chercher ce que j’ai fait en dev (autres CV, GitHub).',
     'Oriente mon CV vers un stage de data scientist et garde mes 4 projets les plus pertinents.',
     'Raccourcis les lignes trop longues et mets en gras les outils importants.',
+    'Resserre l’espacement et ajoute mon lien LinkedIn : https://www.linkedin.com/in/mon-profil',
     'Adapte mon CV pour une entreprise qui fait de l’IA générative.',
   ];
 

@@ -132,3 +132,44 @@ def test_the_chat_shows_the_reserve_to_the_model():
     assert "RÉSERVE" in model.asked[0] and "R1 [projects, ton CV « CV dev »]" in model.asked[0]
     assert out["data"]["projects"][0]["title"] == "Portail client ERP" and out["rejected"] == []
     assert "Flask" in str(out["data"]["skills"])
+
+
+# -------------------------------------------------------- every field, spacing
+def test_every_field_can_be_edited_but_personal_facts_only_as_the_student_gave_them():
+    said = "Mon nouveau numéro est 06 11 22 33 44 et j'habite à Lyon. Mon portfolio : https://camille.dev"
+    cv, applied, rejected = apply(SAMPLE, [
+        {"op": "set_field", "path": "header.phone", "value": "06 11 22 33 44"},
+        {"op": "set_field", "path": "header.location", "value": "Lyon, France"},
+        {"op": "set_field", "path": "header.email", "value": "camille@autre.fr"},
+        {"op": "set_field", "path": "skills[0].category", "value": "Data"},
+        {"op": "set_field", "path": "education[0].details", "value": "Diplôme prévu en juillet 2027"},
+        {"op": "set_field", "path": "experience[0].bullets", "value": "x"},
+        {"op": "add_link", "label": "Portfolio", "url": "https://camille.dev"},
+        {"op": "add_link", "label": "Blog", "url": "https://invente.example"},
+        {"op": "remove_item", "section": "links", "index": 0}], source(said))
+    h = cv["header"]
+    assert h["phone"] == "06 11 22 33 44" and h["email"] == SAMPLE["header"]["email"]
+    assert cv["skills"][0]["category"] == "Data"
+    assert [link["label"] for link in h["links"]] == ["GitHub : cmartin", "Portfolio"]
+    assert {r["why"][:6] for r in rejected} == {"absent", "champ ", "adress"} and len(rejected) == 3
+    assert h["location"] == "Lyon, France"
+
+
+def test_the_student_can_describe_a_new_entry_in_the_chat():
+    said = ("J'ai fait un hackathon chez Capgemini en mars 2026 : une application de covoiturage "
+            "en React Native, 2e place sur 30 équipes.")
+    cv, applied, rejected = apply(SAMPLE, [{"op": "new_item", "section": "projects", "to": 0, "fields": {
+        "title": "Application de covoiturage", "tag": "React Native", "dates": "mars 2026",
+        "bullets": ["Application de covoiturage en **React Native** : **2e place** sur **30 équipes**.",
+                    "Utilisée par 5 000 personnes."]}}], source(said))
+    first = cv["projects"][0]
+    assert first["title"] == "Application de covoiturage" and first["tag"] == "React Native"
+    assert len(first["bullets"]) == 1 and [r["value"] for r in rejected] == ["Utilisée par 5 000 personnes."]
+
+
+def test_the_spacing_is_a_choice_and_the_cv_stays_on_one_page():
+    from src.cv_pipeline.resume import fit
+    cv, applied, _ = apply(SAMPLE, [{"op": "set_spacing", "value": "serree"}], source())
+    assert cv["layout"]["spacing"] == "serree" and applied
+    assert fit(cv)[1] == 0.8 and fit(SAMPLE)[1] == 1.3
+    assert apply(SAMPLE, [{"op": "set_spacing", "value": "énorme"}], source())[2]

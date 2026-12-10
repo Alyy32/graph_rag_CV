@@ -154,6 +154,7 @@ export interface ResumeExtra { label: string; text: string; }
 export interface ResumeData {
   header: ResumeHeader; profile: string; skills: ResumeSkill[]; experience: ResumeExperience[];
   projects: ResumeProject[]; education: ResumeEducation[]; extras: ResumeExtra[]; projects_title: string;
+  layout?: { spacing: string };
 }
 export interface ResumeSummary { id: string; title: string; target_job: string; updated_at: string | null; created_at: string | null; }
 export interface Resume extends ResumeSummary { data: ResumeData; }

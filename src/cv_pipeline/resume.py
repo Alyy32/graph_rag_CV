@@ -55,7 +55,11 @@ EMPTY = {
     "education": [],
     "extras": [],
     "projects_title": "Projets",
+    "layout": {"spacing": "auto"},
 }
+# Spacing the student (or the chat) may choose; "auto" = the airiest that fits.
+# Whatever the choice, a CV that would overflow is tightened to one page.
+SPACING_CHOICES = {"auto": 1.3, "aeree": 1.3, "normale": 1.0, "serree": 0.8, "tres_serree": 0.72}
 ITEM_DEFAULTS = {
     "links": {"label": "", "url": ""},
     "skills": {"category": "", "items": ""},
@@ -196,6 +200,9 @@ def normalize(resume: dict | None) -> dict:
                               for link in (header.get("links") or []) if _text(link.get("label"))][:4]
     out["profile"] = _text(resume.get("profile"))
     out["projects_title"] = _text(resume.get("projects_title")) or "Projets"
+    layout = resume.get("layout") if isinstance(resume.get("layout"), dict) else {}
+    spacing = _text(layout.get("spacing")).lower()
+    out["layout"] = {"spacing": spacing if spacing in SPACING_CHOICES else "auto"}
     for section in ("skills", "experience", "projects", "education", "extras"):
         rows = []
         for item in resume.get(section) or []:
@@ -480,7 +487,8 @@ def fit(resume: dict) -> tuple[bytes, float]:
     tightest, when even that is too long), and the spacing used."""
     data = normalize(resume)
     pdf = b""
-    for spacing in SPACINGS:
+    start = SPACING_CHOICES[data["layout"]["spacing"]]
+    for spacing in [x for x in SPACINGS if x <= start]:
         pdf = _compile(data, spacing)
         if page_count(pdf) <= LIMITS["pages"]:
             return pdf, spacing
