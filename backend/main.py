@@ -328,6 +328,28 @@ def company_base(user: Me, naf: str, departement: str = "", near: str = "", page
             "total_results": base.count(codes, departement.strip().upper() or None), "source": SOURCE}
 
 
+class CompanyCatalogue(BaseModel):
+    target_job: str = Field(..., min_length=2, max_length=120)
+    target_uri: str | None = Field(None, max_length=200)
+    departement: str = Field("", max_length=3)
+    page: int = Field(1, ge=1, le=1000)
+    per_page: int = Field(50, ge=10, le=100)
+
+
+@app.post("/api/companies/catalogue")
+def company_catalogue(request: CompanyCatalogue, user: Me):
+    """The full list for the student's field: at least 500 companies when France
+    has them, each with its level (e-mail, site, register) and distance."""
+    _need_job(request.target_job, request.target_uri)
+    try:
+        return services.company_catalogue(request.target_job, request.target_uri, request.departement or None,
+                                          request.page, request.per_page)
+    except services.NoJobGiven as problem:
+        raise HTTPException(422, str(problem)) from None
+    except RuntimeError as problem:
+        raise HTTPException(503, str(problem)) from None
+
+
 @app.get("/api/companies/countries")
 def company_countries():
     """The countries a search can target besides France (companies from Wikidata)."""

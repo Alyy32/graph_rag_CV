@@ -302,7 +302,8 @@ class EscoGraph:
             UNWIND $occupations AS occ
             MATCH (o:ESCO:Occupation {uri: occ.uri})-[:IN_SECTOR]->(s:Sector)
                   -[:INCLUDES]->(n:NAF)<-[:CODED_AS]-(c:Company)
-            WHERE c.email IS NOT NULL AND NOT c.siren IN $exclude
+            WHERE coalesce(c.email, '') <> '' AND coalesce(c.closed, false) = false
+              AND NOT c.siren IN $exclude
               AND ($departement IS NULL OR c.departement = $departement)
             WITH c, o, s, n, occ ORDER BY occ.weight DESC
             WITH c, collect({occupation: o.preferredLabel_en, occupation_uri: o.uri,
@@ -321,6 +322,27 @@ class EscoGraph:
             """,
             occupations=list(occupations), exclude=list(exclude), limit=limit,
             departement=departement or None)
+
+    def sectors_for(self, occupation_uri: str) -> list:
+        """The sectors an occupation works in, each with its label and NAF codes."""
+        if self._driver is None:
+            return []
+        return self._run(
+            """
+            MATCH (o:ESCO:Occupation {uri: $uri})-[:IN_SECTOR]->(s:Sector)-[:INCLUDES]->(n:NAF)
+            RETURN s.code AS code, s.label_fr AS label, collect(DISTINCT n.code) AS naf ORDER BY code
+            """, uri=occupation_uri)
+
+    def companies_by_siren(self, sirens) -> dict:
+        """What the graph knows of these companies (verified email or site), by SIREN."""
+        if self._driver is None or not sirens:
+            return {}
+        rows = self._run(
+            """
+            MATCH (c:Company) WHERE c.siren IN $sirens AND coalesce(c.closed, false) = false
+            RETURN c {.siren, .website, .email, .email_kind, .source_page, .siren_on_site, .origin} AS company
+            """, sirens=list(sirens))
+        return {row["company"]["siren"]: row["company"] for row in rows}
 
     def skill_gap(self, occupation_uri: str, candidate_skills, relation="essential"):
         """Which skills the occupation requires that the candidate does not have."""

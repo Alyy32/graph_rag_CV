@@ -482,8 +482,11 @@ def mentions_place(text: str, places: tuple[set, set]) -> bool:
 
 
 def find_contact(company: dict, fetcher: Fetcher,
-                 departement: str | None = None) -> CompanyLead | None:
-    """The company's site and its best published application address, or None."""
+                 departement: str | None = None, keep_site: bool = False) -> CompanyLead | None:
+    """The company's site and its best published application address, or None.
+
+    keep_site: a verified site that publishes no address is kept too (level 2,
+    "apply on their site"), with its careers or contact page; email is then ''."""
     started = time.monotonic()
 
     def out_of_time() -> bool:
@@ -527,6 +530,7 @@ def find_contact(company: dict, fetcher: Fetcher,
     best = (0, "", "")
     siren = re.sub(r"\D", "", str(company.get("siren", "")))
     siren_on_site = place_on_site = False
+    careers = ""
     places = places_of(company)
     # Recruitment pages first, then the legal notice (where the SIREN is), then
     # the rest -- and the homepage always, since it is already fetched and often
@@ -542,6 +546,8 @@ def find_contact(company: dict, fetcher: Fetcher,
         text = home if url == site else fetcher.get(url)
         if not text:
             continue
+        if not careers and url != site and CAREER_PAGE.search(url):
+            careers = url
         if siren and siren in re.sub(r"[\s. ]", "", text):
             siren_on_site = True
         if not place_on_site and mentions_place(text, places):
@@ -554,7 +560,7 @@ def find_contact(company: dict, fetcher: Fetcher,
                 best = (rank, email, url)
         if best[0] == 3 and siren_on_site:
             break
-    if best[0] == 0:
+    if best[0] == 0 and not keep_site:
         return None
     # The name on the homepage is not proof: andre.fr matched a Beaune firm
     # called ANDRE and is a shoe brand; essentiel.com is not the Dijon
@@ -572,7 +578,7 @@ def find_contact(company: dict, fetcher: Fetcher,
         siren=str(company.get("siren", "")), name=company.get("nom_complet", ""),
         city=city, naf=company.get("activite_principale") or "",
         sector=company.get("_sector", ""), website=site, email=best[1],
-        email_kind=KINDS[best[0]], source_page=best[2],
+        email_kind=KINDS.get(best[0], "site"), source_page=best[2] or careers or site,
         departement=dep, siren_on_site=siren_on_site, address=address,
         headcount=HEADCOUNT.get(str(company.get("tranche_effectif_salarie") or ""), ""),
         country=company.get("_country") or "FR", origin=company.get("_origin") or (
@@ -622,6 +628,19 @@ def search_page(naf_codes, departement: str | None, page: int, client=None) -> t
         if client is None:
             owner.close()
     return data.get("results") or [], int(data.get("total_pages") or 0)
+
+
+# The catalogue: at least MINIMUM companies per student when France has them.
+MINIMUM = 500
+POOL = 1500              # nearest companies read per job from the SIRENE base
+PER_PAGE = 50
+RELATED_JACCARD = 0.15   # a job this close by shared skills counts as nearby
+FEW_SECTORS = 3          # up to this many sectors, all count as the job's own
+TOP_SECTORS = 4          # beyond, the closest few (by the retriever) come first
+SECTOR_MARGIN = 0.04     # ... those within this cosine of the closest
+BANDS = ("dans ton département", "à moins de 100 km", "à moins de 300 km", "ailleurs en France")
+LEVELS = {1: "Candidature par e-mail", 2: "Postuler sur leur site", 3: "Entreprise du secteur"}
+
 
 
 def search_name(text: str, client=None) -> list:
@@ -734,7 +753,7 @@ class CompanyFinder:
         abroad = wikidata.is_country(departement)
         key = ",".join(codes) + f"|{departement or ''}"
         page = int(self.ledger.cursors.get(key, 1))
-        leads, tried, exhausted = [], 0, False
+        leads, sites, tried, exhausted = [], [], 0, False
 
         while len(leads) < needed and tried < MAX_TRIED:
             if abroad:
@@ -753,7 +772,7 @@ class CompanyFinder:
                         c["_website"] = sites[str(c.get("siren"))]
             fresh = [c for c in results if str(c.get("siren")) not in self.ledger.tried]
             pool = ThreadPoolExecutor(max_workers=CONCURRENCY)
-            futures = {pool.submit(find_contact, c, self.fetcher, departement): c
+            futures = {pool.submit(find_contact, c, self.fetcher, departement, True): c
                        for c in fresh}
             try:
                 for future in as_completed(futures, timeout=RESULTS_PAGE_SECONDS):
@@ -764,8 +783,10 @@ class CompanyFinder:
                         lead = future.result()
                     except Exception:                    # noqa: BLE001 - skip one site
                         lead = None
-                    if lead:
+                    if lead and lead.email:
                         leads.append(lead)
+                    elif lead:
+                        sites.append(lead)                # level 2: verified site, no address
                     if progress:
                         progress(len(leads), tried)
             except FuturesTimeout:
@@ -785,7 +806,7 @@ class CompanyFinder:
             time.sleep(0.2)                              # the API allows 7 requests/s
         self.ledger.cursors[key] = page
         self.ledger.save()
-        return {"leads": leads, "tried": tried, "exhausted": exhausted}
+        return {"leads": leads, "sites": sites, "tried": tried, "exhausted": exhausted}
 
 
 class CompanyRecommender:
@@ -872,6 +893,7 @@ class CompanyRecommender:
             result = self.finder.collect(codes[:12], departement,
                                          needed=size - len(companies), progress=progress)
             collected = self.graph.upsert_companies(result["leads"])
+            self.graph.upsert_companies(result.get("sites", []))
             exhausted = bool(result.get("exhausted"))
             companies = self._recommend(query, exclude, size, departement)
 
@@ -922,11 +944,137 @@ class CompanyRecommender:
                 if code not in codes:
                     codes.append(code)
         result = self.finder.collect(codes[:12], departement, needed=size - len(waiting))
+        self.graph.upsert_companies(result.get("sites", []))
         return self.graph.upsert_companies(result["leads"])
+
+    # ------------------------------------------------------------ catalogue
+    def sector_tiers(self, job: dict, encoder=None) -> list[list[str]]:
+        """The job's NAF codes in two tiers: its most relevant sectors, then the rest.
+
+        The ESCO-NACE crosswalk is broad for some jobs -- "chemical engineer" is
+        linked to all 22 manufacturing sectors, coffee roasting included -- so
+        when a job has more than a few sectors, the fine-tuned retriever ranks
+        them by how close their label is to the job, and the closest come first."""
+        sectors = self.graph.sectors_for(job["uri"]) if hasattr(self.graph, "sectors_for") else []
+        if not sectors:
+            return [self.graph.naf_codes_for([job["uri"]])]
+        if len(sectors) <= FEW_SECTORS or encoder is None:
+            return [sorted({c for s in sectors for c in s["naf"]})]
+        texts = [f"query: {job.get('title', '')}"] + [f"query: {s['label'] or s['code']}" for s in sectors]
+        vectors = encoder.encode(texts, normalize_embeddings=True, convert_to_numpy=True)
+        scores = vectors[1:] @ vectors[0]
+        ranked = sorted(zip(scores.tolist(), sectors), key=lambda x: -x[0])
+        best = ranked[0][0]
+        top = [s for score, s in ranked if score >= best - SECTOR_MARGIN][:TOP_SECTORS]
+        first = sorted({c for s in top for c in s["naf"]})
+        rest = sorted({c for s in sectors for c in s["naf"]} - set(first))
+        return [first, rest] if rest else [first]
+
+    def catalogue(self, target: dict, departement: str | None = None, page: int = 1,
+                  per_page: int = PER_PAGE, minimum: int = MINIMUM, base=None, encoder=None) -> dict:
+        """Every company of the student's field, ranked, at least `minimum` when France has them.
+
+        The graph alone holds the companies already verified; the SIRENE base
+        holds all of them. So the list is built from the base -- every active
+        company of 6 employees or more in the target's activities, nearest
+        first -- and the graph says, for each, what is known of it:
+
+          level 1  "candidature par e-mail"  -- an address published on its site;
+          level 2  "postuler sur leur site"  -- its site verified, no address;
+          level 3  "entreprise du secteur"   -- in the register, not yet checked.
+
+        Ranked by distance band (departement, < 100 km, < 300 km, France), then
+        level, then distance. When the target's activities have fewer than
+        `minimum` companies in France, the activities of the closest jobs in
+        the graph (shared skills) are added after them, and say so."""
+        from src.cv_pipeline import wikidata
+        from src.cv_pipeline.company_base import default_base
+        base = base or default_base()
+        departement = (departement or "").strip().upper() or None
+        if wikidata.is_country(departement) or not base.available():
+            return self._graph_catalogue(target, departement, page, per_page)
+        near = base.centre(departement) if departement else None
+        jobs = [{"uri": target["uri"], "title": target.get("title", ""), "related": False}]
+        jobs += [{"uri": r["uri"], "title": r["title"], "related": True}
+                 for r in self.graph.related_occupations(target["uri"], limit=6) if r["jaccard"] >= RELATED_JACCARD]
+        pool, seen, used = [], set(), set()
+        for job in jobs:
+            if job["related"] and len(pool) >= minimum:
+                break
+            for tier, tier_codes in enumerate(self.sector_tiers(job, encoder)):
+                codes = [c for c in tier_codes if c not in used]
+                used.update(codes)
+                if not codes or (tier and len(pool) >= POOL):
+                    continue
+                firms, _ = base.search(codes, None, 1, POOL, near)
+                for firm in firms:
+                    if firm["siren"] not in seen:
+                        seen.add(firm["siren"])
+                        pool.append(({**job, "tier": tier}, firm))
+        known = self.graph.companies_by_siren([f["siren"] for _, f in pool])
+        rows = [catalogue_row(job, firm, known.get(firm["siren"]), departement, target.get("title", ""))
+                for job, firm in pool]
+        rows.sort(key=lambda r: (r["related"], r["tier"], r["band"], r["level"],
+                                 r["distance_km"] if r["distance_km"] is not None else 1e9, r["name"]))
+        start = (max(page, 1) - 1) * per_page
+        return {"total": len(rows), "page": page, "per_page": per_page,
+                "pages": max(1, -(-len(rows) // per_page)),
+                "levels": {str(n): sum(r["level"] == n for r in rows) for n in (1, 2, 3)},
+                "bands": {BANDS[n]: sum(r["band"] == n for r in rows) for n in range(len(BANDS))},
+                "related_jobs": sorted({r["occupation"] for r in rows if r["related"]}),
+                "centre": near, "companies": rows[start:start + per_page]}
+
+    def _graph_catalogue(self, target, departement, page, per_page):
+        """Abroad (or without the SIRENE base): the companies the graph holds."""
+        found = self._recommend([{"uri": target["uri"], "weight": 1.0, "shared_skills": []}], [], 1000, departement)
+        rows = [{"siren": r["company"]["siren"], "name": display_name(r["company"]["name"]),
+                 "town": r["company"].get("city", ""), "departement": r["company"].get("departement", ""),
+                 "distance_km": None, "headcount": r["company"].get("headcount", ""), "naf": r["company"].get("naf", ""),
+                 "level": 1, "band": 0, "related": False, "tier": 0, "occupation": target.get("title", ""),
+                 "email": r["company"]["email"], "email_kind": r["company"]["email_kind"],
+                 "website": r["company"]["website"], "apply_page": r["company"]["source_page"],
+                 "official_page": official_page(r["company"]["siren"]),
+                 "mailto": mailto(r["company"], target.get("title", "") or "stage")} for r in found]
+        start = (max(page, 1) - 1) * per_page
+        return {"total": len(rows), "page": page, "per_page": per_page, "pages": max(1, -(-len(rows) // per_page)),
+                "levels": {"1": len(rows), "2": 0, "3": 0}, "bands": {}, "related_jobs": [], "centre": None,
+                "companies": rows[start:start + per_page]}
 
     def _recommend(self, query, exclude, size, departement):
         return self.graph.recommend_companies(query, exclude=exclude, limit=size,
                                               departement=departement)
+
+
+def band_of(firm: dict, departement: str | None) -> int:
+    offices = firm.get("matching_etablissements") or []
+    if departement and any(departement_of(o.get("code_postal") or "") == departement for o in offices):
+        return 0
+    km = firm.get("distance_km")
+    if km is None:
+        return 3
+    return 1 if km < 100 else 2 if km < 300 else 3
+
+
+def catalogue_row(job: dict, firm: dict, known: dict | None, departement: str | None, target_title: str) -> dict:
+    """One line of the catalogue: the register's facts, and what the graph verified."""
+    offices = firm.get("matching_etablissements") or []
+    office = next((o for o in offices if departement and departement_of(o.get("code_postal") or "") == departement),
+                  offices[0] if offices else firm.get("siege") or {})
+    known = known or {}
+    email = known.get("email") or ""
+    level = 1 if email else 2 if known.get("website") else 3
+    row = {"siren": firm["siren"], "name": display_name(firm.get("nom_complet") or ""),
+           "town": office.get("libelle_commune", ""), "departement": departement_of(office.get("code_postal") or ""),
+           "address": office.get("adresse", ""), "distance_km": firm.get("distance_km"),
+           "headcount": HEADCOUNT.get(str(firm.get("tranche_effectif_salarie") or ""), ""),
+           "naf": office.get("activite_principale") or firm.get("activite_principale") or "",
+           "level": level, "band": band_of(firm, departement), "related": job["related"], "occupation": job["title"],
+           "tier": job.get("tier", 0),
+           "email": email, "email_kind": known.get("email_kind", ""), "website": known.get("website", ""),
+           "apply_page": known.get("source_page", ""), "official_page": official_page(firm["siren"]), "mailto": ""}
+    if email:
+        row["mailto"] = mailto({"name": firm.get("nom_complet") or "", "email": email}, target_title or "stage")
+    return row
 
 
 REGISTER_NOTES = {"VOIR OBS", "VOIR OBSERVATIONS"}

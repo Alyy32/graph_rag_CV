@@ -79,3 +79,56 @@ def test_the_api_says_how_to_get_the_base_when_it_is_missing(mongo, monkeypatch,
     client.post("/api/auth/register", json={"email": "ali@test.fr", "password": "un-mot-de-passe-long"})
     answer = client.get("/api/v1/companies", params={"naf": "62.01Z"})
     assert answer.status_code == 503 and "sirene.ipynb" in answer.json()["detail"]
+
+
+# ------------------------------------------------------------------ catalogue
+class FakeGraph:
+    """Occupation -> NAF codes, the verified companies, the closest jobs."""
+
+    def __init__(self, known=None, related=()):
+        self.known, self.related = known or {}, list(related)
+
+    def naf_codes_for(self, uris):
+        return {"job:dev": ["62.01Z", "62.02A"], "job:chem": ["20.14Z"], "job:near": ["62.01Z", "20.14Z"]}[uris[0]]
+
+    def related_occupations(self, uri, limit=6):
+        return self.related
+
+    def companies_by_siren(self, sirens):
+        return {s: self.known[s] for s in sirens if s in self.known}
+
+
+def test_the_catalogue_ranks_by_place_then_level_then_distance(base):
+    from src.cv_pipeline.companies import CompanyRecommender
+    graph = FakeGraph(known={"222222222": {"email": "rh@beta.fr", "email_kind": "recrutement",
+                                           "website": "https://beta.fr", "source_page": "https://beta.fr/jobs"},
+                             "333333333": {"email": "", "website": "https://gamma.fr",
+                                           "source_page": "https://gamma.fr/carrieres"}})
+    out = CompanyRecommender(graph).catalogue({"uri": "job:dev", "title": "développeur"}, "21", base=base)
+    rows = out["companies"]
+    assert out["total"] == 3 and out["levels"] == {"1": 1, "2": 1, "3": 1}
+    # all three have an office in Côte-d'Or: level decides (e-mail, then site, then register)
+    assert [(r["name"], r["level"], r["band"]) for r in rows] == [
+        ("BETA INFORMATIQUE", 1, 0), ("GAMMA", 2, 0), ("ACME", 3, 0)]
+    assert rows[0]["mailto"].startswith("mailto:rh@beta.fr") and rows[1]["apply_page"] == "https://gamma.fr/carrieres"
+    assert rows[1]["town"] == "DIJON"                       # Gamma's office in the departement, not Lyon
+    assert rows[2]["official_page"].endswith("/111111111")
+
+
+def test_a_small_field_is_completed_with_the_closest_jobs(base):
+    from src.cv_pipeline.companies import CompanyRecommender
+    graph = FakeGraph(related=[{"uri": "job:near", "title": "technicien", "jaccard": 0.3},
+                               {"uri": "job:far", "title": "boulanger", "jaccard": 0.05}])
+    out = CompanyRecommender(graph).catalogue({"uri": "job:chem", "title": "chimiste"}, "21", minimum=3, base=base)
+    names = [r["name"] for r in out["companies"]]
+    assert names[0] == "DELTA CHIMIE" and len(names) == 3   # chemistry first, then the nearby job's companies
+    assert out["related_jobs"] == ["technicien"] and all(r["related"] for r in out["companies"][1:])
+    enough = CompanyRecommender(graph).catalogue({"uri": "job:chem", "title": "chimiste"}, "21", minimum=1, base=base)
+    assert enough["total"] == 1 and enough["related_jobs"] == []
+
+
+def test_the_catalogue_pages(base):
+    from src.cv_pipeline.companies import CompanyRecommender
+    out = CompanyRecommender(FakeGraph()).catalogue({"uri": "job:dev", "title": "dev"}, None, page=2, per_page=2,
+                                                     base=base)
+    assert out["pages"] == 2 and len(out["companies"]) == 1

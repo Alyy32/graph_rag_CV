@@ -244,6 +244,25 @@ def ask_advisor(report, cv_text: str, question: str) -> dict:
 
 
 # --------------------------------------------------------------- companies
+def company_catalogue(target_job: str, target_uri: str | None, departement: str | None,
+                      page: int = 1, per_page: int = 50) -> dict:
+    """Every company of the student's field, ranked: levels 1-3, nearest first."""
+    graph = runtime.graph()
+    if graph.backend != "neo4j":
+        raise RuntimeError("Neo4j n'est pas joignable : les entreprises vivent dans le graphe")
+    top = resolve_job(target_job, target_uri)
+    started = time.time()
+    try:
+        encoder = runtime.extractor().encoder            # ranks a broad job's sectors by meaning
+    except Exception:                                    # noqa: BLE001 - the list works without it
+        encoder = None
+    out = runtime.recommender().catalogue({"uri": top.uri, "title": top.display_title}, departement,
+                                          page=page, per_page=per_page, encoder=encoder)
+    out["occupation"] = {"uri": top.uri, "title": top.display_title}
+    out["seconds"] = round(time.time() - started, 2)
+    return out
+
+
 def add_company(report, website: str, name: str, country: str, target_job: str,
                 target_uri: str | None = None) -> dict:
     """Check a company the student knows and store it in the graph."""

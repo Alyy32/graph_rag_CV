@@ -95,6 +95,17 @@ export interface CompanyPath {
   shared_skills: string[]; skills_fr: string[]; weight: number;
 }
 
+export interface CatalogueRow {
+  siren: string; name: string; town: string; departement: string; address?: string; distance_km: number | null;
+  headcount: string; naf: string; level: 1 | 2 | 3; band: number; related: boolean; occupation: string;
+  email: string; email_kind: string; website: string; apply_page: string; official_page: string; mailto: string;
+}
+export interface Catalogue {
+  total: number; page: number; per_page: number; pages: number; levels: Record<string, number>;
+  bands: Record<string, number>; related_jobs: string[]; companies: CatalogueRow[];
+  occupation: { uri: string; title: string }; seconds: number;
+}
+
 export interface CompanyRow { company: Company; path: CompanyPath; standard_mailto: string }
 
 export interface CompanyBatch {

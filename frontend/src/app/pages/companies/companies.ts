@@ -13,7 +13,7 @@ import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 
 import { Api, errorText } from '../../core/api';
-import { CompanyRow } from '../../core/models';
+import { Catalogue, CatalogueRow, CompanyRow } from '../../core/models';
 import { Profile } from '../../core/profile';
 import { Feedback } from '../../shared/feedback';
 import { TargetJob } from '../../shared/target-job';
@@ -58,6 +58,31 @@ export class CompaniesPage {
   });
   protected setCountry(code: string) { this.profile.departement.set(code === 'FR' ? '' : code); }
   protected countryName(code?: string) { return this.countries().find(c => c.code === code)?.name ?? code ?? ''; }
+
+  // ------------------------------------------------- full list (catalogue)
+  protected readonly catalogue = signal<Catalogue | null>(null);
+  protected readonly catLoading = signal(false);
+  protected readonly catError = signal('');
+  protected readonly catLevel = signal<0 | 1 | 2 | 3>(0);
+  protected readonly levelFilters: { value: 0 | 1 | 2 | 3; label: string }[] = [
+    { value: 0, label: 'Toutes' }, { value: 1, label: 'Par e-mail' }, { value: 2, label: 'Sur leur site' },
+    { value: 3, label: 'Du registre' }];
+  protected readonly catRows = computed<CatalogueRow[]>(() =>
+    (this.catalogue()?.companies ?? []).filter(r => !this.catLevel() || r.level === this.catLevel()));
+  protected levelName(level: number) {
+    return { 1: 'Par e-mail', 2: 'Sur leur site', 3: 'Du registre' }[level as 1 | 2 | 3];
+  }
+  protected bandNames(c: Catalogue) { return Object.keys(c.bands).filter(b => c.bands[b]); }
+  protected loadCatalogue(page: number) {
+    const target = this.profile.targetJob().trim();
+    if (!target) { this.snack.open('Indique ton métier visé.', 'OK', { duration: 4000 }); return; }
+    this.catLoading.set(true);
+    this.catError.set('');
+    this.api.companyCatalogue(target, this.profile.targetUri(), this.profile.departement(), Math.max(1, page)).subscribe({
+      next: c => { this.catLoading.set(false); this.catalogue.set(c); },
+      error: e => { this.catLoading.set(false); this.catError.set(errorText(e)); },
+    });
+  }
 
   protected readonly addOpen = signal(false);
   protected readonly adding = signal(false);

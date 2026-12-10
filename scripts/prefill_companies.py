@@ -56,7 +56,7 @@ def occupation_by_name(graph, title: str) -> dict | None:
 
 
 def count_companies(graph) -> int:
-    rows = graph._run("MATCH (c:Company) WHERE c.email IS NOT NULL RETURN count(c) AS n")
+    rows = graph._run("MATCH (c:Company) WHERE coalesce(c.email, '') <> '' RETURN count(c) AS n")
     return int(rows[0]["n"]) if rows else 0
 
 
@@ -103,6 +103,7 @@ def main(argv=None) -> int:
             began = time.time()
             result = finder.collect(codes, place, needed=args.per)
             added = graph.upsert_companies(result["leads"])
+            graph.upsert_companies(result.get("sites", []))      # level 2: site verified, no address
             log.info("  %-4s +%d (sur %d examinées, %.0f s)%s", place, added, result["tried"],
                      time.time() - began, " · secteur épuisé ici" if result.get("exhausted") else "")
             finder.fetcher.clear()                       # the page cache is only for one run
