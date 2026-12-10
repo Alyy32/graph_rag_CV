@@ -301,6 +301,33 @@ def advisor(request: AdvisorRequest, user: Me):
                       owner=str(user["_id"]))
 
 
+@app.get("/api/v1/companies")
+def company_base(user: Me, naf: str, departement: str = "", near: str = "", page: int = 1, per_page: int = 25):
+    """Our own company API, over the SIRENE register extracted on Kaggle
+    (kaggle_llm/sirene.ipynb): active establishments of 6 employees or more.
+
+    naf -- NAF codes, comma-separated (62.01Z,62.02A); departement -- 21, 2A, 974...;
+    near -- "lat,lon": nearest offices first. Same result shape as
+    recherche-entreprises.api.gouv.fr, without its quota."""
+    from src.cv_pipeline.company_base import SOURCE, default_base
+    base = default_base()
+    if not base.available():
+        raise HTTPException(503, "Base SIRENE absente : lance kaggle_llm/sirene.ipynb sur Kaggle et range "
+                                 "sirene_entreprises.parquet dans data/external/sirene/.")
+    codes = [c.strip().upper() for c in naf.split(",") if c.strip()][:40]
+    point = None
+    if near:
+        try:
+            lat, lon = (float(x) for x in near.split(","))
+            point = (lat, lon)
+        except ValueError:
+            raise HTTPException(422, "near doit être « latitude,longitude ».") from None
+    results, pages = base.search(codes, departement.strip().upper() or None, max(page, 1),
+                                 max(1, min(per_page, 100)), point)
+    return {"results": results, "page": page, "total_pages": pages,
+            "total_results": base.count(codes, departement.strip().upper() or None), "source": SOURCE}
+
+
 @app.get("/api/companies/countries")
 def company_countries():
     """The countries a search can target besides France (companies from Wikidata)."""

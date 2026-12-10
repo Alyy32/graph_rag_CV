@@ -703,10 +703,16 @@ class CompanyFinder:
     """
 
     def __init__(self, fetcher: Fetcher | None = None, ledger: Ledger | None = None,
-                 search=search_page, sites=None, abroad=None):
+                 search=None, sites=None, abroad=None):
         from src.cv_pipeline import wikidata
+        from src.cv_pipeline.company_base import default_base
         self.fetcher = fetcher or Fetcher()
         self.ledger = ledger or Ledger()
+        if search is None:
+            # our own SIRENE base when it has been extracted (no quota, nearest
+            # offices first), else the State's public API
+            base = default_base()
+            search = base.page_function() if base.available() else search_page
         self.search = search
         self.sites = sites or wikidata.official_sites
         self.abroad = abroad or wikidata.companies_abroad

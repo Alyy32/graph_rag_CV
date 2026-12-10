@@ -7,3 +7,4 @@ uvicorn==0.54.0
 python-multipart==0.0.33
 pymongo==4.19.0
 typst==0.15.2          # PDF of the CVs (one recommended format)
+duckdb==2.0.1          # our SIRENE base (data/external/sirene/), read from disk
