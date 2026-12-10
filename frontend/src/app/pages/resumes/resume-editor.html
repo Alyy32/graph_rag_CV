@@ -1,0 +1,225 @@
+<div class="page wide">
+  <header class="page-head">
+    <div>
+      <a mat-button routerLink="/cv" class="back"><mat-icon>arrow_back</mat-icon> Mes CV</a>
+      <h1>{{ title || 'CV' }}</h1>
+      <p>Remplis les champs : la mise en page suit le format recommandé. Mets un mot en gras avec
+        <code>**mot**</code>. Les règles du format sont vérifiées à chaque modification.</p>
+    </div>
+    <div class="head-actions">
+      @if (dirty()) { <span class="chip warn">Non enregistré</span> }
+      <button mat-stroked-button (click)="download()" [disabled]="!pdfUrl()"><mat-icon>download</mat-icon> PDF</button>
+      <button mat-flat-button (click)="save()" [disabled]="saving() || !d"><mat-icon>save</mat-icon> Enregistrer</button>
+    </div>
+  </header>
+
+  @if (d) {
+    <div class="layout">
+      <!-- ------------------------------------------------------------ form -->
+      <div class="form">
+        <section class="panel">
+          <div class="panel-title">Ce CV</div>
+          <div class="two">
+            <mat-form-field><mat-label>Nom du CV (pour toi)</mat-label>
+              <input matInput [(ngModel)]="title" (ngModelChange)="dirty.set(true)" maxlength="120"></mat-form-field>
+            <mat-form-field><mat-label>Métier visé</mat-label>
+              <input matInput [(ngModel)]="targetJob" (ngModelChange)="dirty.set(true)" placeholder="ex. data scientist"></mat-form-field>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-title">En-tête</div>
+          <mat-form-field class="full"><mat-label>Prénom et nom</mat-label>
+            <input matInput [(ngModel)]="d.header.full_name" (ngModelChange)="changed()"></mat-form-field>
+          <div class="two">
+            <mat-form-field><mat-label>Titre</mat-label>
+              <input matInput [(ngModel)]="d.header.title" (ngModelChange)="changed()" placeholder="Élève-ingénieur Data & IA"></mat-form-field>
+            <mat-form-field><mat-label>Spécialité (en bleu)</mat-label>
+              <input matInput [(ngModel)]="d.header.specialty" (ngModelChange)="changed()" placeholder="IA générative et RAG"></mat-form-field>
+          </div>
+          <div class="three">
+            <mat-form-field><mat-label>Ville</mat-label>
+              <input matInput [(ngModel)]="d.header.location" (ngModelChange)="changed()"></mat-form-field>
+            <mat-form-field><mat-label>Téléphone</mat-label>
+              <input matInput [(ngModel)]="d.header.phone" (ngModelChange)="changed()"></mat-form-field>
+            <mat-form-field><mat-label>E-mail</mat-label>
+              <input matInput [(ngModel)]="d.header.email" (ngModelChange)="changed()"></mat-form-field>
+          </div>
+          @for (link of d.header.links; track $index; let i = $index) {
+            <div class="link-row">
+              <mat-form-field><mat-label>Lien (texte affiché)</mat-label>
+                <input matInput [(ngModel)]="link.label" (ngModelChange)="changed()" placeholder="GitHub : pseudo"></mat-form-field>
+              <mat-form-field><mat-label>Adresse</mat-label>
+                <input matInput [(ngModel)]="link.url" (ngModelChange)="changed()" placeholder="https://…"></mat-form-field>
+              <button mat-icon-button (click)="removeLink(i)" matTooltip="Retirer"><mat-icon>close</mat-icon></button>
+            </div>
+          }
+          @if (d.header.links.length < 4) {
+            <button mat-button (click)="addLink()"><mat-icon>add_link</mat-icon> Ajouter un lien</button>
+          }
+          <div class="two">
+            <mat-form-field><mat-label>Ce que tu cherches</mat-label>
+              <input matInput [(ngModel)]="d.header.objective" (ngModelChange)="changed()" placeholder="Stage de 6 mois dès février 2027"></mat-form-field>
+            <mat-form-field><mat-label>Mobilité</mat-label>
+              <input matInput [(ngModel)]="d.header.mobility" (ngModelChange)="changed()" placeholder="Mobilité France entière"></mat-form-field>
+          </div>
+          @for (i of issuesAt('header'); track $index) { <div class="issue" [class.error]="i.level === 'error'">{{ i.message }}</div> }
+        </section>
+
+        <section class="panel">
+          <div class="panel-title">Profil</div>
+          <mat-form-field class="full"><mat-label>Deux à trois lignes</mat-label>
+            <textarea matInput rows="3" [(ngModel)]="d.profile" (ngModelChange)="changed()"></textarea></mat-form-field>
+          @for (i of issuesAt('profile'); track $index) { <div class="issue" [class.error]="i.level === 'error'">{{ i.message }}</div> }
+        </section>
+
+        <section class="panel">
+          <div class="panel-title">Compétences techniques</div>
+          @for (s of d.skills; track $index; let i = $index) {
+            <div class="item">
+              <div class="skill-row">
+                <mat-form-field><mat-label>Catégorie</mat-label>
+                  <input matInput [(ngModel)]="s.category" (ngModelChange)="changed()"></mat-form-field>
+                <mat-form-field class="grow"><mat-label>Compétences (séparées par des virgules)</mat-label>
+                  <input matInput [(ngModel)]="s.items" (ngModelChange)="changed()"></mat-form-field>
+                <ng-container *ngTemplateOutlet="tools; context: { section: 'skills', i }" />
+              </div>
+            </div>
+          }
+          <button mat-button (click)="add('skills')"><mat-icon>add</mat-icon> Catégorie</button>
+          @for (i of issuesAt('skills'); track $index) { <div class="issue" [class.error]="i.level === 'error'">{{ i.message }}</div> }
+        </section>
+
+        <section class="panel">
+          <div class="panel-title">Expérience professionnelle</div>
+          @for (e of d.experience; track $index; let i = $index) {
+            <div class="item">
+              <div class="item-head"><strong>{{ e.role || 'Nouvelle expérience' }}</strong>
+                <ng-container *ngTemplateOutlet="tools; context: { section: 'experience', i }" /></div>
+              <div class="two">
+                <mat-form-field><mat-label>Poste</mat-label>
+                  <input matInput [(ngModel)]="e.role" (ngModelChange)="changed()" placeholder="Stagiaire Data"></mat-form-field>
+                <mat-form-field><mat-label>Projet ou mission (en bleu)</mat-label>
+                  <input matInput [(ngModel)]="e.project" (ngModelChange)="changed()"></mat-form-field>
+              </div>
+              <div class="three">
+                <mat-form-field><mat-label>Entreprise</mat-label>
+                  <input matInput [(ngModel)]="e.organization" (ngModelChange)="changed()"></mat-form-field>
+                <mat-form-field><mat-label>Lieu</mat-label>
+                  <input matInput [(ngModel)]="e.place" (ngModelChange)="changed()" placeholder="Dijon · À distance"></mat-form-field>
+                <mat-form-field><mat-label>Dates</mat-label>
+                  <input matInput [(ngModel)]="e.dates" (ngModelChange)="changed()" placeholder="juil. – août 2026"></mat-form-field>
+              </div>
+              <mat-form-field class="full"><mat-label>Ce que tu as fait (une ligne par puce, 3 au plus)</mat-label>
+                <textarea matInput rows="3" [ngModel]="bulletsText(e.bullets)" (ngModelChange)="setBullets(e, $event)"
+                          [ngModelOptions]="{ updateOn: 'blur' }"></textarea></mat-form-field>
+              @for (x of issuesAt('experience.' + i); track $index) { <div class="issue" [class.error]="x.level === 'error'">{{ x.message }}</div> }
+            </div>
+          }
+          <button mat-button (click)="add('experience')"><mat-icon>add</mat-icon> Expérience</button>
+        </section>
+
+        <section class="panel">
+          <div class="panel-title">
+            <mat-form-field class="section-name"><mat-label>Titre de la section projets</mat-label>
+              <input matInput [(ngModel)]="d.projects_title" (ngModelChange)="changed()"></mat-form-field>
+          </div>
+          @for (p of d.projects; track $index; let i = $index) {
+            <div class="item">
+              <div class="item-head"><strong>{{ p.title || 'Nouveau projet' }}</strong>
+                <ng-container *ngTemplateOutlet="tools; context: { section: 'projects', i }" /></div>
+              <div class="three">
+                <mat-form-field><mat-label>Titre</mat-label>
+                  <input matInput [(ngModel)]="p.title" (ngModelChange)="changed()"></mat-form-field>
+                <mat-form-field><mat-label>Domaine (en bleu)</mat-label>
+                  <input matInput [(ngModel)]="p.tag" (ngModelChange)="changed()" placeholder="NLP"></mat-form-field>
+                <mat-form-field><mat-label>Dates</mat-label>
+                  <input matInput [(ngModel)]="p.dates" (ngModelChange)="changed()" placeholder="oct. 2026 – présent"></mat-form-field>
+              </div>
+              <mat-form-field class="full"><mat-label>Description (une ligne par puce, 2 au plus)</mat-label>
+                <textarea matInput rows="2" [ngModel]="bulletsText(p.bullets)" (ngModelChange)="setBullets(p, $event)"
+                          [ngModelOptions]="{ updateOn: 'blur' }"></textarea></mat-form-field>
+              @for (x of issuesAt('projects.' + i); track $index) { <div class="issue" [class.error]="x.level === 'error'">{{ x.message }}</div> }
+            </div>
+          }
+          <button mat-button (click)="add('projects')"><mat-icon>add</mat-icon> Projet</button>
+        </section>
+
+        <section class="panel">
+          <div class="panel-title">Formation</div>
+          @for (f of d.education; track $index; let i = $index) {
+            <div class="item">
+              <div class="item-head"><strong>{{ f.school || 'Nouvelle formation' }}</strong>
+                <ng-container *ngTemplateOutlet="tools; context: { section: 'education', i }" /></div>
+              <div class="three">
+                <mat-form-field><mat-label>Établissement</mat-label>
+                  <input matInput [(ngModel)]="f.school" (ngModelChange)="changed()"></mat-form-field>
+                <mat-form-field><mat-label>Diplôme ou cursus</mat-label>
+                  <input matInput [(ngModel)]="f.degree" (ngModelChange)="changed()"></mat-form-field>
+                <mat-form-field><mat-label>Dates</mat-label>
+                  <input matInput [(ngModel)]="f.dates" (ngModelChange)="changed()" placeholder="2024 – présent"></mat-form-field>
+              </div>
+              <mat-form-field class="full"><mat-label>Détail (facultatif)</mat-label>
+                <input matInput [(ngModel)]="f.details" (ngModelChange)="changed()"></mat-form-field>
+              @for (x of issuesAt('education.' + i); track $index) { <div class="issue" [class.error]="x.level === 'error'">{{ x.message }}</div> }
+            </div>
+          }
+          <button mat-button (click)="add('education')"><mat-icon>add</mat-icon> Formation</button>
+        </section>
+
+        <section class="panel">
+          <div class="panel-title">Certifications, engagement et langues</div>
+          @for (x of d.extras; track $index; let i = $index) {
+            <div class="skill-row">
+              <mat-form-field><mat-label>Rubrique</mat-label>
+                <mat-select [(ngModel)]="x.label" (ngModelChange)="changed()">
+                  @for (l of extraLabels; track l) { <mat-option [value]="l">{{ l }}</mat-option> }
+                </mat-select></mat-form-field>
+              <mat-form-field class="grow"><mat-label>Texte</mat-label>
+                <input matInput [(ngModel)]="x.text" (ngModelChange)="changed()"></mat-form-field>
+              <ng-container *ngTemplateOutlet="tools; context: { section: 'extras', i }" />
+            </div>
+          }
+          <button mat-button (click)="add('extras')"><mat-icon>add</mat-icon> Rubrique</button>
+        </section>
+      </div>
+
+      <!-- --------------------------------------------------------- preview -->
+      <aside class="preview">
+        <div class="panel status">
+          @if (rendering()) { <mat-progress-bar mode="indeterminate" /> }
+          <div class="status-line">
+            <span class="chip" [class.ok]="pages() === 1" [class.bad]="pages() > 1">{{ pages() }} page{{ pages() > 1 ? 's' : '' }}</span>
+            @if (errors()) { <span class="chip bad">{{ errors() }} erreur(s)</span> }
+            @if (issues().length - errors()) { <span class="chip warn">{{ issues().length - errors() }} conseil(s)</span> }
+            @if (!issues().length && pages() === 1) { <span class="chip ok">Format respecté</span> }
+          </div>
+          @if (issues().length) {
+            <ul class="issues">
+              @for (i of issues(); track $index) { <li [class.error]="i.level === 'error'">{{ i.message }}</li> }
+            </ul>
+          }
+        </div>
+        @if (images().length) {
+          <div class="sheets" [class.stale]="rendering()">
+            @for (img of images(); track $index; let p = $index) {
+              <img [src]="img" [alt]="'Page ' + (p + 1) + ' du CV'" (click)="openPdf()" title="Ouvrir le PDF">
+            }
+          </div>
+        } @else {
+          <div class="panel empty"><mat-icon>picture_as_pdf</mat-icon><p>Mise en page…</p></div>
+        }
+      </aside>
+    </div>
+  } @else {
+    <mat-progress-bar mode="indeterminate" />
+  }
+</div>
+
+<ng-template #tools let-section="section" let-i="i">
+  <span class="tools">
+    <button mat-icon-button (click)="move(section, i, -1)" matTooltip="Monter"><mat-icon>arrow_upward</mat-icon></button>
+    <button mat-icon-button (click)="move(section, i, 1)" matTooltip="Descendre"><mat-icon>arrow_downward</mat-icon></button>
+    <button mat-icon-button (click)="removeAt(section, i)" matTooltip="Retirer"><mat-icon>delete</mat-icon></button>
+  </span>
+</ng-template>

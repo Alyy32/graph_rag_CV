@@ -137,3 +137,28 @@ export interface Metrics {
   }[];
   architecture: { step: string; text: string }[];
 }
+
+// ---------------------------------------------------------------- CVs
+export interface ResumeLink { label: string; url: string; }
+export interface ResumeHeader {
+  full_name: string; title: string; specialty: string; location: string; phone: string; email: string;
+  links: ResumeLink[]; objective: string; mobility: string;
+}
+export interface ResumeSkill { category: string; items: string; }
+export interface ResumeExperience {
+  role: string; project: string; dates: string; organization: string; place: string; bullets: string[];
+}
+export interface ResumeProject { title: string; tag: string; dates: string; bullets: string[]; }
+export interface ResumeEducation { school: string; degree: string; dates: string; details: string; }
+export interface ResumeExtra { label: string; text: string; }
+export interface ResumeData {
+  header: ResumeHeader; profile: string; skills: ResumeSkill[]; experience: ResumeExperience[];
+  projects: ResumeProject[]; education: ResumeEducation[]; extras: ResumeExtra[]; projects_title: string;
+}
+export interface ResumeSummary { id: string; title: string; target_job: string; updated_at: string | null; created_at: string | null; }
+export interface Resume extends ResumeSummary { data: ResumeData; }
+export interface ResumeList {
+  resumes: ResumeSummary[]; max: number; limits: Record<string, number>; extra_labels: string[];
+}
+export interface FormatIssue { level: 'error' | 'warning'; where: string; message: string; }
+export interface ResumeRender { pdf: string; pages: number; issues: FormatIssue[]; images: string[]; }

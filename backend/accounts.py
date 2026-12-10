@@ -22,7 +22,7 @@ EVENT_TYPES = {
     "advisor": "Question au conseiller", "companies": "Recherche d'entreprises",
     "offers": "Recherche d'offres", "letter": "Lettre rédigée",
     "application": "Candidature suivie", "status": "Statut mis à jour",
-    "follow_up": "Relance", "feedback": "Avis",
+    "follow_up": "Relance", "feedback": "Avis", "resume": "CV créé",
 }
 PROFILE_KEYS = {"target_job", "target_uri", "target_title", "departement", "objective", "file_name"}
 
@@ -102,11 +102,58 @@ def reset_shown(user: dict):
     database().shown.delete_one({"_id": user["_id"]})
 
 
+# ------------------------------------------------------------------- CVs
+MAX_RESUMES = 20
+
+
+def _resume_view(doc: dict, with_data: bool = True) -> dict:
+    out = {"id": str(doc["_id"]), "title": doc.get("title", ""), "target_job": doc.get("target_job", ""),
+           "updated_at": doc["updated_at"].isoformat() if doc.get("updated_at") else None,
+           "created_at": doc["created_at"].isoformat() if doc.get("created_at") else None}
+    if with_data:
+        out["data"] = doc.get("data") or {}
+    return out
+
+
+def list_resumes(user: dict) -> list:
+    """The student's CVs, most recently changed first (without their content)."""
+    docs = database().resumes.find({"user_id": user["_id"]}, {"data": 0}).sort("updated_at", -1)
+    return [_resume_view(d, with_data=False) for d in docs]
+
+
+def get_resume(user: dict, resume_id) -> dict | None:
+    doc = database().resumes.find_one({"_id": resume_id, "user_id": user["_id"]})
+    return _resume_view(doc) if doc else None
+
+
+def create_resume(user: dict, title: str, data: dict, target_job: str = "") -> dict | None:
+    """A new CV, or None when the student already has the maximum."""
+    db = database()
+    if db.resumes.count_documents({"user_id": user["_id"]}) >= MAX_RESUMES:
+        return None
+    now = datetime.now(timezone.utc)
+    doc = {"user_id": user["_id"], "title": title, "target_job": target_job, "data": data,
+           "created_at": now, "updated_at": now}
+    doc["_id"] = db.resumes.insert_one(doc).inserted_id
+    return _resume_view(doc)
+
+
+def save_resume(user: dict, resume_id, changes: dict) -> dict | None:
+    update = {k: v for k, v in changes.items() if k in ("title", "target_job", "data") and v is not None}
+    update["updated_at"] = datetime.now(timezone.utc)
+    result = database().resumes.update_one({"_id": resume_id, "user_id": user["_id"]}, {"$set": update})
+    return get_resume(user, resume_id) if result.matched_count else None
+
+
+def delete_resume(user: dict, resume_id) -> bool:
+    return database().resumes.delete_one({"_id": resume_id, "user_id": user["_id"]}).deleted_count == 1
+
+
 # ---------------------------------------------------------------- deletion
 def delete_account(user_id):
     """Everything the platform holds about one account."""
     db = database()
-    for collection in (db.sessions, db.events):
+    for collection in (db.sessions, db.events, db.resumes):
         collection.delete_many({"user_id": user_id})
     db.profiles.delete_one({"_id": user_id})
     db.shown.delete_one({"_id": user_id})

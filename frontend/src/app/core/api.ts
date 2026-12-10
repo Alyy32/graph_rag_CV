@@ -4,7 +4,8 @@ import { Observable, switchMap, takeWhile, timer } from 'rxjs';
 
 import {
   AdvisorAnswer, Application, ApplicationsView, AppStatus, CompanyBatch, CompanyPartial,
-  CompanyRow, ExperienceResult, Health, InternshipOffer, Job, Letter, Metrics, Objective, OfferSearch, PdfResult, SkillsReport, TargetOptions,
+  CompanyRow, ExperienceResult, Health, InternshipOffer, Job, Letter, Metrics, Objective, OfferSearch, PdfResult,
+  Resume, ResumeData, ResumeList, ResumeRender, SkillsReport, TargetOptions,
 } from './models';
 
 const API = '/api';
@@ -88,7 +89,19 @@ export class Api {
     return this.http.delete<{ ok: boolean }>(`${API}/applications/${encodeURIComponent(id)}`);
   }
 
-  feedback(tab: 'conseiller' | 'entreprises' | 'competences', useful: boolean, comment: string,
+  // ------------------------------------------------------------- CVs
+  resumes() { return this.http.get<ResumeList>(`${API}/resumes`); }
+  resume(id: string) { return this.http.get<Resume>(`${API}/resumes/${encodeURIComponent(id)}`); }
+  createResume(start: 'blank' | 'sample' | 'copy', title = '', copyOf: string | null = null) {
+    return this.http.post<Resume>(`${API}/resumes`, { start, title, copy_of: copyOf });
+  }
+  saveResume(id: string, title: string, targetJob: string, data: ResumeData) {
+    return this.http.put<Resume>(`${API}/resumes/${encodeURIComponent(id)}`, { title, target_job: targetJob, data });
+  }
+  deleteResume(id: string) { return this.http.delete<{ ok: boolean }>(`${API}/resumes/${encodeURIComponent(id)}`); }
+  renderResume(data: ResumeData) { return this.http.post<ResumeRender>(`${API}/resumes/render`, { data }); }
+
+  feedback(tab:'conseiller' | 'entreprises' | 'competences', useful: boolean, comment: string,
            context: Record<string, unknown>) {
     return this.http.post<{ ok: boolean }>(`${API}/feedback`, { tab, useful, comment, context });
   }

@@ -6,6 +6,7 @@ export interface NavItem { path: string; label: string; icon: string; hint: stri
 
 export const NAV: NavItem[] = [
   { path: 'profil', label: 'Mon profil', icon: 'person', hint: 'Ton CV, ton métier visé' },
+  { path: 'cv', label: 'Mes CV', icon: 'description', hint: 'Tes CV au format recommandé' },
   { path: 'metiers', label: 'Métiers', icon: 'work', hint: 'Le métier ESCO de chaque expérience' },
   { path: 'competences', label: 'Compétences', icon: 'psychology', hint: 'Acquises, déduites, manquantes' },
   { path: 'conseiller', label: 'Conseiller', icon: 'forum', hint: 'Pose tes questions' },
@@ -20,6 +21,8 @@ export const routes: Routes = [
   { path: 'inscription', title: 'Inscription', canActivate: [guestGuard], loadComponent: () => import('./pages/auth/register').then(m => m.RegisterPage) },
   { path: 'admin', title: 'Administration', canActivate: [authGuard, adminGuard], loadComponent: () => import('./pages/admin/admin').then(m => m.AdminPage) },
   { path: 'profil', title: 'Mon profil', canActivate: [authGuard], loadComponent: () => import('./pages/profile/profile').then(m => m.ProfilePage) },
+  { path: 'cv', title: 'Mes CV', canActivate: [authGuard], loadComponent: () => import('./pages/resumes/resumes').then(m => m.ResumesPage) },
+  { path: 'cv/:id', title: 'CV', canActivate: [authGuard], loadComponent: () => import('./pages/resumes/resume-editor').then(m => m.ResumeEditorPage) },
   { path: 'metiers', title: 'Métiers', canActivate: [authGuard], loadComponent: () => import('./pages/occupations/occupations').then(m => m.OccupationsPage) },
   { path: 'competences', title: 'Compétences', canActivate: [authGuard], loadComponent: () => import('./pages/skills/skills').then(m => m.SkillsPage) },
   { path: 'conseiller', title: 'Conseiller', canActivate: [authGuard], loadComponent: () => import('./pages/advisor/advisor').then(m => m.AdvisorPage) },

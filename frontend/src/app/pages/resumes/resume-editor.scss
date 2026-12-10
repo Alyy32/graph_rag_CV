@@ -1,0 +1,45 @@
+.page.wide { max-width: 1480px; }
+.back { margin-left: -12px; }
+.head-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+code { background: var(--mat-sys-surface-container); padding: 1px 5px; border-radius: 4px; }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--gap); align-items: start; }
+.form { display: flex; flex-direction: column; }
+mat-form-field { width: 100%; }
+.full { width: 100%; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+.three { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0 12px; }
+.link-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 0 12px; align-items: start; }
+.skill-row { display: flex; gap: 12px; align-items: flex-start; }
+.skill-row > mat-form-field:first-child { flex: 0 0 34%; }
+.skill-row .grow { flex: 1; }
+.item { border-top: 1px solid var(--mat-sys-outline-variant); padding-top: 10px; margin-top: 6px; }
+.item:first-of-type { border-top: 0; margin-top: 0; padding-top: 0; }
+.item-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.tools { display: inline-flex; flex-shrink: 0; }
+.section-name { max-width: 360px; margin-bottom: -16px; }
+.issue { font: var(--mat-sys-body-small); color: var(--warn); margin: -8px 0 8px; }
+.issue.error { color: var(--bad); }
+
+.preview { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 10px; }
+.status { padding: 10px 14px; }
+.status-line { display: flex; flex-wrap: wrap; }
+.issues { margin: 4px 0 0; padding-left: 18px; max-height: 120px; overflow: auto;
+  font: var(--mat-sys-body-small); color: var(--warn); }
+.issues li.error { color: var(--bad); }
+.sheets { max-height: calc(100vh - 190px); overflow: auto; display: flex; flex-direction: column; gap: 12px;
+  transition: opacity .2s; }
+.sheets.stale { opacity: .6; }
+.sheets img { width: 100%; display: block; background: #fff; border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 6px; box-shadow: 0 2px 10px rgb(0 0 0 / .18); cursor: zoom-in; }
+
+@media (max-width: 1100px) {
+  .layout { grid-template-columns: 1fr; }
+  .preview { position: static; }
+  .three { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .two, .link-row { grid-template-columns: 1fr; }
+  .skill-row { flex-direction: column; gap: 0; }
+  .skill-row > mat-form-field:first-child { flex: 1; }
+}

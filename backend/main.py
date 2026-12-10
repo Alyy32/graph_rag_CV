@@ -384,6 +384,101 @@ def remove_application(key: str, user: Me):
     return {"ok": True}
 
 
+# --------------------------------------------------------------------- CVs
+class ResumeBody(BaseModel):
+    title: str | None = Field(None, max_length=120)
+    target_job: str | None = Field(None, max_length=200)
+    data: dict | None = None
+    start: Literal["blank", "sample", "copy"] = "blank"
+    copy_of: str | None = None
+
+
+class ResumeData(BaseModel):
+    data: dict
+
+
+def _resume_id(resume_id: str) -> ObjectId:
+    try:
+        return ObjectId(resume_id)
+    except (InvalidId, TypeError):
+        raise HTTPException(404, "CV introuvable.") from None
+
+
+def _resume_data(data: dict | None) -> dict:
+    from src.cv_pipeline.resume import normalize
+    if data is not None and len(str(data)) > MAX_TEXT:
+        raise HTTPException(413, "CV trop long.")
+    return normalize(data)
+
+
+@app.get("/api/resumes")
+def resumes(user: Me):
+    from src.cv_pipeline.resume import EXTRA_LABELS, LIMITS
+    return {"resumes": accounts.list_resumes(user), "max": accounts.MAX_RESUMES,
+            "limits": LIMITS, "extra_labels": EXTRA_LABELS}
+
+
+@app.post("/api/resumes")
+def create_resume(request: ResumeBody, user: Me):
+    """A new CV: empty, from the example, or a copy of one of the student's CVs."""
+    from src.cv_pipeline.resume import SAMPLE
+    title, target, data = request.title, request.target_job or "", request.data
+    if request.start == "copy":
+        source = accounts.get_resume(user, _resume_id(request.copy_of or ""))
+        if source is None:
+            raise HTTPException(404, "CV introuvable.")
+        data, target = source["data"], target or source["target_job"]
+        title = title or f"{source['title']} (copie)"
+    elif request.start == "sample":
+        data = SAMPLE
+    created = accounts.create_resume(user, (title or "Nouveau CV").strip(), _resume_data(data), target)
+    if created is None:
+        raise HTTPException(409, f"{accounts.MAX_RESUMES} CV au plus : supprimes-en un d'abord.")
+    accounts.log("resume", user, kind=request.start)
+    return created
+
+
+@app.get("/api/resumes/{resume_id}")
+def resume(resume_id: str, user: Me):
+    found = accounts.get_resume(user, _resume_id(resume_id))
+    if found is None:
+        raise HTTPException(404, "CV introuvable.")
+    return found
+
+
+@app.put("/api/resumes/{resume_id}")
+def save_resume(resume_id: str, request: ResumeBody, user: Me):
+    changes = {"title": (request.title or "").strip() or None, "target_job": request.target_job,
+               "data": _resume_data(request.data) if request.data is not None else None}
+    saved = accounts.save_resume(user, _resume_id(resume_id), changes)
+    if saved is None:
+        raise HTTPException(404, "CV introuvable.")
+    return saved
+
+
+@app.delete("/api/resumes/{resume_id}")
+def delete_resume(resume_id: str, user: Me):
+    if not accounts.delete_resume(user, _resume_id(resume_id)):
+        raise HTTPException(404, "CV introuvable.")
+    return {"ok": True}
+
+
+@app.post("/api/resumes/render")
+def render_resume(request: ResumeData, user: Me):
+    """The PDF of what is on screen (saved or not) and the format controller's report."""
+    import base64
+
+    from src.cv_pipeline.resume import page_count, render_checked, render_images
+    data = _resume_data(request.data)
+    try:
+        pdf, issues = render_checked(data)
+        images = render_images(data)
+    except Exception as problem:                     # noqa: BLE001 - reported to the page
+        raise HTTPException(422, f"Mise en page impossible : {problem}") from None
+    return {"pdf": base64.b64encode(pdf).decode("ascii"), "pages": page_count(pdf), "issues": issues,
+            "images": [base64.b64encode(png).decode("ascii") for png in images]}
+
+
 @app.post("/api/feedback")
 def feedback(request: Feedback, user: Me):
     from src.cv_pipeline.feedback import record
