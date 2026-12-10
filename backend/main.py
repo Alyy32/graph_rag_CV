@@ -468,15 +468,15 @@ def render_resume(request: ResumeData, user: Me):
     """The PDF of what is on screen (saved or not) and the format controller's report."""
     import base64
 
-    from src.cv_pipeline.resume import page_count, render_checked, render_images
+    from src.cv_pipeline.resume import render_all
     data = _resume_data(request.data)
     try:
-        pdf, issues = render_checked(data)
-        images = render_images(data)
+        out = render_all(data)
     except Exception as problem:                     # noqa: BLE001 - reported to the page
         raise HTTPException(422, f"Mise en page impossible : {problem}") from None
-    return {"pdf": base64.b64encode(pdf).decode("ascii"), "pages": page_count(pdf), "issues": issues,
-            "images": [base64.b64encode(png).decode("ascii") for png in images]}
+    return {"pdf": base64.b64encode(out["pdf"]).decode("ascii"), "pages": out["pages"],
+            "issues": out["issues"], "spacing": out["spacing"],
+            "images": [base64.b64encode(png).decode("ascii") for png in out["images"]]}
 
 
 @app.post("/api/feedback")

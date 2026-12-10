@@ -125,11 +125,13 @@ def _dates(value: str) -> str:
 
 
 def _bullet(value: str) -> str:
-    value = _text(value).lstrip("-•*·– ").strip()
+    # a list marker, but never the ** that opens bold text
+    value = re.sub(r"^(?:[-•·–]|\*(?!\*))\s*", "", _text(value)).strip()
     if not value:
         return ""
-    if value[0].islower():
-        value = value[0].upper() + value[1:]
+    first = 2 if value.startswith("**") else 0
+    if value[first:first + 1].islower():
+        value = value[:first] + value[first].upper() + value[first + 1:]
     if value[-1] not in ".!?:)" and not value.endswith("**"):
         value += "."
     return value
@@ -263,103 +265,120 @@ def check(resume: dict, pages: int | None = None) -> list[dict]:
 TEMPLATE = r"""
 #let d = json(bytes(sys.inputs.data))
 #let hd = d.header
-#let blue = rgb("#24508f")
-#let grey = rgb("#5b616e")
-#let ink = rgb("#1b2230")
-#let rule = rgb("#c3c8d1")
-#set page(paper: "a4", margin: (x: 1.45cm, top: 1.25cm, bottom: 1.1cm))
-#set text(font: ("Inter", "Segoe UI", "Arial"), size: 9.4pt, fill: ink, lang: "fr")
-#set par(leading: 0.48em, spacing: 0.55em, justify: false)
+#let s = float(sys.inputs.at("s", default: "1"))
+#let blue = rgb("#1f4e8c")
+#let grey = rgb("#5a6070")
+#let ink = rgb("#1a2130")
+#let rule = rgb("#b9bec8")
+// Sizes and gaps measured on the reference CV (points). Gaps between blocks
+// scale with s, so a short CV breathes and a long one still fits one page.
+#let body = 8.7pt
+#let g-wrap = 5.3pt
+#let g-bullet = 6.6pt * s
+#let g-row = 7.2pt * s
+#let g-title-sub = 5.6pt
+#let g-sub-bullet = 7.0pt
+#let g-entry = 13.4pt * s
+#let g-section = 17.8pt * s
+#let g-section-after = 11.2pt
+#set page(paper: "a4", margin: (x: 35pt, top: 30pt, bottom: 26pt))
+#set text(font: ("Inter", "Segoe UI", "Arial"), size: body, fill: ink, lang: "fr")
+#set par(leading: g-wrap, spacing: 0pt, justify: false)
+#set block(above: 0pt, below: 0pt)
 
-#let rich(s) = {
-  let parts = s.split("**")
-  for (i, p) in parts.enumerate() { if calc.odd(i) { strong(p) } else { p } }
+#let rich(x) = {
+  let parts = x.split("**")
+  for (i, p) in parts.enumerate() { if calc.odd(i) { text(weight: "semibold", p) } else { p } }
 }
-#let bar = text(fill: rule)[#h(0.4em)|#h(0.4em)]
+#let bar = text(fill: rule)[#h(0.5em)|#h(0.5em)]
 #let section(title) = {
-  v(0.75em)
-  text(fill: blue, weight: "bold", size: 10.6pt, tracking: 0.05em, upper(title))
-  v(0.25em)
+  v(g-section)
+  text(fill: blue, weight: "bold", size: 9.6pt, tracking: 0.06em, upper(title))
+  v(g-section-after)
 }
-#let bullets(items) = if items.len() > 0 {
-  v(0.1em)
-  list(marker: text(fill: blue)[•], indent: 0.15em, body-indent: 0.45em, spacing: 0.38em,
-       ..items.map(rich))
+#let bullets(items) = for (i, it) in items.enumerate() {
+  if i > 0 { v(g-bullet) }
+  grid(columns: (11pt, 1fr), text(fill: blue, weight: "bold")[•], rich(it))
 }
-#let entry(left, right, sub, items) = block(breakable: false, below: 0.75em, {
-  grid(columns: (1fr, auto), column-gutter: 1em, left, text(fill: grey, size: 8.9pt, right))
-  if sub != "" { v(-0.25em); text(fill: grey, style: "italic", size: 8.8pt, sub) }
-  bullets(items)
+#let entry(left, right, sub, items) = block(breakable: false, {
+  grid(columns: (1fr, auto), column-gutter: 1em,
+    text(size: 9.4pt, left), text(fill: grey, size: 8.5pt, weight: "medium", right))
+  if sub != "" { v(g-title-sub); text(fill: grey, style: "italic", size: 8.5pt, sub) }
+  if items.len() > 0 { v(g-sub-bullet); bullets(items) }
 })
-#let labelled(rows) = grid(columns: (3.9cm, 1fr), row-gutter: 0.5em,
+#let labelled(rows) = grid(columns: (113pt, 1fr), row-gutter: g-row,
   ..rows.map(r => (text(fill: blue, weight: "semibold", r.at(0)), rich(r.at(1)))).flatten())
+#let entries(list, make) = for (i, e) in list.enumerate() {
+  if i > 0 { v(g-entry) }
+  make(e)
+}
 
 // ---------------------------------------------------------------- header
-#text(size: 25pt, weight: "bold", hd.full_name)
-#v(-0.3em)
+#text(size: 28pt, weight: "bold", tracking: -0.01em, hd.full_name)
+#v(17pt)
 #if hd.title != "" or hd.specialty != "" {
-  text(size: 12.5pt, {
-    hd.title
+  text(size: 12pt, {
+    text(weight: "medium", hd.title)
     if hd.title != "" and hd.specialty != "" { bar }
     if hd.specialty != "" { text(fill: blue, weight: "semibold", hd.specialty) }
   })
+  v(17.5pt)
 }
 #let contact = (hd.location, hd.phone, hd.email).filter(x => x != "")
-#if contact.len() > 0 { v(0.1em); text(size: 9pt, contact.join(h(1.6em))) }
-#if hd.links.len() > 0 { linebreak(); text(size: 9pt, hd.links.map(l =>
-  if l.url != "" { link(l.url, l.label) } else { l.label }).join(h(1.6em))) }
+#if contact.len() > 0 { text(size: 8.6pt, contact.join(h(2.2em))); v(9.6pt) }
+#if hd.links.len() > 0 {
+  text(size: 8.6pt, hd.links.map(l => if l.url != "" { link(l.url, l.label) } else { l.label }).join(h(2.2em)))
+  v(12.3pt)
+}
 #if hd.objective != "" or hd.mobility != "" {
-  v(0.15em)
-  text(fill: blue, weight: "semibold", size: 9.4pt, {
+  text(fill: blue, weight: "semibold", size: 8.8pt, {
     hd.objective
     if hd.objective != "" and hd.mobility != "" { bar }
     hd.mobility
   })
 }
-#v(0.1em)
-#line(length: 100%, stroke: 1.6pt + blue)
+#v(13pt)
+#line(length: 100%, stroke: 1.5pt + blue)
+#v(-g-section + 16pt)
 
 // -------------------------------------------------------------- sections
 #if d.profile != "" { section("Profil"); rich(d.profile) }
 
 #if d.skills.len() > 0 {
   section("Compétences techniques")
-  labelled(d.skills.map(s => (s.category, s.items)))
+  labelled(d.skills.map(x => (x.category, x.items)))
 }
 
 #if d.experience.len() > 0 {
   section("Expérience professionnelle")
-  for e in d.experience {
+  entries(d.experience, e => {
     let left = {
-      strong(e.role)
+      text(weight: "semibold", e.role)
       if e.project != "" { text(fill: grey)[ – ]; text(fill: blue, weight: "semibold", e.project) }
     }
-    let sub = (e.organization, e.place).filter(x => x != "").join(" · ")
-    entry(left, e.dates, sub, e.bullets)
-  }
+    entry(left, e.dates, (e.organization, e.place).filter(x => x != "").join(" · "), e.bullets)
+  })
 }
 
 #if d.projects.len() > 0 {
   section(d.projects_title)
-  for p in d.projects {
+  entries(d.projects, p => {
     let left = {
-      strong(p.title)
+      text(weight: "semibold", p.title)
       if p.tag != "" { text(fill: grey)[ – ]; text(fill: blue, weight: "semibold", p.tag) }
     }
     entry(left, p.dates, "", p.bullets)
-  }
+  })
 }
 
 #if d.education.len() > 0 {
   section("Formation")
-  for e in d.education {
-    block(breakable: false, below: 0.7em, {
-      grid(columns: (1fr, auto), column-gutter: 1em,
-        { strong(e.school); if e.degree != "" { text(fill: grey)[ – ]; e.degree } },
-        text(fill: grey, size: 8.9pt, e.dates))
-      if e.details != "" { v(-0.2em); text(size: 9pt, rich(e.details)) }
-    })
-  }
+  entries(d.education, e => block(breakable: false, {
+    grid(columns: (1fr, auto), column-gutter: 1em,
+      text(size: 9.4pt, { text(weight: "semibold", e.school); if e.degree != "" { text(fill: grey)[ – ]; e.degree } }),
+      text(fill: grey, size: 8.5pt, weight: "medium", e.dates))
+    if e.details != "" { v(g-title-sub); rich(e.details) }
+  }))
 }
 
 #if d.extras.len() > 0 {
@@ -379,24 +398,51 @@ def page_count(pdf: bytes) -> int:
     return max(1, len(re.findall(rb"/Type\s*/Page\b", pdf)))
 
 
+# Spacing between blocks, from airy to tight. A short CV gets the airiest that
+# still fits one page; a long one is tightened before anything is cut.
+SPACINGS = (1.3, 1.15, 1.0, 0.9, 0.8, 0.72)
+
+
+def _compile(data: dict, spacing: float, fmt: str = "pdf", ppi: int | None = None):
+    import typst
+    options = {"ppi": ppi} if ppi else {}
+    return typst.compile(TEMPLATE.encode("utf-8"), format=fmt, **options,
+                         sys_inputs={"data": json.dumps(data, ensure_ascii=False), "s": str(spacing)})
+
+
+def fit(resume: dict) -> tuple[bytes, float]:
+    """The PDF with the airiest spacing that keeps the CV on one page (or the
+    tightest, when even that is too long), and the spacing used."""
+    data = normalize(resume)
+    pdf = b""
+    for spacing in SPACINGS:
+        pdf = _compile(data, spacing)
+        if page_count(pdf) <= LIMITS["pages"]:
+            return pdf, spacing
+    return pdf, SPACINGS[-1]
+
+
 def render_pdf(resume: dict) -> bytes:
     """The CV in the recommended format, as PDF bytes."""
-    import typst
-    data = normalize(resume)
-    return typst.compile(TEMPLATE.encode("utf-8"), format="pdf",
-                         sys_inputs={"data": json.dumps(data, ensure_ascii=False)})
+    return fit(resume)[0]
 
 
-def render_images(resume: dict, ppi: int = 130) -> list[bytes]:
+def render_images(resume: dict, spacing: float = 1.0, ppi: int = 130) -> list[bytes]:
     """Each page as a PNG, for the preview: an image shows in every browser,
     an embedded PDF does not."""
-    import typst
-    pages = typst.compile(TEMPLATE.encode("utf-8"), format="png", ppi=ppi,
-                          sys_inputs={"data": json.dumps(normalize(resume), ensure_ascii=False)})
+    pages = _compile(normalize(resume), spacing, "png", ppi)
     return pages if isinstance(pages, list) else [pages]
 
 
 def render_checked(resume: dict) -> tuple[bytes, list[dict]]:
     """The PDF and the format controller's report, page count included."""
-    pdf = render_pdf(resume)
+    pdf, _ = fit(resume)
     return pdf, check(resume, pages=page_count(pdf))
+
+
+def render_all(resume: dict) -> dict:
+    """Everything the editor shows: PDF, page images, report, spacing used."""
+    pdf, spacing = fit(resume)
+    pages = page_count(pdf)
+    return {"pdf": pdf, "pages": pages, "spacing": spacing,
+            "issues": check(resume, pages=pages), "images": render_images(resume, spacing)}

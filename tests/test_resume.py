@@ -25,6 +25,11 @@ def test_text_is_tidied_the_same_way_for_every_cv():
     assert set(r) >= {"header", "profile", "skills", "experience", "projects", "education", "extras"}
 
 
+def test_a_line_that_starts_in_bold_keeps_its_bold():
+    r = normalize({"experience": [{"bullets": ["**modélisation** de la base", "* **API** REST"]}]})
+    assert r["experience"][0]["bullets"] == ["**Modélisation** de la base.", "**API** REST."]
+
+
 def test_unknown_fields_never_reach_the_template():
     r = normalize({"layout": "two columns", "header": {"full_name": "A", "font": "Comic Sans"}})
     assert "layout" not in r and "font" not in r["header"]
@@ -118,3 +123,15 @@ def test_deleting_the_account_deletes_its_cvs(mongo):
     assert mongo.resumes.count_documents({}) == 1
     client.request("DELETE", "/api/me", json={"password": PASSWORD})
     assert mongo.resumes.count_documents({}) == 0
+
+
+# ------------------------------------------------------------- auto spacing
+def test_a_short_cv_breathes_and_a_long_one_is_tightened_to_one_page():
+    from src.cv_pipeline.resume import SPACINGS, fit
+    _, airy = fit(SAMPLE)
+    assert airy == SPACINGS[0]                                     # half a page: the most air
+    long_cv = copy.deepcopy(SAMPLE)
+    long_cv["experience"] = long_cv["experience"] * 5
+    long_cv["projects"] = long_cv["projects"] * 4
+    pdf, tight = fit(long_cv)
+    assert tight < 1.0 and page_count(pdf) == 1                    # tightened, still one page
