@@ -121,6 +121,15 @@ def list_resumes(user: dict) -> list:
     return [_resume_view(d, with_data=False) for d in docs]
 
 
+def other_resumes(user: dict, but=None, most: int = 10) -> list[tuple[str, dict]]:
+    """(title, data) of the student's CVs other than `but`: the CV chat's reserve."""
+    query = {"user_id": user["_id"]}
+    if but is not None:
+        query["_id"] = {"$ne": but}
+    docs = database().resumes.find(query, {"title": 1, "data": 1}).sort("updated_at", -1).limit(most)
+    return [(d.get("title", ""), d.get("data") or {}) for d in docs]
+
+
 def get_resume(user: dict, resume_id) -> dict | None:
     doc = database().resumes.find_one({"_id": resume_id, "user_id": user["_id"]})
     return _resume_view(doc) if doc else None

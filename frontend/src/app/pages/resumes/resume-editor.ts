@@ -78,7 +78,10 @@ export class ResumeEditorPage {
   protected readonly thinkStep = signal('');
   private graph: ResumeGraphContext | null = null;
   protected readonly graphInfo = signal<ResumeGraphContext | null>(null);
+  protected readonly reserve = signal<{ id: string; origin: string; title: string }[]>([]);
+  protected reserveTitles() { return this.reserve().map(r => `${r.title} (${r.origin})`).join(' · '); }
   protected readonly examples = [
+    'Oriente mon CV vers le développement : va chercher ce que j’ai fait en dev (autres CV, GitHub).',
     'Oriente mon CV vers un stage de data scientist et garde mes 4 projets les plus pertinents.',
     'Raccourcis les lignes trop longues et mets en gras les outils importants.',
     'Adapte mon CV pour une entreprise qui fait de l’IA générative.',
@@ -95,7 +98,7 @@ export class ResumeEditorPage {
         ? `${t.content} Questions : ${t.proposal.questions.join(' ')}` : t.content,
     }));
     this.thinking.set(true);
-    this.api.resumeChat(this.d, history, this.targetJob, this.graph).subscribe({
+    this.api.resumeChat(this.d, history, this.targetJob, this.graph, this.resume()?.id ?? '').subscribe({
       next: state => {
         if (state.progress?.step) this.thinkStep.set(state.progress.step);
         if (state.status === 'error') {
@@ -106,6 +109,7 @@ export class ResumeEditorPage {
         const p = state.result;
         this.thinking.set(false);
         if (p.graph) { this.graph = p.graph; this.graphInfo.set(p.graph); }
+        if (p.reserve) this.reserve.set(p.reserve);
         this.chat.update(turns => [...turns, { role: 'assistant', content: p.message, proposal: p, state: 'open' }]);
       },
       error: e => {

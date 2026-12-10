@@ -50,6 +50,10 @@
               ton CV couvre {{ g.coverage | percent:'1.0-0' }} de ses compétences essentielles
               @if (g.missing.length) { · manquantes : {{ g.missing.slice(0, 4).join(', ') }}… }</div>
           }
+          @if (reserve().length) {
+            <div class="graph small" [matTooltip]="reserveTitles()"><mat-icon>inventory_2</mat-icon>
+              Réserve : {{ reserve().length }} projet(s) ou expérience(s) hors de ce CV (tes autres CV, ton GitHub) que Nemotron peut ajouter</div>
+          }
           <div class="turns">
             @if (!chat().length) {
               <div class="examples">

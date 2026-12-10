@@ -90,3 +90,45 @@ def test_an_unreadable_reply_is_an_error():
             return "désolé"
     with pytest.raises(ValueError):
         propose(SAMPLE, [{"role": "user", "content": "x"}], Broken({}))
+
+
+# ------------------------------------------------------------------ reserve
+OTHER = {"projects": [{"title": "Portail client ERP", "tag": "Full-stack", "dates": "2026",
+                       "bullets": ["Backend **Flask** de **30 endpoints REST** et interface **Angular**."]},
+                      SAMPLE["projects"][0]]}
+REPOS = [{"name": "todo-api", "language": "TypeScript", "description": "API REST de tâches en NestJS",
+          "created_at": "2025-01-01", "pushed_at": "2026-03-01", "topics": ["nestjs"],
+          "readme": "Une API REST avec NestJS, tests Jest et une base SQLite."},
+         {"name": "fork-de-quelqu-un", "fork": True, "description": "pas à moi"}]
+
+
+def test_the_reserve_holds_what_is_not_in_this_cv_once():
+    from src.cv_pipeline.resume_agent import reserve
+    pool = reserve(SAMPLE, [("CV dev", OTHER)], REPOS)
+    assert [r["item"]["title"] for r in pool] == ["Portail client ERP", "Todo api"]
+    assert pool[1]["origin"] == "ton GitHub" and pool[1]["item"]["bullets"] == ["API REST de tâches en NestJS."]
+
+
+def test_a_reserve_item_is_added_with_lines_checked_against_its_source():
+    from src.cv_pipeline.resume_agent import reserve
+    pool = reserve(SAMPLE, [("CV dev", OTHER)], REPOS)
+    cv, applied, rejected = apply(SAMPLE, [
+        {"op": "add_item", "from": "R2", "to": 0,
+         "lines": ["API REST en **NestJS** testée avec **Jest**.", "Déployée sur **Kubernetes** pour 10 000 utilisateurs."]},
+        {"op": "add_item", "from": "R1"},
+        {"op": "add_item", "from": "R9"}], source(), pool)
+    assert [p["title"] for p in cv["projects"]][:1] == ["Todo api"]
+    assert cv["projects"][0]["bullets"] == ["API REST en **NestJS** testée avec **Jest**."]
+    assert cv["projects"][-1]["title"] == "Portail client ERP"
+    assert len(applied) == 2 and {r["why"][:8] for r in rejected} == {"absent d", "élément "}
+
+
+def test_the_chat_shows_the_reserve_to_the_model():
+    from src.cv_pipeline.resume_agent import reserve
+    pool = reserve(SAMPLE, [("CV dev", OTHER)], REPOS)
+    model = FakeModel({"message": "J'ajoute ton portail ERP.", "operations": [
+        {"op": "add_item", "from": "R1", "to": 0}, {"op": "add_skill", "category": "Développement", "value": "Flask"}]})
+    out = propose(SAMPLE, [{"role": "user", "content": "CV orienté développement"}], model, reserve_items=pool)
+    assert "RÉSERVE" in model.asked[0] and "R1 [projects, ton CV « CV dev »]" in model.asked[0]
+    assert out["data"]["projects"][0]["title"] == "Portail client ERP" and out["rejected"] == []
+    assert "Flask" in str(out["data"]["skills"])

@@ -176,4 +176,5 @@ export interface ResumeProposal {
   message: string; questions: string[]; applied: string[];
   rejected: { operation: string; why: string; value: string }[];
   data: ResumeData; graph: ResumeGraphContext | null; issues: FormatIssue[];
+  reserve?: { id: string; origin: string; title: string }[];
 }

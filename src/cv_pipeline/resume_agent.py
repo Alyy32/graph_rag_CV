@@ -10,13 +10,22 @@ GraphRAG, here: when the student names a target job, the ESCO graph gives that
 job's essential skills -- the ones the CV covers, the ones deduced from it, the
 ones missing. The model may *emphasise* covered skills and *ask* about missing
 ones; it may not add a missing skill until the student says they have it.
+
+The reserve: what the student has done that is NOT in this CV -- the projects
+and experiences of their other CVs, their public GitHub repositories. Asked for
+a "CV orienté développement", the model looks there, brings in the relevant
+items (add_item) and drops the less relevant ones to stay on one page. A
+reserve item is the student's own material, so it is copied as it is; only
+the lines the model rewrites for it are checked.
 """
 from __future__ import annotations
 
 import copy
+import re
 
 from src.cv_pipeline.resume import normalize
-from src.cv_pipeline.resume_import import Source, _ask_json
+from src.cv_pipeline.resume_import import (QUERY, SAME_PROJECT, Source, _ask_json, _duplicate,
+                                           _project_text)
 
 SECTIONS = ("experience", "projects", "education", "extras", "skills")
 HEADER_FIELDS = ("title", "specialty", "objective", "mobility")
@@ -30,7 +39,10 @@ Ce que tu peux faire :
 - mettre en gras (**mot**) 1 à 3 mots-clés par ligne ;
 - changer le titre, la spécialité, le profil, l'objectif ;
 - réordonner ou retirer des expériences, projets, compétences ;
-- ajouter une compétence SEULEMENT si elle est déjà dans le CV ou si l'étudiant vient de dire qu'il l'a.
+- ajouter une compétence SEULEMENT si elle est déjà dans le CV, dans la RÉSERVE, ou si l'étudiant vient de dire qu'il l'a ;
+- puiser dans la RÉSERVE (ce que l'étudiant a fait ailleurs : ses autres CV, ses dépôts GitHub) : quand il
+  demande d'orienter le CV vers un domaine (développement, data, IA...), cherche-y les projets et expériences
+  de ce domaine, ajoute-les avec add_item, et retire du CV ce qui sert moins ce domaine pour tenir sur une page.
 
 Ce que tu ne fais JAMAIS : inventer une expérience, un chiffre, un outil, une entreprise, un diplôme
 ou une compétence. Les compétences « manquantes » du graphe ne vont PAS dans le CV : pose une question
@@ -50,6 +62,8 @@ Opérations possibles (champ "op") :
 - set_skills {index, value}            (remplace la liste d'une catégorie, virgules)
 - add_skill {category, value}           (ajoute une compétence, catégorie existante ou nouvelle)
 - set_projects_title {value}
+- add_item {from: "R1", to, lines: ["ligne", ...]}   (copie un élément de la RÉSERVE à la position `to` ;
+  `lines` facultatif : 1 à 3 lignes reformulées à partir de ce que la réserve en dit)
 Les index commencent à 0 et désignent l'état du CV AVANT tes modifications.
 
 Réponds en JSON : {"message": "ce que tu proposes et pourquoi, 2-4 phrases, en français, tutoiement",
@@ -62,7 +76,8 @@ SCHEMA = {
         "message": STR,
         "operations": {"type": "array", "items": {"type": "object", "properties": {
             "op": STR, "section": STR, "field": STR, "index": INT, "line": INT, "to": INT,
-            "category": STR, "value": STR}, "required": ["op"]}},
+            "category": STR, "value": STR, "from": STR, "lines": {"type": "array", "items": STR}},
+            "required": ["op"]}},
         "questions": {"type": "array", "items": STR},
     },
     "required": ["message", "operations"],
@@ -112,6 +127,77 @@ def _for_model(cv: dict) -> str:
     return "\n".join(lines)
 
 
+# ------------------------------------------------------------------ reserve
+RESERVE_SIZE = 14
+
+
+def _twin(section: str, item: dict, items: list, encoder=None) -> bool:
+    """Is `item` already among `items` (same entry, maybe in another language)?"""
+    if any(_duplicate(section, x, item) for x in items):
+        return True
+    if section != "projects" or encoder is None or not items:
+        return False
+    vectors = encoder.encode([QUERY + _project_text(x) for x in [item, *items]],
+                             normalize_embeddings=True, convert_to_numpy=True)
+    return float((vectors[1:] @ vectors[0]).max()) >= SAME_PROJECT
+
+
+def _repo_years(repo: dict) -> str:
+    a, b = (repo.get("created_at") or "")[:4], (repo.get("pushed_at") or "")[:4]
+    return f"{a} – {b}" if a and b and a != b else a
+
+
+def reserve(cv: dict, others: list | None = None, repos: list | None = None, encoder=None) -> list[dict]:
+    """What the student has done outside this CV, each item once.
+
+    others -- [(title, data)] of the student's other CVs;
+    repos  -- their public GitHub repositories (API fields, plus "readme": text).
+    Returns [{id, section, item, origin, about}]: `item` is ready to go in the CV,
+    `about` is what the source says of it (the text new lines are checked against)."""
+    current = normalize(cv)
+    seen = {"experience": list(current["experience"]), "projects": list(current["projects"])}
+    out = []
+
+    def keep(section, item, origin, about):
+        if len(out) >= RESERVE_SIZE or _twin(section, item, seen[section], encoder):
+            return
+        seen[section].append(item)
+        out.append({"id": f"R{len(out) + 1}", "section": section, "item": item, "origin": origin, "about": about})
+
+    for title, data in others or []:
+        other = normalize(data)
+        for section in ("experience", "projects"):
+            for item in other[section]:
+                keep(section, item, f"ton CV « {title} »", " ".join(item["bullets"]).replace("**", ""))
+    for repo in repos or []:
+        if repo.get("fork") or repo.get("archived"):
+            continue
+        description = (repo.get("description") or "").strip()
+        item = normalize({"projects": [{
+            "title": re.sub(r"[-_]+", " ", repo.get("name") or "").strip().capitalize(),
+            "tag": repo.get("language") or "", "dates": _repo_years(repo),
+            "bullets": [description] if 0 < len(description) <= 130 else []}]})["projects"]
+        if item:
+            about = " ".join(x for x in (description, " ".join(repo.get("topics") or []),
+                                         (repo.get("readme") or "")[:900]) if x)
+            keep("projects", item[0], "ton GitHub", about)
+    return out
+
+
+def _reserve_part(items: list | None) -> str:
+    if not items:
+        return ""
+    lines = ["\nRÉSERVE (fait par l'étudiant, absent de ce CV ; à ajouter avec add_item si utile) :"]
+    for r in items:
+        x = r["item"]
+        head = (f"{x['role']} – {x['organization']}" if r["section"] == "experience" else f"{x['title']} – {x['tag']}")
+        lines.append(f"  {r['id']} [{r['section']}, {r['origin']}] {head} | {x['dates']}")
+        lines += [f"    · {b}" for b in x["bullets"]]
+        if r["about"] and r["about"] not in " ".join(x["bullets"]):
+            lines.append(f"    ce qu'en dit la source : {r['about'][:400]}")
+    return "\n".join(lines)
+
+
 def _graph_part(graph: dict | None) -> str:
     if not graph:
         return ""
@@ -144,16 +230,19 @@ def _describe(op: dict, cv: dict) -> str:
         "set_skills": f"Compétences {item} réordonnées",
         "add_skill": f"Compétence ajoutée : {op.get('value', '')} ({op.get('category', '')})",
         "set_projects_title": f"Titre de la section projets : « {op.get('value', '')} »",
+        "add_item": f"Ajouté depuis la réserve : « {op.get('_title', op.get('from', ''))} »",
     }.get(kind, kind or "?")
 
 
-def apply(cv: dict, operations: list, source: Source) -> tuple[dict, list, list]:
+def apply(cv: dict, operations: list, source: Source, reserve_items: list | None = None) -> tuple[dict, list, list]:
     """Apply the operations that are valid and supported; return (cv, applied, rejected).
     Indexes refer to the CV before any operation, so removals and moves are done
     last, from the highest index down."""
     before = normalize(cv)
     out = copy.deepcopy(before)
     applied, rejected, structural = [], [], []
+    pool = {r["id"]: r for r in reserve_items or []}
+    added = []                                         # (section, to, item), inserted last
 
     def refuse(op, why):
         rejected.append({"operation": _describe(op, before), "why": why, "value": op.get("value", "")})
@@ -174,6 +263,25 @@ def apply(cv: dict, operations: list, source: Source) -> tuple[dict, list, list]
         value = op.get("value")
         if kind in ("move_item", "remove_item", "remove_line"):
             structural.append(op)
+            continue
+        if kind == "add_item":
+            found = pool.pop(str(op.get("from") or "").strip(), None)
+            if found is None:
+                refuse(op, "élément absent de la réserve (ou déjà ajouté)")
+                continue
+            item = copy.deepcopy(found["item"])
+            op["_title"] = item.get("title") or item.get("role")
+            most = 3 if found["section"] == "experience" else 2
+            lines = [x for x in (op.get("lines") or []) if isinstance(x, str) and x.strip()][:most]
+            local = Source(source.text + "\n" + found["about"] + "\n" + " ".join(item["bullets"]), source.encoder)
+            good = [x for x in lines if local.supported(x, 0.6)]
+            for bad in (x for x in lines if x not in good):
+                rejected.append({"operation": f"Ligne pour « {op['_title']} »", "value": bad,
+                                 "why": "absent de ce que la source dit de ce projet"})
+            if good:
+                item["bullets"] = good
+            added.append((found["section"], op.get("to"), item))
+            applied.append(_describe(op, before) + f" ({found['origin']})")
             continue
         if kind == "set_header" and op.get("field") in HEADER_FIELDS:
             if checked(op, value):
@@ -249,12 +357,15 @@ def apply(cv: dict, operations: list, source: Source) -> tuple[dict, list, list]
                 applied.append(_describe(op, before))
                 continue
         refuse(op, "déplacement impossible")
+    for section, to, item in added:
+        to = to if isinstance(to, int) else len(out[section])
+        out[section].insert(max(0, min(to, len(out[section]))), item)
     return normalize(out), applied, rejected
 
 
 # -------------------------------------------------------------------- chat
 def propose(cv: dict, history: list[dict], reasoner, graph: dict | None = None,
-            target_job: str = "", encoder=None) -> dict:
+            target_job: str = "", encoder=None, reserve_items: list | None = None) -> dict:
     """One turn: the student's last message (in `history`) -> a proposal.
 
     Returns {message, questions, applied, rejected, data}: `data` is the CV with
@@ -263,14 +374,19 @@ def propose(cv: dict, history: list[dict], reasoner, graph: dict | None = None,
     source = Source("\n".join([cv_text(cv), said, target_job, (graph or {}).get("occupation", "")]), encoder)
     conversation = "\n".join(f"{'Étudiant' if m.get('role') == 'user' else 'Assistant'} : {m.get('content', '')}"
                              for m in history[-8:])
-    user = f"CV ACTUEL :\n{_for_model(cv)}{_graph_part(graph)}\n\nCONVERSATION :\n{conversation}"
+    # skills of the reserve are the student's own: they may be listed once their item is in
+    reserve_text = "\n".join(f"{r['item'].get('title') or r['item'].get('role')} {r['item'].get('tag', '')} "
+                              f"{' '.join(r['item']['bullets'])} {r['about']}" for r in reserve_items or [])
+    source = Source(source.text + "\n" + reserve_text, encoder)
+    user = (f"CV ACTUEL :\n{_for_model(cv)}{_graph_part(graph)}{_reserve_part(reserve_items)}"
+            f"\n\nCONVERSATION :\n{conversation}")
     reply = _ask_json(reasoner, SYSTEM, user, SCHEMA)
     if not isinstance(reply, dict):
         raise ValueError("Le modèle n'a pas renvoyé de proposition lisible ; reformule ta demande.")
-    data, applied, rejected = apply(cv, reply.get("operations") or [], source)
+    data, applied, rejected = apply(cv, reply.get("operations") or [], source, reserve_items)
     questions = [q for q in (reply.get("questions") or []) if isinstance(q, str) and q.strip()][:4]
     return {"message": str(reply.get("message") or "").strip(), "questions": questions,
             "applied": applied, "rejected": rejected, "data": data}
 
 
-__all__ = ["propose", "apply", "cv_text", "SYSTEM"]
+__all__ = ["propose", "apply", "reserve", "cv_text", "SYSTEM"]

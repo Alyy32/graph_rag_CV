@@ -127,9 +127,9 @@ export class Api {
   }
   deleteResume(id: string) { return this.http.delete<{ ok: boolean }>(`${API}/resumes/${encodeURIComponent(id)}`); }
   resumeChat(data: ResumeData, history: { role: 'user' | 'assistant'; content: string }[], targetJob: string,
-             graph: ResumeGraphContext | null) {
+             graph: ResumeGraphContext | null, resumeId = '') {
     return this.poll(this.http.post<Job<ResumeProposal>>(`${API}/resumes/chat`,
-      { data, history, target_job: targetJob, graph }));
+      { data, history, target_job: targetJob, graph, resume_id: resumeId }));
   }
   renderResume(data: ResumeData) { return this.http.post<ResumeRender>(`${API}/resumes/render`, { data }); }
 

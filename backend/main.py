@@ -560,6 +560,7 @@ class ResumeChat(BaseModel):
     history: list[ChatMessage] = Field(..., min_length=1, max_length=30)
     target_job: str = Field("", max_length=200)
     graph: dict | None = None                     # the context the first turn computed
+    resume_id: str = Field("", max_length=40)     # this CV: the others make the reserve
 
 
 @app.post("/api/resumes/chat")
@@ -569,8 +570,13 @@ def resume_chat(request: ResumeChat, user: Me):
     if request.history[-1].role != "user" or not request.history[-1].content.strip():
         raise HTTPException(422, "Écris ce que tu veux changer.")
     accounts.log("resume", user, kind="chat", target_job=request.target_job)
+    try:
+        current = ObjectId(request.resume_id) if request.resume_id else None
+    except InvalidId:
+        current = None
+    others = accounts.other_resumes(user, current)
     return jobs.start("resume_chat", services.resume_chat, _resume_data(request.data),
-                      [m.model_dump() for m in request.history], request.target_job, request.graph,
+                      [m.model_dump() for m in request.history], request.target_job, request.graph, others,
                       owner=str(user["_id"]))
 
 

@@ -535,7 +535,44 @@ def resume_graph_context(report, cv: dict, target_job: str) -> dict | None:
     return _GRAPH_CONTEXT[key]
 
 
-def resume_chat(report, cv: dict, history: list, target_job: str = "", graph: dict | None = None) -> dict:
+_REPOS: dict = {}            # GitHub user -> (time, repositories with README), for an hour
+REPO_TTL, REPO_READMES = 3600, 8
+
+
+def github_repos(username: str, fetch=None) -> list:
+    """The student's public repositories and the README of the most recent ones,
+    read through GitHub's public API (60 requests an hour without a key: cached)."""
+    import urllib.parse
+    from src.cv_pipeline import resume_import
+    fetch = fetch or resume_import._get
+    key = username.lower()
+    if key in _REPOS and time.time() - _REPOS[key][0] < REPO_TTL:
+        return _REPOS[key][1]
+    repos = [r for r in fetch(f"{resume_import.GITHUB_API}/users/{urllib.parse.quote(username)}/repos"
+                              "?per_page=100&sort=pushed") if not r.get("fork") and not r.get("archived")]
+    for repo in repos[:REPO_READMES]:
+        try:
+            repo["readme"] = resume_import._readme_text(fetch(
+                f"{resume_import.GITHUB_API}/repos/{urllib.parse.quote(username)}/"
+                f"{urllib.parse.quote(repo['name'])}/readme", raw=True))
+        except Exception:                                # noqa: BLE001 - a README is optional
+            repo["readme"] = ""
+    _REPOS[key] = (time.time(), repos)
+    return repos
+
+
+def github_user(*cvs: dict) -> str:
+    """The GitHub account named in the CVs' links, if any."""
+    for cv in cvs:
+        for link in (cv.get("header") or {}).get("links") or []:
+            found = re.search(r"github\.com/([A-Za-z0-9-]{1,39})(?:[/?#]|$)", link.get("url") or "")
+            if found:
+                return found.group(1)
+    return ""
+
+
+def resume_chat(report, cv: dict, history: list, target_job: str = "", graph: dict | None = None,
+                others: list | None = None) -> dict:
     """One turn of the CV chat: the graph context for the target job, then
     Nemotron's proposal, applied and checked by code (nothing saved yet)."""
     from src.cv_pipeline.reasoner import Reasoner
@@ -555,8 +592,24 @@ def resume_chat(report, cv: dict, history: list, target_job: str = "", graph: di
         encoder = runtime.extractor().encoder
     except Exception:                                    # noqa: BLE001 - the word check still runs
         encoder = None
+    # the reserve: what the student did outside this CV (other CVs, GitHub)
+    from src.cv_pipeline.resume_agent import reserve
+    report({"step": "Recherche de ce que tu as fait ailleurs (autres CV, GitHub)"})
+    repos, username = [], github_user(cv, *(data for _, data in others or []))
+    if username:
+        try:
+            repos = github_repos(username)
+        except Exception:                                # noqa: BLE001 - the chat works without it
+            logging.exception("GitHub repositories for the CV chat failed")
+    try:
+        pool = reserve(cv, others, repos, encoder)
+    except Exception:                                    # noqa: BLE001
+        logging.exception("CV chat reserve failed")
+        pool = []
     report({"step": "Nemotron prépare ses propositions"})
-    out = propose(cv, history, reasoner, graph, target_job, encoder)
+    out = propose(cv, history, reasoner, graph, target_job, encoder, pool)
+    out["reserve"] = [{"id": r["id"], "origin": r["origin"],
+                       "title": r["item"].get("title") or r["item"].get("role")} for r in pool]
     from src.cv_pipeline.resume import check
     out["graph"] = graph
     out["issues"] = check(out["data"])                   # the format rules, on the proposal
