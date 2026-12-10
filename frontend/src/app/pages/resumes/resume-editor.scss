@@ -21,6 +21,15 @@ mat-form-field { width: 100%; }
 .issue { font: var(--mat-sys-body-small); color: var(--warn); margin: -8px 0 8px; }
 .issue.error { color: var(--bad); }
 
+.dropped { margin-bottom: var(--gap); border-color: var(--warn); }
+.dropped .panel-title { display: flex; align-items: center; gap: 8px; color: var(--warn); margin-bottom: 4px; }
+.dropped .panel-title button { margin-left: auto; }
+.dropped ul { margin: 6px 0 0; padding-left: 20px; font: var(--mat-sys-body-small); }
+.dropped.ok { display: flex; align-items: center; gap: 10px; border-color: var(--ok); color: var(--ok); }
+.dropped.ok span { flex: 1; }
+.gh-row { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+.gh-row mat-form-field { width: 200px; }
+
 .preview { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 10px; }
 .status { padding: 10px 14px; }
 .status-line { display: flex; flex-wrap: wrap; }

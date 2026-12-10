@@ -463,6 +463,45 @@ def delete_resume(resume_id: str, user: Me):
     return {"ok": True}
 
 
+class ResumeImport(BaseModel):
+    text: str | None = Field(None, max_length=MAX_TEXT)
+    username: str | None = Field(None, max_length=40)
+    base: dict | None = None                      # the CV being edited, to add to
+
+
+MAX_ZIP_BYTES = 30 * 1024 * 1024
+
+
+@app.post("/api/resumes/import/text")
+def import_resume_text(request: ResumeImport, user: Me):
+    """An existing CV (text of a PDF, or pasted) sorted into the sections."""
+    _need_cv(request.text)
+    accounts.log("resume", user, kind="import texte")
+    return jobs.start("resume_import", services.import_resume, "text", request.text,
+                      _resume_data(request.base) if request.base else None, owner=str(user["_id"]))
+
+
+@app.post("/api/resumes/import/github")
+def import_resume_github(request: ResumeImport, user: Me):
+    if not (request.username or "").strip():
+        raise HTTPException(422, "Indique ton nom d'utilisateur GitHub.")
+    accounts.log("resume", user, kind="import GitHub")
+    return jobs.start("resume_import", services.import_resume, "github", request.username,
+                      _resume_data(request.base) if request.base else None, owner=str(user["_id"]))
+
+
+@app.post("/api/resumes/import/linkedin")
+async def import_resume_linkedin(user: Me, file: UploadFile = File(...)):
+    """The student's own LinkedIn data export (ZIP), never a scraped profile."""
+    data = await file.read(MAX_ZIP_BYTES + 1)
+    if len(data) > MAX_ZIP_BYTES:
+        raise HTTPException(413, "Archive trop lourde (30 Mo au plus).")
+    if not data.startswith(b"PK"):
+        raise HTTPException(415, "Ce fichier n'est pas une archive ZIP.")
+    accounts.log("resume", user, kind="import LinkedIn")
+    return jobs.start("resume_import", services.import_resume, "linkedin", data, owner=str(user["_id"]))
+
+
 @app.post("/api/resumes/render")
 def render_resume(request: ResumeData, user: Me):
     """The PDF of what is on screen (saved or not) and the format controller's report."""

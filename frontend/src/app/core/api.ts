@@ -5,7 +5,7 @@ import { Observable, switchMap, takeWhile, timer } from 'rxjs';
 import {
   AdvisorAnswer, Application, ApplicationsView, AppStatus, CompanyBatch, CompanyPartial,
   CompanyRow, ExperienceResult, Health, InternshipOffer, Job, Letter, Metrics, Objective, OfferSearch, PdfResult,
-  Resume, ResumeData, ResumeList, ResumeRender, SkillsReport, TargetOptions,
+  Resume, ResumeData, ResumeImport, ResumeList, ResumeRender, SkillsReport, TargetOptions,
 } from './models';
 
 const API = '/api';
@@ -92,8 +92,20 @@ export class Api {
   // ------------------------------------------------------------- CVs
   resumes() { return this.http.get<ResumeList>(`${API}/resumes`); }
   resume(id: string) { return this.http.get<Resume>(`${API}/resumes/${encodeURIComponent(id)}`); }
-  createResume(start: 'blank' | 'sample' | 'copy', title = '', copyOf: string | null = null) {
-    return this.http.post<Resume>(`${API}/resumes`, { start, title, copy_of: copyOf });
+  createResume(start: 'blank' | 'sample' | 'copy', title = '', copyOf: string | null = null,
+               data: ResumeData | null = null) {
+    return this.http.post<Resume>(`${API}/resumes`, { start, title, copy_of: copyOf, data });
+  }
+  importResumeText(text: string, base: ResumeData | null = null) {
+    return this.poll(this.http.post<Job<ResumeImport>>(`${API}/resumes/import/text`, { text, base }));
+  }
+  importResumeGithub(username: string, base: ResumeData | null = null) {
+    return this.poll(this.http.post<Job<ResumeImport>>(`${API}/resumes/import/github`, { username, base }));
+  }
+  importResumeLinkedin(file: File) {
+    const form = new FormData();
+    form.append('file', file);
+    return this.poll(this.http.post<Job<ResumeImport>>(`${API}/resumes/import/linkedin`, form));
   }
   saveResume(id: string, title: string, targetJob: string, data: ResumeData) {
     return this.http.put<Resume>(`${API}/resumes/${encodeURIComponent(id)}`, { title, target_job: targetJob, data });

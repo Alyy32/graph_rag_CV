@@ -121,6 +121,8 @@ def _dates(value: str) -> str:
         word = match.group(0)
         return MONTHS.get(word.lower().rstrip("."), word)
     value = re.sub(r"\b[a-zéèûô]+\.?(?=\s+\d{4}|\s+–)", month, value, flags=re.I)
+    # "juin 2026 – août 2026" -> "juin – août 2026": the year once when it is the same
+    value = re.sub(r"^(\S+) (\d{4}) – (\S+) \2$", r"\1 – \3 \2", value)
     return value
 
 

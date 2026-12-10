@@ -391,3 +391,34 @@ def search_offers(report, target_job: str, departement: str | None = None,
                   "kept": len(kept)})
     return {"occupation": {"uri": top.uri, "title": top.display_title},
             "offers": [o.as_dict() for o in kept], "stats": stats}
+
+
+# --------------------------------------------------------------------- CVs
+IMPORT_STEPS = {"text": "Nemotron range ton CV dans les sections",
+                "linkedin": "Lecture de ton export LinkedIn, puis mise en forme des descriptions",
+                "github": "Lecture de tes dépôts GitHub publics, puis une ligne par projet"}
+
+
+def import_resume(report, kind: str, payload, base: dict | None = None) -> dict:
+    """A CV filled from an existing CV, a LinkedIn export or GitHub. Every line
+    the model writes is checked against its source; what fails is returned in
+    `dropped`, so the student sees what was left out."""
+    from src.cv_pipeline import resume_import
+    from src.cv_pipeline.reasoner import Reasoner
+    reasoner = Reasoner()
+    if kind == "text" and not reasoner.available():
+        raise RuntimeError(f"le modèle {reasoner.model} n'est pas joignable (clé, réseau ou Ollama)")
+    report({"step": IMPORT_STEPS[kind]})
+    try:
+        encoder = runtime.extractor().encoder          # checks a French line against an English source
+    except Exception:                                    # noqa: BLE001 - the word check still runs
+        encoder = None
+    if kind == "text":
+        data, dropped = resume_import.from_text(payload, reasoner, encoder)
+    elif kind == "linkedin":
+        data, dropped = resume_import.from_linkedin(payload, reasoner if reasoner.available() else None, encoder)
+    else:
+        data, dropped = resume_import.from_github(payload, reasoner if reasoner.available() else None,
+                                                  encoder=encoder)
+    report({"step": "Vérification : chaque ligne doit venir de la source"})
+    return {"data": resume_import.merge(base, data) if base else data, "dropped": dropped, "source": kind}

@@ -1,0 +1,184 @@
+"""Filling a CV from an existing CV, a LinkedIn export or GitHub -- without adding anything."""
+from __future__ import annotations
+
+import json
+import time
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from backend import main
+from src.cv_pipeline.resume_import import Source, from_github, from_linkedin, from_text, merge
+
+EXPORT = Path(__file__).parent / "fixtures" / "linkedin_export_example.zip"
+CV_TEXT = """Camille Martin
+Étudiante ingénieure en informatique – Data et IA
+Dijon, France · camille.martin@exemple.fr
+Stagiaire data – Entreprise Exemple, Lyon (juin 2026 - août 2026)
+J'ai nettoyé et analysé 50 000 commandes avec Pandas. J'ai créé un tableau de bord des ventes avec Power BI.
+Compétences : Python, SQL, Pandas, Power BI"""
+
+
+class FakeModel:
+    """Answers from a script; records what it was asked."""
+
+    def __init__(self, *replies):
+        self.replies, self.asked = list(replies), []
+        self._format, self.think, self.model = None, None, "fake"
+
+    def generate(self, system, user):
+        self.asked.append(user)
+        reply = self.replies.pop(0)
+        return reply if isinstance(reply, str) else json.dumps(reply, ensure_ascii=False)
+
+    def available(self):
+        return True
+
+
+# ------------------------------------------------------------- source check
+def test_a_line_must_keep_the_sources_numbers_and_names():
+    source = Source(CV_TEXT)
+    assert source.supported("Nettoyage et analyse de **50 000 commandes** avec **Pandas**.")
+    assert not source.supported("Nettoyage et analyse de **80 000 commandes** avec Pandas.")   # number
+    assert not source.supported("Création d'un tableau de bord des ventes avec Tableau et Kubernetes.")  # names
+    assert not source.supported("Encadrement d'une équipe de six développeurs en méthode agile.")       # meaning
+
+
+class FakeEncoder:
+    """Two meanings: anything about forks, anything else."""
+
+    def encode(self, texts, **_):
+        import numpy as np
+        return np.array([[1.0, 0.0] if ("fork" in t.lower()) else [0.0, 1.0] for t in texts])
+
+
+def test_across_languages_a_line_is_checked_by_meaning():
+    source = Source("This repository shows how to fork a repository on GitHub.", FakeEncoder())
+    assert source.supported("Démonstration du processus de **fork** d'un dépôt sur GitHub.")
+    assert not source.supported("Optimisation des performances d'une application à fort trafic.")
+
+
+# ------------------------------------------------------------------- text
+def test_an_existing_cv_is_sorted_and_what_it_does_not_say_is_dropped():
+    model = FakeModel({
+        "header": {"full_name": "Camille Martin", "title": "Étudiante ingénieure en informatique",
+                   "email": "camille.martin@exemple.fr", "phone": "07 11 22 33 44"},
+        "skills": [{"category": "Données", "items": "Python, SQL, Kubernetes"}],
+        "experience": [{"role": "Stagiaire data", "organization": "Entreprise Exemple", "dates": "juin – août 2026",
+                        "bullets": ["Nettoyage et analyse de **50 000 commandes** avec **Pandas**.",
+                                    "Gestion d'un budget de **200 000 €** pour la direction."]}],
+        "education": []})
+    cv, dropped = from_text(CV_TEXT, model)
+    assert cv["header"]["full_name"] == "Camille Martin"
+    assert cv["header"]["phone"] == ""                                    # not in the CV
+    assert cv["skills"][0]["items"] == "Python, SQL"                      # Kubernetes was invented
+    assert cv["experience"][0]["bullets"] == ["Nettoyage et analyse de **50 000 commandes** avec **Pandas**."]
+    assert {d["text"] for d in dropped} >= {"Kubernetes", "07 11 22 33 44",
+                                            "Gestion d'un budget de **200 000 €** pour la direction."}
+
+
+def test_an_unreadable_reply_is_an_error_not_an_empty_cv():
+    with pytest.raises(ValueError):
+        from_text(CV_TEXT, FakeModel("je ne sais pas"))
+
+
+# --------------------------------------------------------------- LinkedIn
+def test_a_linkedin_export_is_read_by_code_without_a_model():
+    cv, dropped = from_linkedin(EXPORT.read_bytes(), reasoner=None)
+    h = cv["header"]
+    assert h["full_name"] == "Camille Martin" and h["email"] == "camille.martin@exemple.fr"
+    assert h["title"] == "Étudiante ingénieure en informatique" and h["specialty"] == "Data et IA"
+    first = cv["experience"][0]
+    assert (first["role"], first["organization"], first["dates"]) == ("Stagiaire data", "Entreprise Exemple",
+                                                                       "juin – août 2026")
+    assert cv["experience"][1]["dates"] == "janv. 2025 – présent"         # no end date: still there
+    assert cv["extras"][0]["text"] == "Français (langue maternelle) · Anglais (professionnel)"
+    assert dropped == []
+
+
+def test_the_model_groups_skills_only_by_their_number():
+    model = FakeModel({"bullets": [{"id": 1, "lines": ["Nettoyage de **50 000 commandes** avec Pandas."]}],
+                       "skill_groups": [{"category": "Données", "items": [[1, 2, 3, 4]]},     # nested: accepted
+                                        {"category": "Inventé", "items": [99]}],             # no such skill
+                       "profile": ""})
+    cv, _ = from_linkedin(EXPORT.read_bytes(), reasoner=model)
+    groups = {s["category"]: s["items"] for s in cv["skills"]}
+    assert groups["Données"] == "Python, SQL, Pandas, Power BI"
+    assert "Inventé" not in groups and groups["Autres compétences"] == "Angular, Docker, Communication"
+    assert cv["experience"][0]["bullets"] == ["Nettoyage de **50 000 commandes** avec Pandas."]
+
+
+def test_a_file_that_is_not_an_export_is_refused():
+    with pytest.raises(ValueError):
+        from_linkedin(b"PK\x03\x04 pas une vraie archive")
+
+
+# ----------------------------------------------------------------- GitHub
+REPOS = [
+    {"name": "mri-classifier", "description": "Classify brain MRI scans with a CNN, served by FastAPI.",
+     "language": "Python", "stargazers_count": 3, "fork": False, "created_at": "2025-03-01", "pushed_at": "2025-06-01"},
+    {"name": "someone-elses-lib", "description": "A fork.", "language": "C", "fork": True},
+    {"name": "notes", "description": "", "language": "Markdown", "stargazers_count": 0, "fork": False,
+     "created_at": "2024-01-01", "pushed_at": "2024-01-02"},
+]
+
+
+def fake_github(url, raw=False):
+    if url.endswith("/readme"):
+        if "mri" in url:
+            return "# MRI\n![badge](x.svg)\nA CNN trained on 3 000 scans."
+        raise OSError("no readme")
+    return REPOS
+
+
+def test_public_repositories_become_projects_and_languages_become_skills():
+    cv, _ = from_github("camille-dev", reasoner=None, fetch=fake_github)
+    titles = [p["title"] for p in cv["projects"]]
+    assert titles[0] == "Mri classifier" and "Someone elses lib" not in titles     # forks are not the student's
+    assert cv["projects"][0]["dates"] == "2025" and cv["projects"][0]["tag"] == "Python"
+    assert cv["header"]["links"] == [{"label": "GitHub : camille-dev", "url": "https://github.com/camille-dev"}]
+    assert cv["skills"] == [{"category": "Langages", "items": "Python, Markdown"}]
+
+
+def test_an_invalid_username_never_reaches_github():
+    called = []
+    with pytest.raises(ValueError):
+        from_github("../../etc", fetch=lambda *a, **k: called.append(a))
+    assert called == []
+
+
+# ------------------------------------------------------------------ merge
+def test_an_import_adds_to_a_cv_without_overwriting_it():
+    base = {"header": {"full_name": "Camille Martin", "title": "Mon titre"},
+            "skills": [{"category": "Langages", "items": "Python"}],
+            "projects": [{"title": "Mri classifier", "bullets": ["Ma version."]}]}
+    extra, _ = from_github("camille-dev", fetch=fake_github)
+    out = merge(base, extra)
+    assert out["header"]["title"] == "Mon titre"
+    assert out["projects"][0]["bullets"] == ["Ma version."] and len(out["projects"]) == 2
+    assert out["skills"] == [{"category": "Langages", "items": "Python, Markdown"}]
+
+
+# -------------------------------------------------------------------- API
+def test_the_linkedin_import_runs_as_a_job_for_its_owner(mongo, monkeypatch):
+    from backend import runtime
+    from src.cv_pipeline.reasoner import Reasoner
+    monkeypatch.setattr(Reasoner, "available", lambda self: False)          # no network in tests
+    monkeypatch.setattr(runtime, "extractor", lambda: (_ for _ in ()).throw(RuntimeError("no models")))
+    client = TestClient(main.app)
+    client.post("/api/auth/register", json={"email": "ali@test.fr", "password": "un-mot-de-passe-long"})
+    job = client.post("/api/resumes/import/linkedin",
+                      files={"file": ("export.zip", EXPORT.read_bytes(), "application/zip")}).json()
+    for _ in range(50):
+        state = client.get(f"/api/jobs/{job['id']}").json()
+        if state["status"] != "running":
+            break
+        time.sleep(0.1)
+    assert state["status"] == "done", state
+    assert state["result"]["data"]["header"]["full_name"] == "Camille Martin"
+    other = TestClient(main.app)
+    other.post("/api/auth/register", json={"email": "sara@test.fr", "password": "un-mot-de-passe-long"})
+    assert other.get(f"/api/jobs/{job['id']}").status_code == 404             # not hers
+    assert client.post("/api/resumes/import/linkedin",
+                       files={"file": ("cv.pdf", b"%PDF-1.7", "application/pdf")}).status_code == 415

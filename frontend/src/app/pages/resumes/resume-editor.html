@@ -14,6 +14,21 @@
   </header>
 
   @if (d) {
+    @if (dropped().length) {
+      <div class="panel dropped">
+        <div class="panel-title"><mat-icon>verified_user</mat-icon> Écarté car absent de ta source
+          <button mat-icon-button (click)="dropped.set([])" matTooltip="Fermer"><mat-icon>close</mat-icon></button></div>
+        <p class="small muted">Nemotron a proposé ces lignes, mais leurs chiffres, leurs noms ou leur sens ne
+          se retrouvent pas dans {{ importedFrom() === 'github' ? 'tes dépôts GitHub' : importedFrom() === 'linkedin' ? 'ton export LinkedIn' : 'ton CV' }}.
+          Elles ne sont pas dans le CV ; ajoute-les toi-même si elles sont vraies.</p>
+        <ul>@for (x of dropped(); track $index) { <li>{{ x.text }}</li> }</ul>
+      </div>
+    } @else if (importedFrom()) {
+      <div class="panel dropped ok"><mat-icon>verified_user</mat-icon>
+        <span>Import vérifié : chaque ligne écrite par Nemotron se retrouve dans ta source. Relis quand même.</span>
+        <button mat-icon-button (click)="importedFrom.set('')" matTooltip="Fermer"><mat-icon>close</mat-icon></button>
+      </div>
+    }
     <div class="layout">
       <!-- ------------------------------------------------------------ form -->
       <div class="form">
@@ -143,6 +158,13 @@
             </div>
           }
           <button mat-button (click)="add('projects')"><mat-icon>add</mat-icon> Projet</button>
+          <div class="gh-row">
+            <mat-form-field subscriptSizing="dynamic"><mat-label>Nom GitHub</mat-label>
+              <input matInput [(ngModel)]="github" (keyup.enter)="addGithub()" placeholder="ton-pseudo"></mat-form-field>
+            <button mat-stroked-button (click)="addGithub()" [disabled]="importing() || !github.trim()">
+              <mat-icon>code</mat-icon> Ajouter mes projets GitHub</button>
+          </div>
+          @if (importing()) { <mat-progress-bar mode="indeterminate" /><p class="small">{{ importStep() || 'Import' }}…</p> }
         </section>
 
         <section class="panel">

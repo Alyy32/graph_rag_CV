@@ -55,6 +55,38 @@ export class ResumeEditorPage {
   private rawUrl: string | null = null;
   private changes = new Subject<void>();
 
+  /** After an import: the lines the source did not support, shown once. */
+  protected readonly dropped = signal<{ where: string; text: string }[]>(
+    (history.state?.dropped as { where: string; text: string }[] | undefined) ?? []);
+  protected readonly importedFrom = signal<string>((history.state?.source as string | undefined) ?? '');
+  protected github = '';
+  protected readonly importing = signal(false);
+  protected readonly importStep = signal('');
+
+  /** Add the student's GitHub projects to this CV (nothing they wrote is overwritten). */
+  protected addGithub() {
+    const name = this.github.trim();
+    if (!name || !this.d) return;
+    this.importing.set(true);
+    this.api.importResumeGithub(name, this.d).subscribe({
+      next: state => {
+        if (state.progress?.step) this.importStep.set(state.progress.step);
+        if (state.status === 'error') {
+          this.importing.set(false);
+          this.snack.open(state.error || 'Import impossible.', 'OK', { duration: 8000 });
+        }
+        if (state.status !== 'done' || !state.result) return;
+        this.importing.set(false);
+        this.d = state.result.data;
+        this.dropped.set(state.result.dropped);
+        this.importedFrom.set('github');
+        this.changed();
+        this.snack.open('Projets GitHub ajoutés : relis-les puis enregistre.', undefined, { duration: 4000 });
+      },
+      error: e => { this.importing.set(false); this.snack.open(errorText(e), 'OK', { duration: 6000 }); },
+    });
+  }
+
   constructor() {
     const id = this.route.snapshot.paramMap.get('id') ?? '';
     this.api.resume(id).subscribe({
