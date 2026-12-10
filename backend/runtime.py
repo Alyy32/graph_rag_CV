@@ -16,6 +16,7 @@ import logging
 import os
 import sys
 import threading
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -91,6 +92,49 @@ def reasoner():
     from src.cv_pipeline.reasoner import Reasoner
     candidate = Reasoner()
     return candidate if candidate.available() else None
+
+
+UPDATE_EVERY_HOURS = 20       # the register changes once a day
+UPDATE_LOCK_HOURS = 3         # a run older than this is taken as dead
+
+
+def sirene_update_due(state: dict, now: float | None = None) -> bool:
+    """Is the last nightly update (scripts/update_sirene.py) old enough to run again?"""
+    from datetime import datetime
+    last = state.get("last_run")
+    if not last:
+        return True
+    try:
+        age = (now or time.time()) - datetime.fromisoformat(last).timestamp()
+    except ValueError:
+        return True
+    return age > UPDATE_EVERY_HOURS * 3600
+
+
+def start_sirene_updates(check_every: float = 3600):
+    """Keep the companies current while the platform runs: no server, no 3 a.m.
+    task. At start, then every hour, the update runs if the last one is more
+    than UPDATE_EVERY_HOURS old -- days the PC was off are caught up in one go.
+    A lock file keeps it from running twice (the platform and a manual run)."""
+    def loop():
+        from src.cv_pipeline import sirene_update as up
+        lock = up.FOLDER / ".update.lock"
+        while True:
+            try:
+                fresh_lock = lock.exists() and time.time() - lock.stat().st_mtime < UPDATE_LOCK_HOURS * 3600
+                if up.BASE.exists() and not fresh_lock and sirene_update_due(up.read_state()):
+                    lock.write_text(str(os.getpid()), encoding="utf-8")
+                    try:
+                        from scripts.update_sirene import main
+                        logging.info("mise à jour SIRENE : début")
+                        main(["--recheck", "60"])
+                        logging.info("mise à jour SIRENE : fin")
+                    finally:
+                        lock.unlink(missing_ok=True)
+            except Exception:                            # noqa: BLE001 - try again next hour
+                logging.exception("SIRENE update failed")
+            time.sleep(check_every)
+    threading.Thread(target=loop, daemon=True, name="sirene-update").start()
 
 
 def warm_up():

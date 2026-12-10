@@ -158,3 +158,11 @@ def test_addresses_are_checked_again_and_downgraded_when_gone():
     assert done == {"checked": 3, "still": 1, "site_only": 1, "unverified": 1}
     assert [(lead.siren, lead.email) for lead in graph.stored] == [("123456789", "rh@acme.fr"), ("987654321", "")]
     assert graph.unverified == ["111222333"]
+
+
+def test_the_platform_updates_when_the_last_run_is_old_enough():
+    from backend.runtime import sirene_update_due
+    now = datetime(2026, 12, 11, 9, 0, tzinfo=timezone.utc).timestamp()
+    assert sirene_update_due({}, now)                                             # never run
+    assert not sirene_update_due({"last_run": "2026-12-11T01:00:00+00:00"}, now)  # 8 h ago
+    assert sirene_update_due({"last_run": "2026-12-10T08:00:00+00:00"}, now)      # 25 h ago: PC was off

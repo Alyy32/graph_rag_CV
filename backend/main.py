@@ -44,6 +44,8 @@ MAX_TEXT = 40_000
 async def lifespan(_app: FastAPI):
     if os.environ.get("WARM_UP", "1") not in ("0", "false", "no"):
         runtime.warm_up()
+    if os.environ.get("SIRENE_AUTO_UPDATE", "1") not in ("0", "false", "no"):
+        runtime.start_sirene_updates()                # companies kept current while the platform runs
     yield
 
 
