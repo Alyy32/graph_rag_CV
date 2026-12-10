@@ -95,6 +95,10 @@ export interface CompanyPath {
   shared_skills: string[]; skills_fr: string[]; weight: number;
 }
 
+export interface Freshness {
+  base_date: string | null; updated_until: string | null; last_run: string | null; last_error: string;
+  verified: { email?: number; site?: number; last_checked?: string | null };
+}
 export interface CatalogueRow {
   siren: string; name: string; town: string; departement: string; address?: string; distance_km: number | null;
   headcount: string; naf: string; level: 1 | 2 | 3; band: number; related: boolean; occupation: string;

@@ -350,6 +350,30 @@ def company_catalogue(request: CompanyCatalogue, user: Me):
         raise HTTPException(503, str(problem)) from None
 
 
+@app.get("/api/companies/freshness")
+def company_freshness(user: Me):
+    """How current the companies are: the register's date, the last nightly
+    update, how many addresses the graph has verified."""
+    from src.cv_pipeline.sirene_update import read_state
+    state = read_state()
+    levels = runtime.graph().company_levels() if runtime.graph().backend == "neo4j" else {}
+    return {"base_date": state.get("base_date"), "updated_until": state.get("updated_until"),
+            "last_run": state.get("last_run"), "last_error": state.get("last_error", ""),
+            "last_changes": state.get("last_changes"), "last_recheck": state.get("last_recheck"), "verified": levels}
+
+
+@app.post("/api/companies/{siren}/invalid")
+def company_invalid(siren: str, user: Me):
+    """A student's e-mail to this company bounced: the company is checked again now."""
+    if not 4 <= len(siren) <= 60:
+        raise HTTPException(422, "Entreprise inconnue.")
+    graph = runtime.graph()
+    if graph.backend != "neo4j" or not graph.flag_recheck(siren):
+        raise HTTPException(404, "Entreprise inconnue.")
+    accounts.log("companies", user, kind="adresse invalide", company=siren)
+    return jobs.start("company_recheck", services.recheck_company, owner=str(user["_id"]))
+
+
 @app.get("/api/companies/countries")
 def company_countries():
     """The countries a search can target besides France (companies from Wikidata)."""

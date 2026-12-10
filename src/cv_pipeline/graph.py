@@ -281,7 +281,7 @@ class EscoGraph:
                   c.headcount = coalesce(row.headcount, c.headcount, ''),
                   c.country = coalesce(row.country, c.country, 'FR'),
                   c.origin = coalesce(row.origin, c.origin, 'sirene'),
-                  c.collected_at = datetime()
+                  c.collected_at = datetime(), c.recheck = false
             MERGE (n:NAF {code: row.naf})
             MERGE (c)-[:CODED_AS]->(n)
             """, rows=rows)
@@ -332,6 +332,55 @@ class EscoGraph:
             MATCH (o:ESCO:Occupation {uri: $uri})-[:IN_SECTOR]->(s:Sector)-[:INCLUDES]->(n:NAF)
             RETURN s.code AS code, s.label_fr AS label, collect(DISTINCT n.code) AS naf ORDER BY code
             """, uri=occupation_uri)
+
+    # ------------------------------------------------- keeping companies current
+    def mark_closed(self, sirens) -> int:
+        """Companies the register says are gone: never recommended again."""
+        if self._driver is None or not sirens:
+            return 0
+        rows = self._run("MATCH (c:Company) WHERE c.siren IN $sirens SET c.closed = true, c.closed_at = datetime() "
+                         "RETURN count(c) AS n", sirens=list(sirens))
+        return int(rows[0]["n"]) if rows else 0
+
+    def flag_recheck(self, siren: str) -> bool:
+        """A student says the address bounced: check this company again first."""
+        if self._driver is None:
+            return False
+        rows = self._run("MATCH (c:Company {siren: $siren}) SET c.recheck = true, "
+                         "c.reports = coalesce(c.reports, 0) + 1 RETURN count(c) AS n", siren=siren)
+        return bool(rows and rows[0]["n"])
+
+    def stale_companies(self, days: int = 90, limit: int = 150) -> list:
+        """Verified companies to check again: reported ones first, then the oldest."""
+        if self._driver is None:
+            return []
+        return [r["company"] for r in self._run(
+            """
+            MATCH (c:Company) WHERE coalesce(c.closed, false) = false AND coalesce(c.website, '') <> ''
+              AND (coalesce(c.recheck, false) OR c.collected_at < datetime() - duration({days: $days}))
+            RETURN c {.siren, .name, .website, .email, .naf, .departement, .address, .city, .country, .origin,
+                      .recheck} AS company
+            ORDER BY coalesce(c.recheck, false) DESC, c.collected_at ASC LIMIT $limit
+            """, days=days, limit=limit)]
+
+    def set_unverified(self, siren: str) -> None:
+        """The site no longer shows the company or answers: back to the register (level 3)."""
+        if self._driver is not None:
+            self._run("MATCH (c:Company {siren: $siren}) SET c.email = '', c.email_kind = '', c.website = '', "
+                      "c.recheck = false, c.collected_at = datetime()", siren=siren)
+
+    def company_levels(self) -> dict:
+        """How many companies the graph has verified, by level."""
+        if self._driver is None:
+            return {}
+        rows = self._run("""
+            MATCH (c:Company) WHERE coalesce(c.closed, false) = false
+            RETURN sum(CASE WHEN coalesce(c.email, '') <> '' THEN 1 ELSE 0 END) AS email,
+                   sum(CASE WHEN coalesce(c.email, '') = '' AND coalesce(c.website, '') <> '' THEN 1 ELSE 0 END) AS site,
+                   max(c.collected_at) AS last""")
+        row = rows[0] if rows else {}
+        return {"email": int(row.get("email") or 0), "site": int(row.get("site") or 0),
+                "last_checked": str(row["last"]) if row.get("last") else None}
 
     def companies_by_siren(self, sirens) -> dict:
         """What the graph knows of these companies (verified email or site), by SIREN."""

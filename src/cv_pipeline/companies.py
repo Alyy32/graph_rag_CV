@@ -585,6 +585,39 @@ def find_contact(company: dict, fetcher: Fetcher,
             "wikidata" if company.get("_country") else "sirene"))
 
 
+# ------------------------------------------------------------------ recheck
+def recheck(graph, base=None, fetcher: Fetcher | None = None, limit: int = 150, days: int = 90) -> dict:
+    """Visit again the companies a student reported and those verified longest
+    ago: same checks as the first time. An address still published stays (its
+    date is refreshed); a site that still shows the company but no address
+    drops to level 2; a site that no longer answers or shows it, to level 3."""
+    fetcher = fetcher or Fetcher()
+    done = {"checked": 0, "still": 0, "site_only": 0, "unverified": 0}
+    for row in graph.stale_companies(days=days, limit=limit):
+        siren = str(row["siren"])
+        firm = None
+        if base is not None and siren.isdigit():
+            firm = base.by_siren(siren)
+        if firm is None:
+            postcode = next(iter(re.findall(r"\d{5}", row.get("address") or "")), "")
+            firm = {"siren": siren, "nom_complet": row.get("name", ""), "activite_principale": row.get("naf", ""),
+                    "siege": {"code_postal": postcode, "libelle_commune": row.get("city", "")}}
+        firm = {**firm, "_website": row["website"], "_origin": row.get("origin") or "sirene"}
+        if not siren.isdigit():                          # abroad, or added by a student abroad
+            firm.update({"_trusted": True, "_country": row.get("country") or "", "_city": row.get("city", "")})
+        lead = find_contact(firm, fetcher, row.get("departement") or None, keep_site=True)
+        done["checked"] += 1
+        if lead is None:
+            graph.set_unverified(siren)
+            done["unverified"] += 1
+            continue
+        lead.naf = lead.naf or row.get("naf", "")
+        graph.upsert_companies([lead])
+        done["still" if lead.email else "site_only"] += 1
+    fetcher.clear()
+    return done
+
+
 # ------------------------------------------------------------------ batches
 class Ledger:
     """Companies already tried, kept across batches so none comes back.

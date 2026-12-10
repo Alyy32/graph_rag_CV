@@ -5,6 +5,13 @@
       <p>Le graphe relie ton métier visé à son secteur d'activité (référentiel ESCO–NACE de la
         Commission européenne), puis aux entreprises de ce secteur (registre SIRENE). Chaque adresse
         est celle que l'entreprise publie elle-même sur son site : aucune n'est devinée.</p>
+      @if (freshness(); as f) {
+        <p class="small muted fresh"><mat-icon class="tiny">update</mat-icon>
+          Registre SIRENE à jour au <strong>{{ day(f.updated_until) }}</strong>
+          · {{ f.verified.email ?? 0 }} adresses et {{ f.verified.site ?? 0 }} sites vérifiés
+          @if (f.verified.last_checked) { (dernière vérification le {{ day(f.verified.last_checked) }}) }
+          @if (f.last_error) { · <span class="warn-text">dernière mise à jour en échec</span> }</p>
+      }
     </div>
   </header>
 
@@ -130,6 +137,8 @@
           <button mat-flat-button (click)="write(row)"><mat-icon>edit_note</mat-icon> Rédiger la lettre</button>
           <a mat-button [href]="row.standard_mailto" matTooltip="Ouvre ta messagerie avec la lettre standard">Lettre standard</a>
           <span class="spacer"></span>
+          <button mat-icon-button (click)="reportInvalid(row.company.siren)" matTooltip="Mon e-mail est revenu : adresse invalide"
+                  [disabled]="reported().has(row.company.siren)"><mat-icon>unsubscribe</mat-icon></button>
           @if (!applied().has(row.company.siren)) {
             <button mat-icon-button (click)="markSent(row)" matTooltip="J'ai postulé avec la lettre standard"><mat-icon>task_alt</mat-icon></button>
           } @else {
@@ -188,6 +197,8 @@
               <td>
                 @if (r.level === 1) {
                   <a mat-stroked-button [href]="r.mailto"><mat-icon>mail</mat-icon> {{ r.email }}</a>
+                  <button mat-icon-button (click)="reportInvalid(r.siren)" [disabled]="reported().has(r.siren)"
+                          matTooltip="Mon e-mail est revenu : adresse invalide"><mat-icon>unsubscribe</mat-icon></button>
                 } @else if (r.level === 2) {
                   <a mat-stroked-button [href]="r.apply_page || r.website" target="_blank" rel="noopener"><mat-icon>open_in_new</mat-icon> Leur site</a>
                 } @else {

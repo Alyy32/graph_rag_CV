@@ -263,6 +263,15 @@ def company_catalogue(target_job: str, target_uri: str | None, departement: str 
     return out
 
 
+def recheck_company(report) -> dict:
+    """Check again the companies students reported (the one just reported first)."""
+    from src.cv_pipeline.companies import recheck
+    from src.cv_pipeline.company_base import default_base
+    report({"step": "Nouvelle visite du site de l'entreprise"})
+    base = default_base()
+    return recheck(runtime.graph(), base if base.available() else None, limit=3, days=100000)
+
+
 def add_company(report, website: str, name: str, country: str, target_job: str,
                 target_uri: str | None = None) -> dict:
     """Check a company the student knows and store it in the graph."""

@@ -13,7 +13,7 @@ import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 
 import { Api, errorText } from '../../core/api';
-import { Catalogue, CatalogueRow, CompanyRow } from '../../core/models';
+import { Catalogue, CatalogueRow, CompanyRow, Freshness } from '../../core/models';
 import { Profile } from '../../core/profile';
 import { Feedback } from '../../shared/feedback';
 import { TargetJob } from '../../shared/target-job';
@@ -58,6 +58,26 @@ export class CompaniesPage {
   });
   protected setCountry(code: string) { this.profile.departement.set(code === 'FR' ? '' : code); }
   protected countryName(code?: string) { return this.countries().find(c => c.code === code)?.name ?? code ?? ''; }
+
+  // ------------------------------------------------- freshness, bounced addresses
+  protected readonly freshness = signal<Freshness | null>(null);
+  protected readonly reported = signal<Set<string>>(new Set());
+  protected day(value?: string | null) {
+    return value ? new Date(value).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '—';
+  }
+  protected reportInvalid(siren: string) {
+    this.reported.update(s => new Set(s).add(siren));
+    this.api.reportInvalidAddress(siren).subscribe({
+      next: job => {
+        if (job.status === 'done') {
+          this.snack.open('Merci : l’entreprise a été revérifiée sur son site.', 'OK', { duration: 5000 });
+          this.api.companyFreshness().subscribe({ next: f => this.freshness.set(f), error: () => undefined });
+        }
+        if (job.status === 'error') this.snack.open(job.error ?? 'Vérification impossible.', 'OK', { duration: 6000 });
+      },
+      error: e => this.snack.open(errorText(e), 'OK', { duration: 6000 }),
+    });
+  }
 
   // ------------------------------------------------- full list (catalogue)
   protected readonly catalogue = signal<Catalogue | null>(null);
@@ -113,6 +133,7 @@ export class CompaniesPage {
   constructor() {
     this.loadApplied();
     this.api.companyCountries().subscribe({ next: list => this.countries.set(list), error: () => undefined });
+    this.api.companyFreshness().subscribe({ next: f => this.freshness.set(f), error: () => undefined });
   }
 
   protected kind(k: string) { return KINDS[k] ?? 'Adresse'; }

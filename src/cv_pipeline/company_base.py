@@ -24,13 +24,19 @@ SOURCE = "Base Sirene des entreprises et de leurs établissements, INSEE, Licenc
 
 
 class CompanyBase:
-    def __init__(self, path: Path | str = BASE):
+    def __init__(self, path: Path | str = BASE, changes: Path | str | None = None):
         self.path = Path(path)
+        # the nightly changes from INSEE (sirene_update.py), next to the monthly file
+        self.changes = Path(changes) if changes else self.path.with_name("sirene_changes.parquet")
         self._con = None
+        self._seen = None                              # (base, changes) modification times the view was built on
         self._lock = threading.Lock()                  # one DuckDB connection, used by threads in turn
 
     def available(self) -> bool:
         return self.path.exists() and self.path.stat().st_size > 0
+
+    def _stamp(self):
+        return tuple(p.stat().st_mtime if p.exists() else None for p in (self.path, self.changes))
 
     @property
     def con(self):
@@ -38,7 +44,17 @@ class CompanyBase:
             import duckdb
             self._con = duckdb.connect()
             self._con.execute("SET memory_limit='1GB'; SET threads=2")
-            self._con.execute(f"CREATE VIEW sirene AS SELECT * FROM read_parquet('{self.path.as_posix()}')")
+        stamp = self._stamp()
+        if stamp != self._seen:                        # first use, a new monthly file, or a night's changes
+            base = f"read_parquet('{self.path.as_posix()}')"
+            if self.changes.exists():
+                changes = f"read_parquet('{self.changes.as_posix()}')"
+                view = (f"SELECT * FROM {base} WHERE siret NOT IN (SELECT siret FROM {changes}) "
+                        f"UNION ALL BY NAME SELECT * EXCLUDE (removed, changed_at) FROM {changes} WHERE NOT removed")
+            else:
+                view = f"SELECT * FROM {base}"
+            self._con.execute(f"CREATE OR REPLACE VIEW sirene AS {view}")
+            self._seen = stamp
         return self._con
 
     def _rows(self, sql: str, params: list) -> list[dict]:
@@ -53,6 +69,12 @@ class CompanyBase:
         rows = self._rows("SELECT avg(lat) AS lat, avg(lon) AS lon FROM sirene WHERE departement = ? AND lat IS NOT NULL",
                           [departement])
         return (rows[0]["lat"], rows[0]["lon"]) if rows and rows[0]["lat"] is not None else None
+
+    def by_siren(self, siren: str) -> dict | None:
+        """One company with all its offices in the base, shaped like the public API."""
+        rows = self._rows("SELECT *, NULL AS km, NULL AS firm_km FROM sirene WHERE siren = ?", [siren])
+        found = _as_api(rows)
+        return found[0] if found else None
 
     # ------------------------------------------------------------- search
     def _where(self, naf_codes, departement):
