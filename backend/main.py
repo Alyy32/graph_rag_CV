@@ -522,9 +522,14 @@ async def import_resume_mix(user: Me, pdfs: list[UploadFile] = File(default=[]),
     if linkedin is not None and linkedin.filename:
         archive = await linkedin.read(MAX_ZIP_BYTES + 1)
         if len(archive) > MAX_ZIP_BYTES:
-            raise HTTPException(413, "Archive LinkedIn trop lourde (30 Mo au plus).")
-        if not archive.startswith(b"PK"):
-            raise HTTPException(415, "L'export LinkedIn doit être l'archive ZIP téléchargée depuis LinkedIn.")
+            raise HTTPException(413, "Fichier LinkedIn trop lourd (30 Mo au plus).")
+        if archive.startswith(b"%PDF"):
+            # the profile PDF ("Plus" -> "Enregistrer au format PDF"): read like any CV
+            files.append(("LinkedIn (profil PDF)", archive))
+            archive = None
+        elif not archive.startswith(b"PK"):
+            raise HTTPException(415, "Pour LinkedIn, ajoute le PDF de ton profil (Plus → Enregistrer au format PDF) "
+                                     "ou l'archive ZIP de tes données.")
     if not (files or archive or github.strip() or text.strip()):
         raise HTTPException(422, "Ajoute au moins une source.")
     accounts.log("resume", user, kind="import mixte", count=len(files) + bool(archive) + bool(github.strip())

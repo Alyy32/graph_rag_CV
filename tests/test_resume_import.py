@@ -280,3 +280,51 @@ def test_languages_leave_the_skills_and_small_categories_are_folded():
     every = ", ".join(s["items"] for s in out["skills"])
     for skill in ("Python", "AWS", "Communication", "Power BI", "Docker"):
         assert skill in every                                              # nothing lost, only regrouped
+
+
+# ------------------------------------------------------ LinkedIn profile PDF
+def test_a_linkedin_profile_pdf_is_read_column_by_column_without_its_footer():
+    from backend.services import _pdf_text
+    from src.cv_pipeline.resume_import import _rejoin_url, is_linkedin_pdf
+    from tests.linkedin_like import linkedin_pdf
+    text = _pdf_text(linkedin_pdf())
+    assert "Page 1 of 1" not in text and is_linkedin_pdf(text)
+    assert text.index("PostgreSQL") < text.index("Camille Martin") < text.index("Expérience")  # sidebar, then main
+    assert "linkedin.com/in/camille-martin-exemple" in _rejoin_url(text)
+
+
+def test_a_linkedin_pdf_gets_its_link_and_french_language_levels():
+    from src.cv_pipeline.resume_import import from_linkedin_pdf
+    from src import cv_pipeline
+    text = ("Coordonnées\nwww.linkedin.com/in/camille-\nmartin-exemple (LinkedIn)\nLanguages\n"
+            "Anglais (Professional Working)\nCamille Martin\nÉtudiante ingénieure")
+
+    def fake_from_text(text, reasoner, encoder=None):
+        return {"header": {"full_name": "Camille Martin", "links": []},
+                "extras": [{"label": "Langues", "text": "Anglais (Professional Working)"}]}, []
+    import pytest as _pytest
+    with _pytest.MonkeyPatch.context() as patch:
+        patch.setattr(cv_pipeline.resume_import, "from_text", fake_from_text)
+        cv, _ = from_linkedin_pdf(text, None)
+    assert cv["header"]["links"] == [{"label": "LinkedIn", "url": "https://www.linkedin.com/in/camille-martin-exemple"}]
+    assert cv["extras"][0]["text"] == "Anglais (professionnel)"
+
+
+def test_the_linkedin_card_takes_the_profile_pdf(mongo, monkeypatch):
+    from src.cv_pipeline.reasoner import Reasoner
+    from tests.linkedin_like import linkedin_pdf
+    monkeypatch.setattr(Reasoner, "available", lambda self: False)
+    client = TestClient(main.app)
+    client.post("/api/auth/register", json={"email": "ali@test.fr", "password": "un-mot-de-passe-long"})
+    job = client.post("/api/resumes/import/mix", data={"github": "", "text": ""}, files=[
+        ("linkedin", ("Profile.pdf", linkedin_pdf(), "application/pdf"))]).json()
+    for _ in range(50):
+        state = client.get(f"/api/jobs/{job['id']}").json()
+        if state["status"] != "running":
+            break
+        time.sleep(0.1)
+    # read as a PDF source (the model is off here, so it is reported, not lost)
+    assert "LinkedIn (profil PDF)" in str(state)
+    bad = client.post("/api/resumes/import/mix", data={"github": "", "text": ""},
+                      files=[("linkedin", ("x.txt", b"bonjour", "text/plain"))])
+    assert bad.status_code == 415 and "Enregistrer au format PDF" in bad.json()["detail"]

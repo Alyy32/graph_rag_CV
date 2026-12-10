@@ -432,7 +432,8 @@ def _pdf_text(data: bytes) -> str:
     try:
         with os.fdopen(handle, "wb") as stream:
             stream.write(data)
-        return pdf_text(name)
+        # page footers of generated PDFs (LinkedIn: "Page 1 of 3", "Page 1 sur 3")
+        return re.sub(r"(?im)^\s*page\s+\d+\s+(?:of|sur|de)\s+\d+\s*$", "", pdf_text(name))
     except Exception:                                    # noqa: BLE001 - reported as unreadable
         return ""
     finally:
@@ -499,6 +500,8 @@ def _from_cv_text(text: str, label: str, reasoner, encoder, online: bool):
         raise ValueError("aucun texte lisible (PDF scanné ?)")
     if not online:
         raise RuntimeError(f"le modèle {reasoner.model} n'est pas joignable")
+    if resume_import.is_linkedin_pdf(text):
+        return resume_import.from_linkedin_pdf(text, reasoner, encoder)
     return resume_import.from_text(text, reasoner, encoder)
 
 

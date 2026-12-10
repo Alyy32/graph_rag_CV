@@ -327,6 +327,39 @@ LEVELS = {"native": "langue maternelle", "bilingual": "bilingue", "full professi
           "elementary": "notions"}
 
 
+# ------------------------------------------------- LinkedIn profile PDF
+LI_URL = re.compile(r"(?:https?://)?(?:[a-z]{2,3}\.)?linkedin\.com/in/([A-Za-z0-9%_-]+)")
+LI_PDF_LEVELS = {"native or bilingual": "langue maternelle ou bilingue", "full professional": "courant",
+                 "professional working": "professionnel", "limited working": "intermédiaire",
+                 "elementary": "notions"}
+
+
+def is_linkedin_pdf(text: str) -> bool:
+    """The PDF LinkedIn makes of a profile ("Plus" -> "Enregistrer au format PDF")."""
+    return bool(LI_URL.search(_rejoin_url(text))) and "(LinkedIn)" in text
+
+
+def _rejoin_url(text: str) -> str:
+    # a long profile address is wrapped in the sidebar: "linkedin.com/in/camille-" + "martin"
+    return re.sub(r"(linkedin\.com/in/[A-Za-z0-9%_-]*-)\s*\n\s*([A-Za-z0-9%_-])", r"\1\2", text or "")
+
+
+def from_linkedin_pdf(text: str, reasoner, encoder=None) -> tuple[dict, list]:
+    """A LinkedIn profile PDF: read like any CV, then the two things it says its
+    own way -- the profile address (added as a link) and English language levels."""
+    text = _rejoin_url(text)
+    resume, dropped = from_text(text, reasoner, encoder)
+    found = LI_URL.search(text)
+    links = resume["header"]["links"]
+    if found and not any("linkedin.com" in link["url"] for link in links) and len(links) < 4:
+        links.append({"label": "LinkedIn", "url": f"https://www.linkedin.com/in/{found.group(1)}"})
+    for extra in resume["extras"]:
+        if _fold(extra["label"]) == "langues":
+            for english, french in LI_PDF_LEVELS.items():
+                extra["text"] = re.sub(rf"\(\s*{english}\s*\)", f"({french})", extra["text"], flags=re.I)
+    return normalize(resume), dropped
+
+
 def _li_date(value: str) -> str:
     value = (value or "").strip()
     m = re.match(r"([A-Za-z]{3})[a-z]*\.? (\d{4})", value)

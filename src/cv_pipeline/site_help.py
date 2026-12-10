@@ -18,7 +18,9 @@ PAGES = {
     "cv": ("/cv", "Mes CV",
            "Ses CV au format recommandé (une page, jusqu'à 20 CV par étudiant, par exemple un par type de poste). "
            "« Assemble ton CV » crée un CV à partir de plusieurs sources à la fois : CV en PDF (le sien, celui "
-           "qu'Indeed ou Europass laisse télécharger), l'export de données LinkedIn (archive ZIP), un nom GitHub, "
+           "qu'Indeed ou Europass laisse télécharger), LinkedIn (le plus simple : sur son profil LinkedIn, "
+           "« Plus » → « Enregistrer au format PDF », puis ajouter ce PDF ; coller l'adresse du profil donne un bouton "
+           "pour l'ouvrir et met le lien dans le CV ; la plateforme ne lit jamais LinkedIn en ligne ; l'archive ZIP des données marche aussi), un nom GitHub, "
            "du texte libre. On peut aussi dupliquer un CV ou repartir du CV de Mon profil."),
     "cv_editor": ("/cv", "Éditeur de CV",
                   "Ouvrir un CV depuis Mes CV. À gauche les champs (en-tête, photo facultative, profil, compétences, "
@@ -48,7 +50,7 @@ PAGES = {
 EXTERNAL = {
     "linkedin_export": ("https://www.linkedin.com/mypreferences/d/download-my-data",
                         "LinkedIn : télécharger tes données",
-                        "La page LinkedIn où l'étudiant demande l'archive de ses données (à importer dans Mes CV)."),
+                        "La page LinkedIn où demander l'archive ZIP de ses données (plus long que le PDF du profil)."),
     "esco": ("https://esco.ec.europa.eu/fr", "Le référentiel ESCO",
              "Le référentiel européen des métiers et compétences utilisé par la plateforme."),
     "annuaire_entreprises": ("https://annuaire-entreprises.data.gouv.fr", "Annuaire des entreprises (État)",
