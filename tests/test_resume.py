@@ -140,3 +140,45 @@ def test_a_short_cv_breathes_and_a_long_one_is_tightened_to_one_page():
 def test_a_list_where_text_is_expected_is_joined_not_printed_as_a_list():
     r = normalize({"skills": [{"category": "Données", "items": ["Python", "Pandas"]}]})
     assert r["skills"][0]["items"] == "Python, Pandas"
+
+
+def _image_bytes(size=(600, 800), fmt="PNG") -> bytes:
+    import io
+    from PIL import Image
+    out = io.BytesIO()
+    Image.new("RGB", size, (40, 120, 200)).save(out, fmt)
+    return out.getvalue()
+
+
+def test_a_photo_is_cropped_square_and_printed_in_the_header():
+    import base64
+    import io
+    from PIL import Image
+    from src.cv_pipeline.resume import PHOTO_SIDE, photo_data_url, render_all
+    url = photo_data_url(_image_bytes())
+    image = Image.open(io.BytesIO(base64.b64decode(url.split(",", 1)[1])))
+    assert image.size == (PHOTO_SIDE, PHOTO_SIDE) and image.format == "JPEG"
+    cv = copy.deepcopy(SAMPLE)
+    cv["header"]["photo"] = url
+    assert normalize(cv)["header"]["photo"] == url
+    with_photo, without = render_all(cv), render_all(SAMPLE)
+    assert with_photo["pages"] == 1 and b"/Subtype/Image" in with_photo["pdf"] and b"/Subtype/Image" not in without["pdf"]
+
+
+def test_anything_but_a_photo_made_by_the_platform_is_dropped():
+    from src.cv_pipeline.resume import photo_data_url
+    for bad in ("https://exemple.fr/moi.jpg", "data:image/jpeg;base64,PHN2Zz4=", "data:image/svg+xml;base64,AAAA"):
+        assert normalize({"header": {"photo": bad}})["header"]["photo"] == ""
+    with pytest.raises(ValueError):
+        photo_data_url(b"%PDF-1.7 pas une image")
+
+
+def test_the_photo_upload_returns_the_light_square_version(mongo):
+    client = signup("ali@test.fr")
+    photo = client.post("/api/resumes/photo", files={"file": ("moi.png", _image_bytes(), "image/png")}).json()["photo"]
+    assert photo.startswith("data:image/jpeg;base64,")
+    cv = client.post("/api/resumes", json={"start": "sample"}).json()
+    data = {**SAMPLE, "header": {**SAMPLE["header"], "photo": photo}}
+    saved = client.put(f"/api/resumes/{cv['id']}", json={"title": "Avec photo", "data": data}).json()
+    assert saved["data"]["header"]["photo"] == photo
+    assert client.post("/api/resumes/photo", files={"file": ("x.pdf", b"%PDF-1.7", "application/pdf")}).status_code == 415

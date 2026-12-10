@@ -113,6 +113,19 @@
 
         <section class="panel">
           <div class="panel-title">En-tête</div>
+          <div class="photo-row">
+            @if (d.header.photo) {
+              <img class="photo" [src]="d.header.photo" alt="Photo du CV">
+              <div class="photo-text">Photo affichée en haut à droite du CV.</div>
+              <button mat-button (click)="photoInput.click()" [disabled]="uploading()"><mat-icon>sync</mat-icon> Changer</button>
+              <button mat-button (click)="removePhoto()"><mat-icon>hide_image</mat-icon> Retirer</button>
+            } @else {
+              <div class="photo empty"><mat-icon>person</mat-icon></div>
+              <div class="photo-text">Photo facultative : en France elle n'est pas exigée, beaucoup d'écoles conseillent de s'en passer.</div>
+              <button mat-stroked-button (click)="photoInput.click()" [disabled]="uploading()"><mat-icon>add_a_photo</mat-icon> Ajouter une photo</button>
+            }
+            <input #photoInput type="file" accept="image/*" hidden (change)="addPhoto(photoInput)">
+          </div>
           <mat-form-field class="full"><mat-label>Prénom et nom</mat-label>
             <input matInput [(ngModel)]="d.header.full_name" (ngModelChange)="changed()"></mat-form-field>
           <div class="two">

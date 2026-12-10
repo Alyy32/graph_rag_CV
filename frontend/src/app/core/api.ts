@@ -117,6 +117,11 @@ export class Api {
     form.append('file', file);
     return this.poll(this.http.post<Job<ResumeImport>>(`${API}/resumes/import/linkedin`, form));
   }
+  resumePhoto(file: File) {
+    const form = new FormData();
+    form.append('file', file);
+    return this.http.post<{ photo: string }>(`${API}/resumes/photo`, form);
+  }
   saveResume(id: string, title: string, targetJob: string, data: ResumeData) {
     return this.http.put<Resume>(`${API}/resumes/${encodeURIComponent(id)}`, { title, target_job: targetJob, data });
   }

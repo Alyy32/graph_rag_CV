@@ -406,7 +406,8 @@ def _resume_id(resume_id: str) -> ObjectId:
 
 def _resume_data(data: dict | None) -> dict:
     from src.cv_pipeline.resume import normalize
-    if data is not None and len(str(data)) > MAX_TEXT:
+    photo = ((data or {}).get("header") or {}).get("photo") or ""
+    if data is not None and len(str(data)) - len(str(photo)) > MAX_TEXT:
         raise HTTPException(413, "CV trop long.")
     return normalize(data)
 
@@ -530,6 +531,23 @@ async def import_resume_mix(user: Me, pdfs: list[UploadFile] = File(default=[]),
                  + bool(text.strip()))
     return jobs.start("resume_import", services.import_mix, files, text, archive, github,
                       owner=str(user["_id"]))
+
+
+MAX_PHOTO_BYTES = 8 * 1024 * 1024
+
+
+@app.post("/api/resumes/photo")
+async def resume_photo(user: Me, file: UploadFile = File(...)):
+    """An optional photo for the CV header, returned cropped square and light;
+    the page puts it in the CV, saving it is the student's choice."""
+    from src.cv_pipeline.resume import photo_data_url
+    data = await file.read(MAX_PHOTO_BYTES + 1)
+    if len(data) > MAX_PHOTO_BYTES:
+        raise HTTPException(413, "Photo trop lourde (8 Mo au plus).")
+    try:
+        return {"photo": photo_data_url(data)}
+    except ValueError as problem:
+        raise HTTPException(415, str(problem)) from None
 
 
 class ChatMessage(BaseModel):

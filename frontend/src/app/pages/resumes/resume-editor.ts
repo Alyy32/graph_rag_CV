@@ -129,6 +129,24 @@ export class ResumeEditorPage {
     this.chatInput = `${question.replace(/\?$/, '')} : `;
   }
 
+  /** The optional photo: the server crops it square and lightens it. */
+  protected readonly uploading = signal(false);
+  protected addPhoto(input: HTMLInputElement) {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || !this.d) return;
+    this.uploading.set(true);
+    this.api.resumePhoto(file).subscribe({
+      next: r => { this.uploading.set(false); if (this.d) { this.d.header.photo = r.photo; this.changed(); } },
+      error: e => { this.uploading.set(false); this.snack.open(errorText(e), 'OK', { duration: 6000 }); },
+    });
+  }
+  protected removePhoto() {
+    if (!this.d) return;
+    this.d.header.photo = '';
+    this.changed();
+  }
+
   /** Add the student's GitHub projects to this CV (nothing they wrote is overwritten). */
   protected addGithub() {
     const name = this.github.trim();

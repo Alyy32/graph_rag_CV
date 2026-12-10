@@ -78,3 +78,9 @@ mat-form-field { width: 100%; }
 .question mat-icon { font-size: 16px; width: 16px; height: 16px; }
 .ask { display: flex; gap: 8px; align-items: center; }
 .ask .grow { flex: 1; }
+
+.photo-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+.photo { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; border: 2px solid var(--mat-sys-primary); flex-shrink: 0; }
+.photo.empty { display: grid; place-items: center; border-style: dashed; border-color: var(--mat-sys-outline-variant);
+  color: var(--mat-sys-outline); }
+.photo-text { flex: 1; min-width: 180px; font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }

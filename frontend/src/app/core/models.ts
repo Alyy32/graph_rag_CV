@@ -142,7 +142,7 @@ export interface Metrics {
 export interface ResumeLink { label: string; url: string; }
 export interface ResumeHeader {
   full_name: string; title: string; specialty: string; location: string; phone: string; email: string;
-  links: ResumeLink[]; objective: string; mobility: string;
+  links: ResumeLink[]; objective: string; mobility: string; photo?: string;
 }
 export interface ResumeSkill { category: string; items: string; }
 export interface ResumeExperience {

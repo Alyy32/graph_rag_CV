@@ -10,6 +10,9 @@ projects, education, extras), never as free layout. Three pieces act on it:
                     reported with where it is;
   * render_pdf() -- the Typst template, the only place where layout lives.
 
+An optional photo (header.photo) is kept as a small square JPEG data URL made
+by photo_data_url(); with no photo the header is the reference one.
+
 Whatever edits the data later (the student's form, an import, the language
 model), it cannot change the layout: it can only fill the fields, and the
 controller says when a field breaks a rule. **bold** in a field is the one
@@ -17,9 +20,13 @@ markup allowed, for key words.
 """
 from __future__ import annotations
 
+import base64
 import copy
+import io
 import json
 import re
+import tempfile
+from pathlib import Path
 
 # The sections of the recommended format, in the order they are printed.
 SECTIONS = ("profile", "skills", "experience", "projects", "education", "extras")
@@ -40,7 +47,7 @@ LIMITS = {
 
 EMPTY = {
     "header": {"full_name": "", "title": "", "specialty": "", "location": "", "phone": "",
-               "email": "", "links": [], "objective": "", "mobility": ""},
+               "email": "", "links": [], "objective": "", "mobility": "", "photo": ""},
     "profile": "",
     "skills": [],
     "experience": [],
@@ -114,6 +121,41 @@ def _text(value) -> str:
     return re.sub(r"\s+", " ", str(value or "")).strip()
 
 
+# ------------------------------------------------------------------ photo
+PHOTO_PREFIX = "data:image/jpeg;base64,"
+PHOTO_SIDE = 360                    # pixels: sharp at 80 pt on paper, about 30 kB
+MAX_PHOTO_CHARS = 400_000
+
+
+def photo_data_url(raw: bytes) -> str:
+    """Any image the student uploads (JPEG, PNG, WebP...) as a square JPEG,
+    cropped around the centre: what the header prints. ValueError if it is
+    not an image."""
+    from PIL import Image, ImageOps
+    try:
+        image = Image.open(io.BytesIO(raw))
+        image.load()
+    except Exception as problem:                       # noqa: BLE001 - any unreadable file
+        raise ValueError("Ce fichier n'est pas une image lisible.") from problem
+    image = ImageOps.exif_transpose(image).convert("RGB")
+    image = ImageOps.fit(image, (PHOTO_SIDE, PHOTO_SIDE), Image.LANCZOS, centering=(0.5, 0.4))
+    out = io.BytesIO()
+    image.save(out, "JPEG", quality=85, optimize=True)
+    return PHOTO_PREFIX + base64.b64encode(out.getvalue()).decode("ascii")
+
+
+def _photo(value) -> str:
+    """Only a photo made by photo_data_url() is kept; anything else is dropped."""
+    value = str(value or "")
+    if not value.startswith(PHOTO_PREFIX) or len(value) > MAX_PHOTO_CHARS:
+        return ""
+    try:
+        raw = base64.b64decode(value[len(PHOTO_PREFIX):], validate=True)
+    except ValueError:
+        return ""
+    return value if raw[:3] == bytes((0xFF, 0xD8, 0xFF)) else ""     # a JPEG
+
+
 def _dates(value: str) -> str:
     value = _text(value)
     value = re.sub(r"\s*(?:-|–|—|à)\s*", " – ", value) if re.search(r"\d|présent", value, re.I) else value
@@ -147,8 +189,9 @@ def normalize(resume: dict | None) -> dict:
     out = copy.deepcopy(EMPTY)
     header = resume.get("header") or {}
     for key in out["header"]:
-        if key != "links":
+        if key not in ("links", "photo"):
             out["header"][key] = _text(header.get(key))
+    out["header"]["photo"] = _photo(header.get("photo"))
     out["header"]["links"] = [{"label": _text(link.get("label")), "url": _text(link.get("url"))}
                               for link in (header.get("links") or []) if _text(link.get("label"))][:4]
     out["profile"] = _text(resume.get("profile"))
@@ -318,6 +361,8 @@ TEMPLATE = r"""
 }
 
 // ---------------------------------------------------------------- header
+#let photo = sys.inputs.at("photo", default: "")
+#let head = [
 #text(size: 28pt, weight: "bold", tracking: -0.01em, hd.full_name)
 #v(17pt)
 #if hd.title != "" or hd.specialty != "" {
@@ -340,6 +385,12 @@ TEMPLATE = r"""
     if hd.objective != "" and hd.mobility != "" { bar }
     hd.mobility
   })
+}
+]
+#if photo == "" { head } else {
+  grid(columns: (1fr, auto), column-gutter: 16pt, align: (left + top, right + horizon), head,
+    box(width: 84pt, height: 84pt, radius: 42pt, clip: true, stroke: 1.2pt + blue,
+      image(photo, width: 100%, height: 100%, fit: "cover")))
 }
 #v(13pt)
 #line(length: 100%, stroke: 1.5pt + blue)
@@ -408,10 +459,20 @@ SPACINGS = (1.3, 1.15, 1.0, 0.9, 0.8, 0.72)
 
 
 def _compile(data: dict, spacing: float, fmt: str = "pdf", ppi: int | None = None):
+    """Typst reads images from files only: the photo is written next to the
+    template in a throwaway folder, the rest goes in as JSON."""
     import typst
     options = {"ppi": ppi} if ppi else {}
-    return typst.compile(TEMPLATE.encode("utf-8"), format=fmt, **options,
-                         sys_inputs={"data": json.dumps(data, ensure_ascii=False), "s": str(spacing)})
+    photo = data["header"].get("photo", "")
+    data = {**data, "header": {**data["header"], "photo": ""}}
+    inputs = {"data": json.dumps(data, ensure_ascii=False), "s": str(spacing)}
+    with tempfile.TemporaryDirectory(prefix="cv_") as folder:
+        main = Path(folder) / "cv.typ"
+        main.write_text(TEMPLATE, encoding="utf-8")
+        if photo:
+            (Path(folder) / "photo.jpg").write_bytes(base64.b64decode(photo[len(PHOTO_PREFIX):]))
+            inputs["photo"] = "photo.jpg"
+        return typst.compile(str(main), format=fmt, root=folder, sys_inputs=inputs, **options)
 
 
 def fit(resume: dict) -> tuple[bytes, float]:
