@@ -11,14 +11,51 @@
   <section class="panel toolbar">
     <app-target-job class="job" (enter)="search()" />
     <mat-form-field appearance="outline" subscriptSizing="dynamic" class="dep">
-      <mat-label>Département</mat-label>
-      <input matInput maxlength="3" [ngModel]="profile.departement()" (ngModelChange)="profile.departement.set($event)" placeholder="21">
+      <mat-label>Pays</mat-label>
+      <mat-select [ngModel]="country()" (ngModelChange)="setCountry($event)">
+        <mat-option value="FR">France</mat-option>
+        @for (c of countries(); track c.code) { <mat-option [value]="c.code">{{ c.name }}</mat-option> }
+      </mat-select>
     </mat-form-field>
+    @if (country() === 'FR') {
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="dep">
+        <mat-label>Département</mat-label>
+        <input matInput maxlength="3" [ngModel]="profile.departement()" (ngModelChange)="profile.departement.set($event)" placeholder="21">
+      </mat-form-field>
+    }
     <button mat-flat-button (click)="search()" [disabled]="searching()">
       <mat-icon>travel_explore</mat-icon> {{ profile.batch() ? '20 de plus' : 'Trouver 20 entreprises' }}
     </button>
     <button mat-button (click)="reset()" matTooltip="Les entreprises déjà proposées pourront revenir"><mat-icon>history</mat-icon> Effacer l'historique</button>
   </section>
+
+  @if (country() !== 'FR') {
+    <div class="notice"><mat-icon>public</mat-icon>Hors de France, les entreprises viennent de Wikidata (base libre,
+      inégale selon les pays : riche pour l'Allemagne ou la Belgique, maigre pour la Tunisie ou le Maroc). Tu peux
+      ajouter celles que tu connais ci-dessous.</div>
+  }
+
+  <details class="panel add" [open]="addOpen()" (toggle)="addOpen.set($any($event.target).open)">
+    <summary><mat-icon>add_business</mat-icon> Ajouter une entreprise que tu connais</summary>
+    <p class="small muted">Donne son site : la plateforme vérifie que c'est bien elle (SIREN ou adresse sur le site,
+      en France) et cherche l'adresse de candidature qu'elle publie. Elle sert ensuite à tous les étudiants de ton domaine.</p>
+    <div class="add-row">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="grow">
+        <mat-label>Site de l'entreprise</mat-label>
+        <input matInput [(ngModel)]="addSite" placeholder="entreprise.fr" [disabled]="adding()">
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="grow">
+        <mat-label>Nom (facultatif)</mat-label>
+        <input matInput [(ngModel)]="addName" [disabled]="adding()">
+      </mat-form-field>
+      <button mat-flat-button (click)="addCompany()" [disabled]="adding() || !addSite.trim()">
+        <mat-icon>verified</mat-icon> Vérifier et ajouter</button>
+    </div>
+    @if (adding()) { <mat-progress-bar mode="indeterminate" /> }
+    @if (addResult(); as r) {
+      <div class="notice" [class.bad]="!r.ok" [class.ok]="r.ok"><mat-icon>{{ r.ok ? 'check_circle' : 'error' }}</mat-icon>{{ r.text }}</div>
+    }
+  </details>
 
   @if (searching()) {
     <section class="panel progress">
@@ -54,6 +91,10 @@
           </div>
           @if (applied().has(row.company.siren)) {
             <span class="chip ok"><mat-icon class="tiny">check</mat-icon> Candidature envoyée</span>
+          } @else if (row.company.origin === 'etudiant') {
+            <span class="chip" matTooltip="Ajoutée par un étudiant, vérifiée par la plateforme">Ajoutée par un étudiant</span>
+          } @else if (row.company.origin === 'wikidata') {
+            <span class="chip" matTooltip="Site officiel donné par Wikidata">Wikidata</span>
           } @else if (row.company.siren_on_site) {
             <span class="chip ok" matTooltip="Le site affiche le SIREN de l'entreprise : c'est bien elle"><mat-icon class="tiny">verified</mat-icon> SIREN vérifié</span>
           } @else {
@@ -67,7 +108,11 @@
           @if (row.company.address) { <div><dt><mat-icon>home_pin</mat-icon></dt><dd>{{ row.company.address }}</dd></div> }
           <div><dt><mat-icon>badge</mat-icon></dt><dd>
             @if (row.company.headcount) { {{ row.company.headcount }} · }
-            SIREN <a [href]="row.company.official_page" target="_blank" rel="noopener">{{ row.company.siren }}</a>
+            @if (row.company.siren.startsWith('wd:')) {
+              <a [href]="row.company.official_page" target="_blank" rel="noopener">Fiche Wikidata</a>
+            } @else if (row.company.official_page) {
+              SIREN <a [href]="row.company.official_page" target="_blank" rel="noopener">{{ row.company.siren }}</a>
+            } @else { {{ countryName(row.company.country) }} }
           </dd></div>
         </dl>
 

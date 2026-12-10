@@ -34,3 +34,8 @@ mat-icon.tiny { font-size: 15px; width: 15px; height: 15px; vertical-align: -2px
 @media (max-width: 720px) {
   .cards { grid-template-columns: 1fr; }
 }
+
+.add { margin-bottom: var(--gap); }
+.add summary { display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; }
+.add-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+.add-row .grow { flex: 1; min-width: 200px; }

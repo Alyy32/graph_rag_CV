@@ -86,6 +86,7 @@ export interface Company {
   siren: string; name: string; display_name: string; city: string; address?: string; headcount?: string;
   website: string; email: string; email_kind: string; source_page: string; naf: string;
   departement?: string; siren_on_site?: boolean; official_page: string;
+  country?: string; origin?: string;
 }
 
 export interface CompanyPath {

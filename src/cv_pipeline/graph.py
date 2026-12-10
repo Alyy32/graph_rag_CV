@@ -279,6 +279,8 @@ class EscoGraph:
                   c.siren_on_site = coalesce(row.siren_on_site, false),
                   c.address = coalesce(row.address, c.address, ''),
                   c.headcount = coalesce(row.headcount, c.headcount, ''),
+                  c.country = coalesce(row.country, c.country, 'FR'),
+                  c.origin = coalesce(row.origin, c.origin, 'sirene'),
                   c.collected_at = datetime()
             MERGE (n:NAF {code: row.naf})
             MERGE (c)-[:CODED_AS]->(n)
@@ -309,7 +311,7 @@ class EscoGraph:
                              weight: occ.weight})[0] AS path
             RETURN c {.siren, .name, .city, .website, .email, .email_kind,
                       .source_page, .naf, .departement, .siren_on_site,
-                      .address, .headcount} AS company, path
+                      .address, .headcount, .country, .origin} AS company, path
             ORDER BY path.weight DESC,
                      CASE WHEN company.siren_on_site THEN 0 ELSE 1 END,
                      CASE company.email_kind WHEN 'recrutement' THEN 0

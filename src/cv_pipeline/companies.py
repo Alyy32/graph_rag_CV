@@ -261,6 +261,25 @@ def domain_candidates(name: str) -> tuple[list, str]:
     return out, joined
 
 
+def names_of(company: dict) -> list[str]:
+    """Every name the register gives the company: legal name, acronym, and the
+    trade names (enseignes) of its offices. A firm registered as 'SOCIETE
+    INFORMATIQUE DU CENTRE' often runs its site under its trade name."""
+    names = [company.get("nom_raison_sociale") or company.get("nom_complet") or "", company.get("sigle") or ""]
+    for office in [company.get("siege") or {}] + list(company.get("matching_etablissements") or []):
+        names += list(office.get("liste_enseignes") or [])
+    return [n for n in dict.fromkeys(n.strip() for n in names if n and n.strip())][:4]
+
+
+def guesses_for(company: dict) -> list[tuple[str, str]]:
+    """(domain, word to find on its homepage) for every name of the company."""
+    out = []
+    for name in names_of(company):
+        domains, needle = domain_candidates(name)
+        out += [(d, needle) for d in domains if all(d != x for x, _ in out)]
+    return out[:8]
+
+
 class Fetcher:
     """Polite GET: robots.txt per host, small disk cache, short timeouts."""
 
@@ -357,6 +376,8 @@ class CompanyLead:
     siren_on_site: bool = False
     address: str = ""      # street address of the office that matched
     headcount: str = ""    # INSEE size band, in words: "20 à 49 salariés"
+    country: str = "FR"    # ISO code; abroad, `departement` holds it too
+    origin: str = "sirene"  # sirene | wikidata | etudiant: how the company came in
 
     def as_dict(self) -> dict:
         return asdict(self)
@@ -372,7 +393,13 @@ HEADCOUNT = {"00": "0 salarié", "01": "1 ou 2 salariés", "02": "3 à 5 salari�
 
 
 def official_page(siren: str) -> str:
-    """The company's public record on the State's company directory."""
+    """The company's public record: the State's directory for a French company,
+    its Wikidata page for one abroad, nothing for a site a student added abroad."""
+    siren = str(siren or "")
+    if siren.startswith("wd:"):
+        return f"https://www.wikidata.org/wiki/{siren[3:]}"
+    if not siren.isdigit():
+        return ""
     return f"https://annuaire-entreprises.data.gouv.fr/entreprise/{siren}"
 
 
@@ -462,20 +489,31 @@ def find_contact(company: dict, fetcher: Fetcher,
     def out_of_time() -> bool:
         return time.monotonic() - started > COMPANY_SECONDS
 
-    guesses, needle = domain_candidates(company.get("nom_complet", ""))
-    guesses = [g for g in guesses
-               if not out_of_time() and (resolves(g) or resolves("www." + g))]
     site = home = None
-    for domain in guesses:
-        if out_of_time():
-            return None
-        for url in (f"https://{domain}/", f"https://www.{domain}/"):
-            text = fetcher.get(url)
-            if text and needle in ascii_slug(text).replace(" ", "") and not PARKED.search(text[:5000]):
-                site, home = url.rstrip("/"), text
+    # A site known to be the company's (Wikidata, or the student who added it)
+    # comes first; otherwise the site is guessed from the company's names.
+    known = (company.get("_website") or "").strip().rstrip("/")
+    if known:
+        if not known.startswith("http"):
+            known = "https://" + known
+        text = fetcher.get(known + "/")
+        if text and not PARKED.search(text[:5000]):
+            site, home = known, text
+    if not site and company.get("_trusted"):
+        return None                                   # a given site that does not answer
+    if not site:
+        guesses = [(g, needle) for g, needle in guesses_for(company)
+                   if not out_of_time() and (resolves(g) or resolves("www." + g))]
+        for domain, needle in guesses:
+            if out_of_time():
+                return None
+            for url in (f"https://{domain}/", f"https://www.{domain}/"):
+                text = fetcher.get(url)
+                if text and needle in ascii_slug(text).replace(" ", "") and not PARKED.search(text[:5000]):
+                    site, home = url.rstrip("/"), text
+                    break
+            if site:
                 break
-        if site:
-            break
     if not site:
         return None
     domain = urllib.parse.urlparse(site).netloc.removeprefix("www.")
@@ -522,17 +560,23 @@ def find_contact(company: dict, fetcher: Fetcher,
     # called ANDRE and is a shoe brand; essentiel.com is not the Dijon
     # restaurant L'ESSENTIEL. A student would write to the wrong company. So
     # the site must also show this company's SIREN or one of its postcodes or
-    # towns, or it is not used.
-    if not (siren_on_site or place_on_site):
+    # towns, or it is not used. A site Wikidata or the student gives for this
+    # very company needs no such proof.
+    if not (siren_on_site or place_on_site or company.get("_trusted")):
         return None
-    city, dep, address = location_of(company, departement)
+    if company.get("_country"):                        # abroad: no French register
+        city, dep, address = company.get("_city", ""), company["_country"], ""
+    else:
+        city, dep, address = location_of(company, departement)
     return CompanyLead(
         siren=str(company.get("siren", "")), name=company.get("nom_complet", ""),
         city=city, naf=company.get("activite_principale") or "",
         sector=company.get("_sector", ""), website=site, email=best[1],
         email_kind=KINDS[best[0]], source_page=best[2],
         departement=dep, siren_on_site=siren_on_site, address=address,
-        headcount=HEADCOUNT.get(str(company.get("tranche_effectif_salarie") or ""), ""))
+        headcount=HEADCOUNT.get(str(company.get("tranche_effectif_salarie") or ""), ""),
+        country=company.get("_country") or "FR", origin=company.get("_origin") or (
+            "wikidata" if company.get("_country") else "sirene"))
 
 
 # ------------------------------------------------------------------ batches
@@ -580,6 +624,76 @@ def search_page(naf_codes, departement: str | None, page: int, client=None) -> t
     return data.get("results") or [], int(data.get("total_pages") or 0)
 
 
+def search_name(text: str, client=None) -> list:
+    """Active companies of the French register matching a name (or a site's name)."""
+    import httpx
+    owner = client or httpx.Client(timeout=20, headers={"User-Agent": USER_AGENT})
+    try:
+        response = owner.get(API, params={"q": text, "etat_administratif": "A", "per_page": 5})
+        response.raise_for_status()
+        return response.json().get("results") or []
+    finally:
+        if client is None:
+            owner.close()
+
+
+def site_of(text: str) -> str:
+    """'www.acadir.fr/contact' -> 'https://acadir.fr'; '' when it is not an address."""
+    text = (text or "").strip()
+    if not text:
+        return ""
+    parsed = urllib.parse.urlparse(text if "://" in text else "https://" + text)
+    host = (parsed.hostname or "").lower().removeprefix("www.")
+    if not re.fullmatch(r"(?:[a-z0-9-]+\.)+[a-z]{2,24}", host) or host.endswith(("linkedin.com", "indeed.com",
+                                                                                 "facebook.com", "google.com")):
+        return ""
+    return f"https://{host}"
+
+
+def add_company(website: str, name: str = "", country: str = "FR", fallback_naf: str = "",
+                fetcher: Fetcher | None = None, search=search_name) -> tuple[CompanyLead | None, str]:
+    """A company a student knows, added to the graph for every student.
+
+    In France the site is matched to the register: the company must print its
+    SIREN or its address on that site, like every company the crawler finds.
+    Abroad there is no register to check against; the site the student gives
+    is taken as the company's, and the address must still be published there.
+    Returns (lead, "") or (None, why it was not added)."""
+    from src.cv_pipeline import wikidata
+    fetcher = fetcher or Fetcher()
+    site = site_of(website)
+    if not site:
+        return None, "Donne l'adresse du site de l'entreprise (ex. entreprise.fr)."
+    host = urllib.parse.urlparse(site).hostname or ""
+    country = (country or "FR").upper()
+    if country != "FR":
+        if not wikidata.is_country(country):
+            return None, "Pays non pris en charge."
+        company = {"siren": f"web:{host}", "nom_complet": name.strip() or host.split(".")[0].capitalize(),
+                   "_website": site, "_trusted": True, "_country": country, "_city": "",
+                   "activite_principale": fallback_naf, "_origin": "etudiant"}
+        lead = find_contact(company, fetcher)
+        return (lead, "") if lead else (None, "Aucune adresse de candidature publiée sur ce site.")
+    stem = host.split(".")[0].replace("-", " ")
+    candidates = []
+    for text in dict.fromkeys(x for x in (name.strip(), stem) if x):
+        for company in search(text):
+            if all(company.get("siren") != c.get("siren") for c in candidates):
+                candidates.append(company)
+    if not candidates:
+        return None, "Aucune entreprise active de ce nom dans le registre SIRENE."
+    found_address = False
+    for company in candidates[:6]:
+        company = {**company, "_website": site, "_origin": "etudiant"}
+        lead = find_contact(company, fetcher)
+        if lead:
+            return lead, ""
+        found_address = found_address or bool(fetcher.get(site + "/"))
+    return None, ("Ce site ne montre ni le SIREN ni l'adresse d'une entreprise du registre portant ce nom, "
+                  "ou n'y publie aucune adresse de candidature." if found_address
+                  else "Le site ne répond pas.")
+
+
 class CompanyFinder:
     """Collects companies with a published application address, for given NAF codes.
 
@@ -589,10 +703,13 @@ class CompanyFinder:
     """
 
     def __init__(self, fetcher: Fetcher | None = None, ledger: Ledger | None = None,
-                 search=search_page):
+                 search=search_page, sites=None, abroad=None):
+        from src.cv_pipeline import wikidata
         self.fetcher = fetcher or Fetcher()
         self.ledger = ledger or Ledger()
         self.search = search
+        self.sites = sites or wikidata.official_sites
+        self.abroad = abroad or wikidata.companies_abroad
 
     def collect(self, naf_codes, departement: str | None = None,
                 needed: int = BATCH_SIZE, progress=None) -> dict:
@@ -604,15 +721,30 @@ class CompanyFinder:
         the graph and serve the next batches. `progress(found, tried)` is called
         as companies come in.
         """
+        from src.cv_pipeline import wikidata
         codes = sorted(set(naf_codes))
         if not codes:
             return {"leads": [], "tried": 0, "exhausted": True}
+        abroad = wikidata.is_country(departement)
         key = ",".join(codes) + f"|{departement or ''}"
         page = int(self.ledger.cursors.get(key, 1))
         leads, tried, exhausted = [], 0, False
 
         while len(leads) < needed and tried < MAX_TRIED:
-            results, total_pages = self.search(codes, departement, page)
+            if abroad:
+                try:
+                    results = self.abroad(codes, departement.upper(), offset=(page - 1) * 50, limit=50)
+                except Exception:                        # noqa: BLE001 - Wikidata down or limited
+                    results, exhausted = [], True
+                    break
+                total_pages = page + 1 if len(results) == 50 else page
+            else:
+                results, total_pages = self.search(codes, departement, page)
+                # the official site Wikidata knows, when it knows one (large firms)
+                sites = self.sites([c.get("siren") for c in results]) if results else {}
+                for c in results:
+                    if str(c.get("siren")) in sites:
+                        c["_website"] = sites[str(c.get("siren"))]
             fresh = [c for c in results if str(c.get("siren")) not in self.ledger.tried]
             pool = ThreadPoolExecutor(max_workers=CONCURRENCY)
             futures = {pool.submit(find_contact, c, self.fetcher, departement): c

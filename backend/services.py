@@ -244,6 +244,33 @@ def ask_advisor(report, cv_text: str, question: str) -> dict:
 
 
 # --------------------------------------------------------------- companies
+def add_company(report, website: str, name: str, country: str, target_job: str,
+                target_uri: str | None = None) -> dict:
+    """Check a company the student knows and store it in the graph."""
+    from src.cv_pipeline.companies import add_company as check
+    graph = runtime.graph()
+    if graph.backend != "neo4j":
+        raise RuntimeError("Neo4j n'est pas joignable : les entreprises vivent dans le graphe")
+    fallback = ""
+    if (country or "FR").upper() != "FR":
+        # abroad there is no register to give the activity: the student's field does
+        if not (target_job or "").strip():
+            raise ValueError("Indique ton métier visé : il dit dans quel secteur ranger l'entreprise.")
+        codes = graph.naf_codes_for([resolve_job(target_job, target_uri).uri])
+        fallback = codes[0] if codes else ""
+    report({"step": "Vérification du site de l'entreprise"})
+    lead, why = check(website, name, country, fallback)
+    if lead is None:
+        raise ValueError(why)
+    graph.upsert_companies([lead])
+    return {"company": lead.as_dict() | {"display_name": _display(lead.name)}, "added": True}
+
+
+def _display(name: str) -> str:
+    from src.cv_pipeline.companies import display_name
+    return display_name(name)
+
+
 def company_row(row: dict, target_job: str) -> dict:
     from src.cv_pipeline.companies import display_name, mailto, official_page
     company, path = dict(row["company"]), dict(row["path"])

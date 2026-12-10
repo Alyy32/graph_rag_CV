@@ -6,6 +6,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
@@ -25,7 +26,7 @@ const KINDS: Record<string, string> = {
 @Component({
   selector: 'app-companies',
   imports: [FormsModule, RouterLink, MatButtonModule, MatDialogModule, MatFormFieldModule, MatIconModule,
-    MatInputModule, MatProgressBarModule, MatTooltipModule, Feedback, TargetJob],
+    MatInputModule, MatProgressBarModule, MatSelectModule, MatTooltipModule, Feedback, TargetJob],
   templateUrl: './companies.html',
   styleUrl: './companies.scss',
 })
@@ -48,7 +49,46 @@ export class CompaniesPage {
   protected readonly rows = computed<CompanyRow[]>(() =>
     this.searching() || !this.profile.batch() ? this.profile.ready_companies() : this.profile.batch()!.companies);
 
-  constructor() { this.loadApplied(); }
+  // ------------------------------------------------- country, added companies
+  protected readonly countries = signal<{ code: string; name: string }[]>([]);
+  /** Abroad, the country code travels in the département field ("DE", "TN"…). */
+  protected readonly country = computed(() => {
+    const value = (this.profile.departement() || '').toUpperCase();
+    return this.countries().some(c => c.code === value) ? value : 'FR';
+  });
+  protected setCountry(code: string) { this.profile.departement.set(code === 'FR' ? '' : code); }
+  protected countryName(code?: string) { return this.countries().find(c => c.code === code)?.name ?? code ?? ''; }
+
+  protected readonly addOpen = signal(false);
+  protected readonly adding = signal(false);
+  protected readonly addResult = signal<{ ok: boolean; text: string } | null>(null);
+  protected addSite = '';
+  protected addName = '';
+  protected addCompany() {
+    this.adding.set(true);
+    this.addResult.set(null);
+    this.api.addCompany(this.addSite.trim(), this.addName.trim(), this.country(), this.profile.targetJob().trim(),
+      this.profile.targetUri()).subscribe({
+      next: job => {
+        if (job.status === 'error') {
+          this.adding.set(false);
+          this.addResult.set({ ok: false, text: job.error ?? 'Ajout impossible.' });
+        }
+        if (job.status !== 'done' || !job.result) return;
+        this.adding.set(false);
+        const c = job.result.company;
+        this.addResult.set({ ok: true, text: `${c.display_name} ajoutée : ${c.email} (publiée sur ${c.source_page}). `
+          + 'Elle apparaîtra dans les recherches de son secteur.' });
+        this.addSite = ''; this.addName = '';
+      },
+      error: e => { this.adding.set(false); this.addResult.set({ ok: false, text: errorText(e) }); },
+    });
+  }
+
+  constructor() {
+    this.loadApplied();
+    this.api.companyCountries().subscribe({ next: list => this.countries.set(list), error: () => undefined });
+  }
 
   protected kind(k: string) { return KINDS[k] ?? 'Adresse'; }
 

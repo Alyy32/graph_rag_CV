@@ -126,6 +126,14 @@ class CompanySearch(CvText):
     departement: str = Field("", max_length=3)
 
 
+class CompanyAdd(BaseModel):
+    website: str = Field(..., min_length=4, max_length=200)
+    name: str = Field("", max_length=120)
+    country: str = Field("FR", min_length=2, max_length=2)
+    target_job: str = Field("", max_length=120)
+    target_uri: str | None = Field(None, max_length=200)
+
+
 class OfferSearch(BaseModel):
     target_job: str = Field(..., min_length=2, max_length=120)
     target_uri: str | None = Field(None, max_length=200)
@@ -291,6 +299,22 @@ def advisor(request: AdvisorRequest, user: Me):
     accounts.log("advisor", user)
     return jobs.start("advisor", services.ask_advisor, request.cv_text, request.question,
                       owner=str(user["_id"]))
+
+
+@app.get("/api/companies/countries")
+def company_countries():
+    """The countries a search can target besides France (companies from Wikidata)."""
+    from src.cv_pipeline.wikidata import COUNTRIES
+    return [{"code": code, "name": name} for code, (_, name) in sorted(COUNTRIES.items(), key=lambda x: x[1][1])]
+
+
+@app.post("/api/companies/add")
+def add_company(request: CompanyAdd, user: Me):
+    """A company the student knows: checked like the others, then in the graph
+    for every student of the same field."""
+    accounts.log("companies", user, kind="ajout", company=request.website[:80])
+    return jobs.start("company_add", services.add_company, request.website, request.name,
+                      request.country, request.target_job, request.target_uri, owner=str(user["_id"]))
 
 
 @app.post("/api/companies/search")

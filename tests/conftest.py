@@ -15,6 +15,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 os.environ.setdefault("WARM_UP", "0")
+os.environ.setdefault("WIKIDATA", "0")          # no network calls to Wikidata from tests
 
 
 @pytest.fixture

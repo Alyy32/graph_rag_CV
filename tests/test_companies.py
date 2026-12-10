@@ -311,3 +311,76 @@ def test_one_stalled_site_does_not_hold_the_batch(tmp_path, monkeypatch):
     assert elapsed < 3, f"waited {elapsed:.1f}s for a stalled site"
     assert {lead.siren for lead in result["leads"]} == {"100000000", "100000001", "100000002"}
     assert "999999999" in finder.ledger.tried     # dropped, and not retried next time
+
+
+# ------------------------------------------- trade names, Wikidata, abroad, added
+def test_a_trade_name_gives_the_site_the_legal_name_misses():
+    from src.cv_pipeline.companies import guesses_for, names_of
+    firm = {**company("SOCIETE INFORMATIQUE DU CENTRE"), "sigle": "SIC",
+            "siege": {"code_postal": "21000", "libelle_commune": "DIJON", "liste_enseignes": ["CODELAB"]}}
+    assert names_of(firm) == ["SOCIETE INFORMATIQUE DU CENTRE", "SIC", "CODELAB"]
+    assert ("codelab.fr", "codelab") in guesses_for(firm)
+    fetcher = PageFetcher({"https://codelab.fr": "CodeLab, 21000 Dijon — jobs@codelab.fr"})
+    assert find_contact(firm, fetcher, "21").website == "https://codelab.fr"
+
+
+def test_a_site_known_to_be_the_companys_is_used_without_guessing():
+    firm = {**company("NOM SANS RAPPORT"), "_website": "https://www.marque.fr"}
+    fetcher = PageFetcher({"https://www.marque.fr": "Marque — RCS 123 456 789 — recrutement@marque.fr"})
+    lead = find_contact(firm, fetcher, "21")
+    assert lead.email == "recrutement@marque.fr" and lead.siren_on_site
+    assert fetcher.asked[0] == "https://www.marque.fr/"
+
+
+def test_a_company_abroad_keeps_its_country_and_needs_no_french_proof():
+    firm = {"siren": "wd:Q42", "nom_complet": "Beispiel GmbH", "_website": "https://beispiel.de", "_trusted": True,
+            "_country": "DE", "_city": "Berlin", "activite_principale": "62.01Z"}
+    lead = find_contact(firm, PageFetcher({"https://beispiel.de": "Karriere: jobs@beispiel.de"}))
+    assert (lead.country, lead.departement, lead.city, lead.origin) == ("DE", "DE", "Berlin", "wikidata")
+    assert official_page("wd:Q42") == "https://www.wikidata.org/wiki/Q42" and official_page("web:x.de") == ""
+
+
+def test_wikidata_companies_abroad_are_matched_to_the_students_naf_codes():
+    from src.cv_pipeline import wikidata
+    asked = []
+
+    def run(sparql):
+        asked.append(sparql)
+        return [{"c": "http://www.wikidata.org/entity/Q7", "i": "http://www.wikidata.org/entity/Q100",
+                 "s": "https://beispiel.de/", "n": "Beispiel", "t": "Berlin"}]
+    found = wikidata.companies_abroad(["62.01Z", "62.02A"], "DE", run=run,
+                                      known={"Q100": "62.01", "Q200": "62", "Q300": "10.1"})
+    assert found[0]["activite_principale"] == "62.01Z" and found[0]["_website"] == "https://beispiel.de"
+    assert "wd:Q100" in asked[0] and "wd:Q200" not in asked[0] and "wd:Q183" in asked[0]
+    assert wikidata.official_sites(["123"], run=run) == {}        # not a SIREN: nothing asked
+
+
+def test_collect_abroad_reads_wikidata_and_stops_when_it_is_down(tmp_path):
+    def abroad(codes, country, offset, limit):
+        if offset:
+            return []
+        return [{"siren": "wd:Q1", "nom_complet": "Alpha", "_website": "https://alpha.de", "_trusted": True,
+                 "_country": country, "_city": "Köln", "activite_principale": codes[0]}]
+    finder = CompanyFinder(fetcher=PageFetcher({"https://alpha.de": "jobs@alpha.de"}), ledger=Ledger(tmp_path / "l.json"),
+                           search=None, sites=lambda s: {}, abroad=abroad)
+    out = finder.collect(["62.01Z"], "DE", needed=5)
+    assert [lead.siren for lead in out["leads"]] == ["wd:Q1"] and out["exhausted"]
+
+    def down(*args, **kwargs):
+        raise RuntimeError("429")
+    out = CompanyFinder(fetcher=PageFetcher({}), ledger=Ledger(tmp_path / "m.json"), search=None,
+                        sites=lambda s: {}, abroad=down).collect(["62.01Z"], "BE")
+    assert out["leads"] == [] and out["exhausted"]
+
+
+def test_a_student_adds_a_company_checked_against_the_register():
+    from src.cv_pipeline.companies import add_company, site_of
+    assert site_of("www.Acme.fr/contact") == "https://acme.fr" and site_of("linkedin.com/company/x") == ""
+    pages = {"https://acme.fr": "ACME SAS, RCS 123 456 789 — rh@acme.fr"}
+    lead, why = add_company("acme.fr", fetcher=PageFetcher(pages), search=lambda q: [company("ACME")])
+    assert why == "" and lead.origin == "etudiant" and lead.siren == "123456789"
+    lead, why = add_company("acme.fr", fetcher=PageFetcher({"https://acme.fr": "Acme — rh@acme.fr"}),
+                            search=lambda q: [company("ACME", postcode="75001")])
+    assert lead is None and "SIREN" in why                       # no proof it is this company
+    lead, why = add_company("firma.de", "Firma", "DE", "62.01Z", PageFetcher({"https://firma.de": "jobs@firma.de"}))
+    assert lead.country == "DE" and lead.naf == "62.01Z" and lead.siren == "web:firma.de"
