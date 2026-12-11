@@ -44,13 +44,16 @@ import { AUTH_SIDE } from './login';
           </mat-checkbox>
           <span class="consent"><span class="small">Pour le retrouver sur un autre ordinateur. Sinon, il reste
             seulement dans ce navigateur. Tu peux changer d'avis à tout moment.</span></span>
+          <p class="small notice-text">Pour l'analyse de ton CV, les conseils et les lettres, des extraits de ton CV
+            et tes messages sont traités par le modèle NVIDIA Nemotron (API de NVIDIA). Tu peux supprimer ton compte
+            et toutes tes données à tout moment. <a routerLink="/confidentialite" target="_blank">Confidentialité et sources</a></p>
           <button mat-flat-button type="submit" [disabled]="busy() || !email || !strongEnough()">Créer mon compte</button>
           <p class="switch">Déjà un compte ? <a [routerLink]="['/connexion']" [queryParams]="{ suite: suite() }">Se connecter</a></p>
         </form>
       </div>
     </div>`,
   styleUrl: './auth.scss',
-  styles: [`mat-hint.ok { color: var(--ok); }`],
+  styles: [`mat-hint.ok { color: var(--ok); } .notice-text { color: var(--mat-sys-on-surface-variant); margin: 4px 0 10px; }`],
 })
 export class RegisterPage {
   private auth = inject(Auth);

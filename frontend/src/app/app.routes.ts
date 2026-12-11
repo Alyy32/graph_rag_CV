@@ -19,6 +19,7 @@ export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'profil' },
   { path: 'connexion', title: 'Connexion', canActivate: [guestGuard], loadComponent: () => import('./pages/auth/login').then(m => m.LoginPage) },
   { path: 'inscription', title: 'Inscription', canActivate: [guestGuard], loadComponent: () => import('./pages/auth/register').then(m => m.RegisterPage) },
+  { path: 'confidentialite', title: 'Confidentialité', loadComponent: () => import('./pages/legal/privacy').then(m => m.PrivacyPage) },
   { path: 'admin', title: 'Administration', canActivate: [authGuard, adminGuard], loadComponent: () => import('./pages/admin/admin').then(m => m.AdminPage) },
   { path: 'profil', title: 'Mon profil', canActivate: [authGuard], loadComponent: () => import('./pages/profile/profile').then(m => m.ProfilePage) },
   { path: 'cv', title: 'Mes CV', canActivate: [authGuard], loadComponent: () => import('./pages/resumes/resumes').then(m => m.ResumesPage) },

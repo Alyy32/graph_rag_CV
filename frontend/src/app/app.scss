@@ -57,3 +57,7 @@ nav { padding: 6px 12px; display: flex; flex-direction: column; gap: 2px; }
 .who { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 .who-name { font: var(--mat-sys-label-large); color: var(--mat-sys-on-surface); }
 .who-mail { font: var(--mat-sys-body-small); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.sources { display: block; margin-top: 6px; font: var(--mat-sys-label-small); color: var(--mat-sys-on-surface-variant);
+  text-decoration: none; line-height: 1.4; }
+.sources:hover { text-decoration: underline; }
