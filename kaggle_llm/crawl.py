@@ -121,9 +121,16 @@ print(len(queue), "entreprises à vérifier ;",
 # Chaque lot affiche : entreprises vues, niveau 1 (adresse), niveau 2 (site seul), débit.
 
 # %%
-fetcher = co.Fetcher(cache_dir="/tmp/pages")
+# Lookups spread over public resolvers -- Kaggle's own one seemed to slow down after tens of
+# thousands -- but only if they answer from here (some networks block them).
+if "DNS_SERVERS" not in os.environ:
+    os.environ["DNS_SERVERS"] = "1.1.1.1,8.8.8.8,9.9.9.9,1.0.0.1,8.8.4.4,149.112.112.112"
+    if not (co.resolves("google.com") and co.resolves("data.gouv.fr")):
+        del os.environ["DNS_SERVERS"]
+print("DNS :", os.environ.get("DNS_SERVERS") or "résolveur de la machine")
 deadline = time.time() + HOURS * 3600
 started, seen, emails, sites = time.time(), 0, 0, 0
+from collections import Counter
 
 
 def firms_of(sirens):
@@ -132,11 +139,12 @@ def firms_of(sirens):
     return _as_api(rows)
 
 
-def check(firm):
+def check(firm, fetcher):
+    trace = {}
     try:
-        return co.find_contact(firm, fetcher, None, keep_site=True)
-    except Exception:                                    # one broken site never stops the run
-        return None
+        return co.find_contact(firm, fetcher, None, keep_site=True, trace=trace), trace
+    except Exception as problem:                         # one broken site never stops the run
+        return None, {"why": f"error:{type(problem).__name__}"}
 
 
 with open(OUT, "a", encoding="utf-8") as out:
@@ -145,30 +153,38 @@ with open(OUT, "a", encoding="utf-8") as out:
             print("durée atteinte : arrêt propre")
             break
         firms = firms_of(queue[start:start + CHUNK])
+        # a fresh web client every batch, its pool sized for every worker: a slow
+        # site of the previous batch can no longer hold connections the next one needs
+        fetcher = co.Fetcher(cache_dir="/tmp/pages", connections=WORKERS * 2)
         pool = ThreadPoolExecutor(max_workers=WORKERS)
-        futures = {pool.submit(check, firm): firm for firm in firms}
+        futures = {pool.submit(check, firm, fetcher): firm for firm in firms}
         results = {}
         try:
             # each worker has CHUNK / WORKERS sites; most answer in seconds, none takes over 45 s
             for future in as_completed(futures, timeout=CHUNK / WORKERS * 30 + 60):
                 results[futures[future]["siren"]] = future.result()
         except FuturesTimeout:
-            pass                                         # the slowest sites are counted as nothing found
+            pass                                         # the slowest sites: tried again next session
         pool.shutdown(wait=False, cancel_futures=True)
+        fetcher.close()                                  # stragglers fail fast instead of lingering
         now = time.strftime("%Y-%m-%dT%H:%M:%S")
+        why = Counter()
         for firm in firms:
-            lead = results.get(firm["siren"])
+            lead, trace = results.get(firm["siren"], (None, {"why": "timeout"}))
             level = 1 if lead and lead.email else 2 if lead else 3
             emails += level == 1
             sites += level == 2
+            if level == 3:
+                why[trace.get("why", "?")] += 1
             out.write(json.dumps({"siren": firm["siren"], "level": level, "at": now,
-                                  "timeout": firm["siren"] not in results,
+                                  "timeout": firm["siren"] not in results, "why": trace.get("why", ""),
                                   "lead": asdict(lead) if lead else None}, ensure_ascii=False) + "\n")
         out.flush()
         seen += len(firms)
         fetcher.clear()
         rate = seen / max(1, time.time() - started) * 3600
-        print(f"{seen:7} vues | niveau 1 : {emails:6} | niveau 2 : {sites:6} | {rate:,.0f} entreprises/h")
+        print(f"{seen:7} vues | niveau 1 : {emails:6} | niveau 2 : {sites:6} | {rate:,.0f} entreprises/h"
+              f" | pas trouvées : {dict(why.most_common(5))}")
 
 print(f"fin : {seen} entreprises vérifiées en {(time.time() - started) / 3600:.1f} h — "
       f"{emails} avec adresse, {sites} avec site seul. Résultat : {os.path.abspath(OUT)}")

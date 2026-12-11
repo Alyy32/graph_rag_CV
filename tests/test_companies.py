@@ -384,3 +384,20 @@ def test_a_student_adds_a_company_checked_against_the_register():
     assert lead is None and "SIREN" in why                       # no proof it is this company
     lead, why = add_company("firma.de", "Firma", "DE", "62.01Z", PageFetcher({"https://firma.de": "jobs@firma.de"}))
     assert lead.country == "DE" and lead.naf == "62.01Z" and lead.siren == "web:firma.de"
+
+
+def test_the_siren_on_a_legal_notice_linked_from_the_footer_is_proof():
+    fetcher = PageFetcher({
+        "https://acme.fr": 'Acme — rh@acme.fr <footer><a href="/fr/informations-legales.html">Infos</a></footer>',
+        "https://acme.fr/fr/informations-legales.html": "ACME SAS — SIREN 123 456 789"})
+    lead = find_contact(company(postcode="75001"), fetcher)
+    assert lead and lead.siren_on_site and lead.email == "rh@acme.fr"
+
+
+def test_the_trace_says_why_nothing_was_kept():
+    trace = {}
+    assert find_contact(company(postcode="75001"), PageFetcher({"https://acme.fr": "Acme — rh@acme.fr"}),
+                        trace=trace) is None
+    assert trace["why"] == "no_proof"
+    trace = {}
+    assert find_contact(company(), PageFetcher({}), trace=trace) is None and trace["why"] == "no_site"

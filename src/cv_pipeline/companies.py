@@ -71,6 +71,10 @@ PAGES = ["", "/contact", "/nous-contacter", "/recrutement", "/carrieres",
          "/mentions-legales"]
 CAREER_LINK = re.compile(r"recrut|carri[eè]re|career|rejoindre|rejoignez|join|"
                          r"emploi|jobs?\b|talent|candidat|stage", re.I)
+# the legal notice, where French sites must print their SIREN (loi pour la confiance
+# dans l'économie numérique) -- linked from the footer under many names
+LEGAL_LINK = re.compile(r"mentions?[-_ ]?l[eé]gales?|legal|cgu|conditions[-_]g[eé]n[eé]rales|"
+                        r"informations[-_]l[eé]gales|impressum|a[-_]propos|qui[-_]sommes", re.I)
 CAREER_PAGE = re.compile(r"recrut|carri[eè]re|career|rejoindre|rejoignez|join|"
                          r"emploi|jobs?|talent|candidat", re.I)
 
@@ -283,19 +287,33 @@ def guesses_for(company: dict) -> list[tuple[str, str]]:
 class Fetcher:
     """Polite GET: robots.txt per host, small disk cache, short timeouts."""
 
-    def __init__(self, cache_dir=PAGE_CACHE, client=None):
+    def __init__(self, cache_dir=PAGE_CACHE, client=None, connections: int = 100):
         self.cache_dir = Path(cache_dir)
         self._client = client
+        # one client is shared by every worker thread: its pool must hold as many
+        # connections as there are workers, or they queue and fail (seen on Kaggle
+        # with 160 workers and httpx's default of 100)
+        self.connections = connections
         self._robots: dict[str, urllib.robotparser.RobotFileParser | None] = {}
 
     @property
     def client(self):
         if self._client is None:
             import httpx
-            self._client = httpx.Client(timeout=TIMEOUT, follow_redirects=True,
-                                        headers={"User-Agent": USER_AGENT,
-                                                 "Accept-Language": "fr-FR,fr;q=0.9"})
+            self._client = httpx.Client(
+                timeout=httpx.Timeout(TIMEOUT, pool=TIMEOUT * 4), follow_redirects=True,
+                limits=httpx.Limits(max_connections=self.connections,
+                                    max_keepalive_connections=max(10, self.connections // 4)),
+                headers={"User-Agent": USER_AGENT, "Accept-Language": "fr-FR,fr;q=0.9"})
         return self._client
+
+    def close(self):
+        """Free every connection: a long run renews its fetcher batch after batch."""
+        if self._client is not None:
+            try:
+                self._client.close()
+            finally:
+                self._client = None
 
     def _cache_file(self, url: str) -> Path:
         digest = hashlib.sha1(url.encode()).hexdigest()
@@ -426,9 +444,14 @@ def resolves(domain: str) -> bool:
     timeout parameter and on Windows was seen to hang far longer than an HTTP
     request would.
     """
+    import os
+
     import dns.exception
     import dns.resolver
-    resolver = dns.resolver.Resolver()
+    servers = [s.strip() for s in os.environ.get("DNS_SERVERS", "").split(",") if s.strip()]
+    resolver = dns.resolver.Resolver(configure=not servers)
+    if servers:                                       # a long run spreads its lookups over public resolvers
+        resolver.nameservers = servers
     resolver.lifetime = DNS_SECONDS
     for kind in ("A", "AAAA"):
         try:
@@ -482,11 +505,16 @@ def mentions_place(text: str, places: tuple[set, set]) -> bool:
 
 
 def find_contact(company: dict, fetcher: Fetcher,
-                 departement: str | None = None, keep_site: bool = False) -> CompanyLead | None:
+                 departement: str | None = None, keep_site: bool = False,
+                 trace: dict | None = None) -> CompanyLead | None:
     """The company's site and its best published application address, or None.
 
     keep_site: a verified site that publishes no address is kept too (level 2,
-    "apply on their site"), with its careers or contact page; email is then ''."""
+    "apply on their site"), with its careers or contact page; email is then ''.
+    trace: filled with why nothing was kept -- no_domain (no guessed name exists),
+    no_site (the domains do not answer or do not name the company), time,
+    no_address, no_proof (the site does not show the SIREN or the address)."""
+    trace = {} if trace is None else trace
     started = time.monotonic()
 
     def out_of_time() -> bool:
@@ -503,12 +531,15 @@ def find_contact(company: dict, fetcher: Fetcher,
         if text and not PARKED.search(text[:5000]):
             site, home = known, text
     if not site and company.get("_trusted"):
+        trace["why"] = "no_site"
         return None                                   # a given site that does not answer
     if not site:
         guesses = [(g, needle) for g, needle in guesses_for(company)
                    if not out_of_time() and (resolves(g) or resolves("www." + g))]
+        trace["domains"] = len(guesses)
         for domain, needle in guesses:
             if out_of_time():
+                trace["why"] = "time"
                 return None
             for url in (f"https://{domain}/", f"https://www.{domain}/"):
                 text = fetcher.get(url)
@@ -518,12 +549,14 @@ def find_contact(company: dict, fetcher: Fetcher,
             if site:
                 break
     if not site:
+        trace["why"] = "no_site" if trace.get("domains") else "no_domain"
         return None
+    trace["site"] = site
     domain = urllib.parse.urlparse(site).netloc.removeprefix("www.")
 
     pages = {site + path for path in PAGES}
     for href in re.findall(r'href="([^"#]+)"', home or "")[:400]:
-        if CAREER_LINK.search(href):
+        if CAREER_LINK.search(href) or LEGAL_LINK.search(href):
             absolute = urllib.parse.urljoin(site + "/", href)
             if urllib.parse.urlparse(absolute).netloc.removeprefix("www.") == domain:
                 pages.add(absolute.split("?")[0].rstrip("/"))
@@ -538,7 +571,7 @@ def find_contact(company: dict, fetcher: Fetcher,
     # deterministic: `pages` is a set, and ties used to follow string-hash
     # order, which dropped the homepage from the cut in roughly one run in three.
     others = sorted(pages - {site}, key=lambda u: (
-        0 if CAREER_PAGE.search(u) else 1 if "mentions" in u or "legal" in u else 2, u))
+        0 if CAREER_PAGE.search(u) else 1 if LEGAL_LINK.search(u) else 2, u))
     ordered = [site] + others[:9]
     for url in ordered:
         if out_of_time():
@@ -561,6 +594,7 @@ def find_contact(company: dict, fetcher: Fetcher,
         if best[0] == 3 and siren_on_site:
             break
     if best[0] == 0 and not keep_site:
+        trace["why"] = "no_address"
         return None
     # The name on the homepage is not proof: andre.fr matched a Beaune firm
     # called ANDRE and is a shoe brand; essentiel.com is not the Dijon
@@ -569,6 +603,7 @@ def find_contact(company: dict, fetcher: Fetcher,
     # towns, or it is not used. A site Wikidata or the student gives for this
     # very company needs no such proof.
     if not (siren_on_site or place_on_site or company.get("_trusted")):
+        trace["why"] = "no_proof"
         return None
     if company.get("_country"):                        # abroad: no French register
         city, dep, address = company.get("_city", ""), company["_country"], ""
