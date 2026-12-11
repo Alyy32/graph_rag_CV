@@ -11,12 +11,12 @@
 # seules les adresses publiées par l'entreprise sur son propre domaine sont gardées (jamais devinées) ;
 # `robots.txt` est respecté ; une dizaine de pages au plus par site.
 #
-# **Avant de lancer** (panneau de droite) :
-# 1. *Accelerator* = **None**, *Internet* = **On**.
-# 2. **Add Input** → *Your Work* → *Notebooks* → le notebook **sirene** (celui qui a produit
-#    `sirene_entreprises.parquet`).
-# 3. Pour **reprendre** une session précédente : **Add Input** → ce notebook-ci (sa sortie
-#    `crawl_results.jsonl`) : les entreprises déjà vues sont sautées et le fichier continue.
+# **Avant de lancer** (panneau de droite) : *Accelerator* = **None**, *Internet* = **On**.
+# Puis **Save Version → Save & Run All** : Kaggle le fait tourner seul, tu peux fermer l'onglet.
+#
+# Rien d'autre à ajouter : le notebook télécharge lui-même le registre SIRENE (15-20 minutes).
+# *Facultatif* : si tu as déjà une base (sortie du notebook **sirene**, ou une session précédente de
+# celui-ci avec `crawl_results.jsonl`), l'ajouter en **Add Input** évite de refaire le travail.
 #
 # À la fin : **Output** → télécharger `crawl_results.jsonl`, puis sur le PC :
 # `python -m scripts.import_crawl chemin\vers\crawl_results.jsonl`
@@ -50,6 +50,7 @@ os.chdir("/kaggle/working" if os.path.isdir("/kaggle/working") else ".")
 # @@EMBED src/cv_pipeline/__init__.py
 # @@EMBED src/cv_pipeline/companies.py
 # @@EMBED src/cv_pipeline/company_base.py
+# @@EMBED kaggle_llm/sirene.py
 open("src/__init__.py", "a").close()
 sys.path.insert(0, os.getcwd())
 from src.cv_pipeline import companies as co
@@ -62,8 +63,22 @@ print("companies.py chargé :", co.USER_AGENT)
 # %%
 INPUT = os.environ.get("CRAWL_INPUT", "/kaggle/input")      # another folder to try it on a PC
 found = sorted(glob.glob(f"{INPUT}/**/sirene_entreprises.parquet", recursive=True))
-assert found, "Ajoute la sortie du notebook « sirene » en entrée (Add Input → Your Work → Notebooks)."
-BASE = found[0]
+if found:
+    BASE = found[0]
+else:
+    # No base given as input: build it here, with the code of kaggle_llm/sirene.ipynb
+    # (downloads the register from data.gouv.fr, about 15-20 minutes).
+    scratch = "/kaggle/temp" if os.path.isdir("/kaggle/temp") else "/tmp"
+    os.environ["SIRENE_WORK"] = f"{scratch}/sirene_raw"
+    os.environ["SIRENE_OUT"] = f"{scratch}/sirene_base"
+    os.makedirs(os.environ["SIRENE_OUT"], exist_ok=True)
+    print("Pas de base SIRENE en entrée : construction ici (15 à 20 minutes)…")
+    exec(compile(open("kaggle_llm/sirene.py", encoding="utf-8").read(), "sirene.py", "exec"), {"__name__": "sirene"})
+    BASE = f"{os.environ['SIRENE_OUT']}/sirene_entreprises.parquet"
+    import shutil
+    shutil.rmtree(os.environ["SIRENE_WORK"], ignore_errors=True)    # the 4 GB of raw files
+    shutil.rmtree("kaggle_llm", ignore_errors=True)                  # keep Output to the results
+assert os.path.exists(BASE), "La base SIRENE n'a pas pu être construite : voir les messages ci-dessus."
 OUT = "crawl_results.jsonl"
 done = set()
 def finished(row):
