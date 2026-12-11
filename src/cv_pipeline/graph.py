@@ -280,7 +280,7 @@ class EscoGraph:
                   c.address = coalesce(row.address, c.address, ''),
                   c.headcount = coalesce(row.headcount, c.headcount, ''),
                   c.country = coalesce(row.country, c.country, 'FR'),
-                  c.origin = coalesce(row.origin, c.origin, 'sirene'),
+                  c.origin = coalesce(c.origin, row.origin, 'sirene'),   // how it first came in
                   c.collected_at = datetime(), c.recheck = false
             MERGE (n:NAF {code: row.naf})
             MERGE (c)-[:CODED_AS]->(n)
