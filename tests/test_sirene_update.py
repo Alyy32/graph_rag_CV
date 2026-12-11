@@ -166,3 +166,18 @@ def test_the_platform_updates_when_the_last_run_is_old_enough():
     assert sirene_update_due({}, now)                                             # never run
     assert not sirene_update_due({"last_run": "2026-12-11T01:00:00+00:00"}, now)  # 8 h ago
     assert sirene_update_due({"last_run": "2026-12-10T08:00:00+00:00"}, now)      # 25 h ago: PC was off
+
+
+def test_crawl_results_are_read_last_line_wins_and_timeouts_are_left_for_later(tmp_path):
+    from scripts.import_crawl import read
+    path = tmp_path / "crawl_results.jsonl"
+    lead = {"siren": "1", "name": "A", "email": "rh@a.fr", "website": "https://a.fr"}
+    path.write_text("\n".join(json.dumps(r) for r in [
+        {"siren": "1", "level": 3, "timeout": True, "lead": None},          # cut off in session 1 ...
+        {"siren": "1", "level": 1, "timeout": False, "lead": lead},         # ... found in session 2
+        {"siren": "2", "level": 2, "timeout": False, "lead": {**lead, "siren": "2", "email": ""}},
+        {"siren": "3", "level": 3, "timeout": False, "lead": None},
+        {"siren": "4", "level": 3, "timeout": True, "lead": None}]) + "\n", encoding="utf-8")
+    leads, examined, counts = read(path)
+    assert [l["siren"] for l in leads] == ["1", "2"] and sorted(examined) == ["1", "2", "3"]
+    assert counts == {"1": 1, "2": 1, "3": 1, "timeout": 1}

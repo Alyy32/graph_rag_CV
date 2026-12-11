@@ -1,0 +1,166 @@
+# %% [markdown]
+# # Vérifier les sites des entreprises à grande échelle (sur Kaggle)
+#
+# La plateforme classe les entreprises en trois niveaux : **1** une adresse de candidature publiée
+# sur leur site, **2** leur site vérifié (sans adresse), **3** seulement le registre. Sur le PC, la
+# vérification avance d'environ 20 entreprises toutes les 9 minutes. Ce notebook fait **le même
+# travail, avec le même code** (`companies.py` de la plateforme, embarqué ci-dessous), mais avec
+# 48 connexions en parallèle, pendant ~11 h.
+#
+# Les règles ne changent pas : le site doit montrer le SIREN ou l'adresse de l'entreprise ;
+# seules les adresses publiées par l'entreprise sur son propre domaine sont gardées (jamais devinées) ;
+# `robots.txt` est respecté ; une dizaine de pages au plus par site.
+#
+# **Avant de lancer** (panneau de droite) :
+# 1. *Accelerator* = **None**, *Internet* = **On**.
+# 2. **Add Input** → *Your Work* → *Notebooks* → le notebook **sirene** (celui qui a produit
+#    `sirene_entreprises.parquet`).
+# 3. Pour **reprendre** une session précédente : **Add Input** → ce notebook-ci (sa sortie
+#    `crawl_results.jsonl`) : les entreprises déjà vues sont sautées et le fichier continue.
+#
+# À la fin : **Output** → télécharger `crawl_results.jsonl`, puis sur le PC :
+# `python -m scripts.import_crawl chemin\vers\crawl_results.jsonl`
+
+# %%
+import os
+HOURS = float(os.environ.get("CRAWL_HOURS", 11))   # Kaggle coupe à 12 h : on s'arrête avant
+WORKERS = int(os.environ.get("CRAWL_WORKERS", 48))  # connexions en parallèle
+CHUNK = int(os.environ.get("CRAWL_CHUNK", 480))     # entreprises par lot (cache vidé entre deux lots)
+# Divisions NAF des métiers d'ingénieurs visés à Polytech, examinées en premier ; le reste ensuite.
+PRIORITY = ["62", "63", "58", "61", "71", "72", "26", "27", "28", "29", "30", "33", "20", "21", "22",
+            "23", "24", "25", "35", "36", "38", "70", "73", "74", "82", "86", "41", "42", "43"]
+
+# %%
+import base64, glob, json, os, subprocess, sys, time
+from concurrent.futures import ThreadPoolExecutor, as_completed, TimeoutError as FuturesTimeout
+from dataclasses import asdict
+
+for package, module in (("httpx", "httpx"), ("dnspython", "dns"), ("duckdb", "duckdb")):
+    try:
+        __import__(module)
+    except ImportError:
+        print(package, subprocess.run([sys.executable, "-m", "pip", "install", "-q", package]).returncode)
+
+# %% [markdown]
+# ## Le code de la plateforme
+# Les fichiers ci-dessous sont ceux du projet, recopiés tels quels au moment où le notebook a été généré.
+
+# %%
+os.chdir("/kaggle/working" if os.path.isdir("/kaggle/working") else ".")
+# @@EMBED src/cv_pipeline/__init__.py
+# @@EMBED src/cv_pipeline/companies.py
+# @@EMBED src/cv_pipeline/company_base.py
+open("src/__init__.py", "a").close()
+sys.path.insert(0, os.getcwd())
+from src.cv_pipeline import companies as co
+from src.cv_pipeline.company_base import CompanyBase, _as_api
+print("companies.py chargé :", co.USER_AGENT)
+
+# %% [markdown]
+# ## Les entrées : la base SIRENE, et ce qui a déjà été vérifié
+
+# %%
+INPUT = os.environ.get("CRAWL_INPUT", "/kaggle/input")      # another folder to try it on a PC
+found = sorted(glob.glob(f"{INPUT}/**/sirene_entreprises.parquet", recursive=True))
+assert found, "Ajoute la sortie du notebook « sirene » en entrée (Add Input → Your Work → Notebooks)."
+BASE = found[0]
+OUT = "crawl_results.jsonl"
+done = set()
+def finished(row):
+    """A company cut off by the time limit is tried again next session."""
+    return bool(row.get("lead")) or not row.get("timeout")
+
+for previous in glob.glob(f"{INPUT}/**/crawl_results.jsonl", recursive=True):
+    with open(previous, encoding="utf-8") as source, open(OUT, "a", encoding="utf-8") as target:
+        for line in source:
+            row = json.loads(line)
+            if finished(row):
+                done.add(row["siren"])
+            target.write(line)
+if os.path.exists(OUT) and not done:                  # same session, cell run again
+    done = {r["siren"] for r in map(json.loads, open(OUT, encoding="utf-8")) if finished(r)}
+print("base :", BASE, "| déjà vérifiées :", len(done))
+
+# %%
+base = CompanyBase(BASE)
+con = base.con
+priority = ", ".join(f"'{d}'" for d in PRIORITY)
+con.execute(f"""
+CREATE TABLE queue AS
+SELECT siren, min(CASE WHEN substr(naf, 1, 2) IN ({priority}) THEN 0 ELSE 1 END) AS tier,
+       max(company_headcount_code) AS size
+FROM sirene GROUP BY siren""")
+if done:
+    import pyarrow as pa
+    con.register("done_df", pa.table({"siren": sorted(done)}))
+    con.execute("DELETE FROM queue WHERE siren IN (SELECT siren FROM done_df)")
+# all sizes mixed (a fixed shuffle): small firms publish an address more often than large groups
+queue = [r[0] for r in con.execute("SELECT siren FROM queue ORDER BY tier, hash(siren)").fetchall()]
+if os.environ.get("CRAWL_LIMIT"):                       # a short trial run
+    queue = queue[:int(os.environ["CRAWL_LIMIT"])]
+print(len(queue), "entreprises à vérifier ;",
+      con.execute("SELECT count(*) FROM queue WHERE tier = 0").fetchone()[0], "dans les secteurs prioritaires")
+
+# %% [markdown]
+# ## La vérification
+# Chaque lot affiche : entreprises vues, niveau 1 (adresse), niveau 2 (site seul), débit.
+
+# %%
+fetcher = co.Fetcher(cache_dir="/tmp/pages")
+deadline = time.time() + HOURS * 3600
+started, seen, emails, sites = time.time(), 0, 0, 0
+
+
+def firms_of(sirens):
+    rows = base._rows("SELECT *, NULL AS km, NULL AS firm_km FROM sirene WHERE siren IN (SELECT unnest(?)) "
+                      "ORDER BY siren, is_head_office DESC", [list(sirens)])
+    return _as_api(rows)
+
+
+def check(firm):
+    try:
+        return co.find_contact(firm, fetcher, None, keep_site=True)
+    except Exception:                                    # one broken site never stops the run
+        return None
+
+
+with open(OUT, "a", encoding="utf-8") as out:
+    for start in range(0, len(queue), CHUNK):
+        if time.time() > deadline:
+            print("durée atteinte : arrêt propre")
+            break
+        firms = firms_of(queue[start:start + CHUNK])
+        pool = ThreadPoolExecutor(max_workers=WORKERS)
+        futures = {pool.submit(check, firm): firm for firm in firms}
+        results = {}
+        try:
+            # each worker has CHUNK / WORKERS sites; most answer in seconds, none takes over 45 s
+            for future in as_completed(futures, timeout=CHUNK / WORKERS * 30 + 60):
+                results[futures[future]["siren"]] = future.result()
+        except FuturesTimeout:
+            pass                                         # the slowest sites are counted as nothing found
+        pool.shutdown(wait=False, cancel_futures=True)
+        now = time.strftime("%Y-%m-%dT%H:%M:%S")
+        for firm in firms:
+            lead = results.get(firm["siren"])
+            level = 1 if lead and lead.email else 2 if lead else 3
+            emails += level == 1
+            sites += level == 2
+            out.write(json.dumps({"siren": firm["siren"], "level": level, "at": now,
+                                  "timeout": firm["siren"] not in results,
+                                  "lead": asdict(lead) if lead else None}, ensure_ascii=False) + "\n")
+        out.flush()
+        seen += len(firms)
+        fetcher.clear()
+        rate = seen / max(1, time.time() - started) * 3600
+        print(f"{seen:7} vues | niveau 1 : {emails:6} | niveau 2 : {sites:6} | {rate:,.0f} entreprises/h")
+
+print(f"fin : {seen} entreprises vérifiées en {(time.time() - started) / 3600:.1f} h — "
+      f"{emails} avec adresse, {sites} avec site seul. Résultat : {os.path.abspath(OUT)}")
+
+# %% [markdown]
+# ## Ensuite, sur le PC
+# 1. **Output** → télécharger `crawl_results.jsonl`.
+# 2. `python -m scripts.import_crawl C:\Users\...\Downloads\crawl_results.jsonl`
+#    (les entreprises vérifiées entrent dans le graphe Neo4j, niveaux 1 et 2).
+# 3. Pour continuer demain : nouvelle session de ce notebook avec sa propre sortie en entrée.
