@@ -5,7 +5,7 @@
 # sur leur site, **2** leur site vérifié (sans adresse), **3** seulement le registre. Sur le PC, la
 # vérification avance d'environ 20 entreprises toutes les 9 minutes. Ce notebook fait **le même
 # travail, avec le même code** (`companies.py` de la plateforme, embarqué ci-dessous), mais avec
-# 48 connexions en parallèle, pendant ~11 h.
+# 160 sites vérifiés en même temps, pendant 4 h au plus (sur la machine de Kaggle : ton PC peut être éteint).
 #
 # Les règles ne changent pas : le site doit montrer le SIREN ou l'adresse de l'entreprise ;
 # seules les adresses publiées par l'entreprise sur son propre domaine sont gardées (jamais devinées) ;
@@ -23,9 +23,9 @@
 
 # %%
 import os
-HOURS = float(os.environ.get("CRAWL_HOURS", 11))   # Kaggle coupe à 12 h : on s'arrête avant
-WORKERS = int(os.environ.get("CRAWL_WORKERS", 48))  # connexions en parallèle
-CHUNK = int(os.environ.get("CRAWL_CHUNK", 480))     # entreprises par lot (cache vidé entre deux lots)
+HOURS = float(os.environ.get("CRAWL_HOURS", 4))      # stops by itself after 4 h (Kaggle allows up to 12)
+WORKERS = int(os.environ.get("CRAWL_WORKERS", 160))  # sites checked at once: the time is spent waiting for them
+CHUNK = int(os.environ.get("CRAWL_CHUNK", 1600))    # companies per batch (results saved after each)
 # Divisions NAF des métiers d'ingénieurs visés à Polytech, examinées en premier ; le reste ensuite.
 PRIORITY = ["62", "63", "58", "61", "71", "72", "26", "27", "28", "29", "30", "33", "20", "21", "22",
             "23", "24", "25", "35", "36", "38", "70", "73", "74", "82", "86", "41", "42", "43"]
