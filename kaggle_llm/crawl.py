@@ -51,6 +51,8 @@ os.chdir("/kaggle/working" if os.path.isdir("/kaggle/working") else ".")
 # @@EMBED src/cv_pipeline/companies.py
 # @@EMBED src/cv_pipeline/company_base.py
 # @@EMBED kaggle_llm/sirene.py
+assert os.path.exists("src/cv_pipeline/companies.py"), (
+    "Le code de la plateforme manque : importe sur Kaggle le fichier crawl.ipynb (pas crawl.py).")
 open("src/__init__.py", "a").close()
 sys.path.insert(0, os.getcwd())
 from src.cv_pipeline import companies as co
