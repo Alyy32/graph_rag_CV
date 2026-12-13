@@ -73,6 +73,25 @@ def _terms(line: str) -> set[str]:
     return out
 
 
+# Words a rewording may bring in that the source did not use: action nouns, verbs and
+# connectors that say how something was done, never what. Any other new word -- a
+# business term ("lettrage des comptes"), a tool, a skill -- is a new fact and is refused.
+# Measured on 2026-12-13: an import added "lettrage des comptes" to a CV that never said it.
+REWORD = """realisation realiser participation participer preparation preparer suivi suivre gestion gerer
+mise place mettre conception concevoir developpement developper creation creer amelioration ameliorer
+organisation organiser animation animer coordination coordonner redaction rediger contribution contribuer
+accompagnement accompagner elaboration elaborer optimisation optimiser analyse analyser verification
+verifier controle controler traitement traiter utilisation utiliser application appliquer conduite conduire
+responsable responsabilite charge assistance assister soutien appui aide aider travail travailler equipe
+projet projets mission missions activite activites tache taches principal principale principales principaux
+quotidien quotidienne quotidiens regulier reguliere reguliers ensemble differents differentes divers diverses
+plusieurs nombreux nombreuses dossier dossiers client clients interne externe externes service services
+cadre sein aupres afin permettant notamment ainsi dont pour avec dans selon ensuite egalement intervention
+intervenir presentation presenter specialise specialisee specialisation experience experiences
+formation etudiant etudiante parcours cursus diplome diplomee notions""".split()
+REWORD_STEMS = {w[:5] for w in REWORD}
+
+
 class Source:
     """What a line may be checked against. With the encoder, a line in another
     language than its source (a French bullet from an English README) is
@@ -83,6 +102,7 @@ class Source:
         self.folded = _fold(text)
         self.compact = re.sub(r"[\s  .,]", "", self.folded)
         self.stems = {w[:5] for w in re.findall(r"[a-z]{4,}", self.folded)}
+        self.roots = {w[:4] for w in re.findall(r"[a-z]{4,}", self.folded)}    # word families: test/tests/testée
         self.alnum = re.sub(r"[^a-z0-9]", "", self.folded)
         self.encoder = encoder
         self._passages = None
@@ -109,12 +129,25 @@ class Source:
         unknown = [term for term in _terms(plain) if not self.mentions(term)]
         words = [w for w in re.findall(r"[a-z]{4,}", _fold(plain)) if w not in STOP]
         if not unknown and (not words or sum(w[:5] in self.stems for w in words) / len(words) >= share):
-            return True
+            # most words are the source's; the others may only be rewording words, not new facts
+            new = [w for w in words if w[:4] not in self.roots and w[:5] not in REWORD_STEMS]
+            if not new or share == 0:
+                return True
         # Across languages (a French line from an English README) words differ and a
         # short acronym may be translated (MRI -> IRM); tool and product names may not.
         if any(not (t.isupper() and len(t) <= 4) for t in unknown):
             return False
         return share > 0 and self._meaning(plain) >= MEANING_THRESHOLD
+
+    def says(self, item: str) -> bool:
+        """A skill worded differently from the source ("Accueil client" for "accueil des
+        clientes"): every word belongs to a family the source uses, and the names and
+        tools it cites are the source's own."""
+        plain = item.replace("**", "")
+        words = [w for w in re.findall(r"[a-z]{4,}", _fold(plain)) if w not in STOP]
+        if not words or any(not self.mentions(t) for t in _terms(plain)):
+            return False
+        return all(w[:4] in self.roots for w in words)
 
     def mentions(self, term: str) -> bool:
         """A short item (a skill, a name) is in the source as written."""
@@ -144,7 +177,7 @@ def _check(resume: dict, source: Source, dropped: list) -> dict:
     for skill in r["skills"]:
         kept = []
         for item in (x.strip() for x in skill["items"].split(",")):
-            if item and source.mentions(item):
+            if item and (source.mentions(item) or source.says(item)):
                 kept.append(item)
             elif item:
                 dropped.append({"where": "skills", "text": item.replace("**", "")})

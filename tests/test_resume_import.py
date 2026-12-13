@@ -190,3 +190,13 @@ def test_languages_leave_the_skills_and_small_categories_are_folded():
     every = ", ".join(s["items"] for s in out["skills"])
     for skill in ("Python", "AWS", "Communication", "Power BI", "Docker"):
         assert skill in every                                              # nothing lost, only regrouped
+
+
+def test_a_new_business_term_is_refused_but_a_rewording_passes():
+    source = Source("Saisie des pièces comptables, rapprochements bancaires. Stage : suivi des factures fournisseurs.\n"
+                    "Accueil et conseil des clientes, encaissement. Préparation des véhicules avant livraison.")
+    assert not source.supported("Suivi des factures fournisseurs et lettrage des comptes.")   # "lettrage": never said
+    assert not source.supported("Rapprochements bancaires mensuels.")                          # "mensuels": never said
+    assert source.supported("Saisie des pièces comptables pour les dossiers clients.")          # rewording words only
+    assert source.says("Accueil client") and source.says("Préparation véhicules avant livraison")
+    assert not source.says("Gestion de la paie") and not source.says("Accueil client sous Salesforce")
