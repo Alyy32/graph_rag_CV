@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -72,7 +72,10 @@ export class ResumeEditorPage {
   protected readonly importStep = signal('');
 
   // ------------------------------------------------------------ chat
+  /** The left column: the fields, or the conversation (the preview stays on the right either way). */
+  protected readonly mode = signal<'form' | 'chat'>('form');
   protected readonly chat = signal<ChatTurn[]>([]);
+  protected readonly openProposals = computed(() => this.chat().filter(t => t.state === 'open').length);
   protected chatInput = '';
   protected readonly thinking = signal(false);
   protected readonly thinkStep = signal('');

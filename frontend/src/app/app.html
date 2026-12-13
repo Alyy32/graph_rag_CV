@@ -2,7 +2,7 @@
 <mat-sidenav-container class="shell">
   <mat-sidenav #drawer [mode]="mobile() ? 'over' : 'side'" [opened]="!mobile()" class="side">
     <a class="brand" routerLink="/profil" (click)="mobile() && drawer.close()">
-      <span class="logo"><mat-icon>hub</mat-icon></span>
+      <span class="logo"><mat-icon>explore</mat-icon></span>
       <span>
         <span class="brand-name">Orientation</span>
         <span class="brand-sub">Stages et emplois</span>
@@ -44,6 +44,8 @@
           <span class="who-name">{{ auth.user()?.name || 'Mon compte' }}</span>
           <span class="who-mail">{{ auth.user()?.email }}</span>
         </span>
+        <button mat-icon-button (click)="theme.cycle()" [matTooltip]="theme.label + ' (cliquer pour changer)'"
+                [attr.aria-label]="theme.label"><mat-icon>{{ theme.icon }}</mat-icon></button>
         <button mat-icon-button (click)="logout()" matTooltip="Se déconnecter" aria-label="Se déconnecter"><mat-icon>logout</mat-icon></button>
       </div>
       @if (profile.hasCv()) {

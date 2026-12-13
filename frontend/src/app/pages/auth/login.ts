@@ -11,15 +11,17 @@ import { Auth } from '../../core/auth';
 
 export const AUTH_SIDE = `
   <div class="side">
-    <div class="brand"><span class="logo"><mat-icon>hub</mat-icon></span> Orientation GraphRAG</div>
-    <h1>Ton CV, relu par un graphe de 3 039 métiers</h1>
-    <p>Trouve ton métier, ce qui te manque, les entreprises de ton domaine — et suis tes candidatures jusqu'à la réponse.</p>
-    <ul class="points">
-      <li><mat-icon>work</mat-icon> Tes expériences reliées aux métiers européens (ESCO)</li>
-      <li><mat-icon>psychology</mat-icon> Les compétences que ton expérience démontre</li>
-      <li><mat-icon>apartment</mat-icon> Des entreprises de ton secteur, avec une lettre pour chacune</li>
-      <li><mat-icon>verified</mat-icon> Rien d'inventé : chaque résultat dit d'où il vient</li>
-    </ul>
+    <div class="brand"><span class="logo"><mat-icon>explore</mat-icon></span> Orientation · stages et emplois</div>
+    <h1>De ton CV à ta candidature, en quatre étapes</h1>
+    <p>La plateforme lit ton CV, te montre ce que tu sais faire et ce qui manque pour le métier que tu vises,
+      puis les entreprises où postuler — et suit tes candidatures jusqu'à la réponse.</p>
+    <ol class="points">
+      <li><span class="n">1</span> <span><strong>Ton CV</strong> — déposé une fois, mis en forme si tu veux</span></li>
+      <li><span class="n">2</span> <span><strong>Tes atouts</strong> — ce que ton expérience prouve, ce qui manque</span></li>
+      <li><span class="n">3</span> <span><strong>Où postuler</strong> — les entreprises de ton domaine, les plus proches d'abord</span></li>
+      <li><span class="n">4</span> <span><strong>Tes candidatures</strong> — la lettre, l'envoi, les relances</span></li>
+    </ol>
+    <p class="promise"><mat-icon>verified</mat-icon> Rien d'inventé : chaque résultat dit d'où il vient.</p>
   </div>`;
 
 @Component({

@@ -3,8 +3,8 @@
     <div>
       <a mat-button routerLink="/cv" class="back"><mat-icon>arrow_back</mat-icon> Mes CV</a>
       <h1>{{ title || 'CV' }}</h1>
-      <p>Remplis les champs : la mise en page suit le format recommandé. Mets un mot en gras avec
-        <code>**mot**</code>. Les règles du format sont vérifiées à chaque modification.</p>
+      <p>Modifie les champs ou demande à Nemotron : l'aperçu suit. Un mot en gras s'écrit <code>**mot**</code> ;
+        les règles du format sont vérifiées à chaque modification.</p>
     </div>
     <div class="head-actions">
       @if (dirty()) { <span class="chip warn">Non enregistré</span> }
@@ -40,11 +40,16 @@
     <div class="layout">
       <!-- ------------------------------------------------------------ form -->
       <div class="form">
-        <section class="panel chat">
-          <div class="panel-title"><mat-icon>forum</mat-icon> Discuter avec Nemotron</div>
-          <p class="small muted">Dis comment orienter ton CV. Nemotron propose des modifications ; le graphe ESCO lui
-            donne les compétences de ton <strong>métier visé</strong> (champ ci-dessous). Il ne peut rien ajouter
-            que ton CV ou tes réponses ne disent : ce qu'il invente est écarté. Rien n'est appliqué sans ton accord.</p>
+        <nav class="modes" aria-label="Façon de modifier le CV">
+          <button [class.on]="mode() === 'form'" (click)="mode.set('form')"><mat-icon>edit</mat-icon> Modifier les champs</button>
+          <button [class.on]="mode() === 'chat'" (click)="mode.set('chat')"><mat-icon>forum</mat-icon> Discuter avec Nemotron
+            @if (openProposals()) { <span class="badge">{{ openProposals() }}</span> }</button>
+        </nav>
+        <section class="panel chat" [hidden]="mode() !== 'chat'">
+          <p class="small muted">Dis comment orienter ton CV : Nemotron propose des modifications, tu les appliques ou non,
+            et l'aperçu à droite change aussitôt. Il ne peut rien ajouter que ton CV ou tes réponses ne disent.</p>
+          <mat-form-field class="full target" subscriptSizing="dynamic"><mat-label>Métier visé</mat-label>
+            <input matInput [(ngModel)]="targetJob" (ngModelChange)="dirty.set(true)" placeholder="ex. data scientist"></mat-form-field>
           @if (graphInfo(); as g) {
             <div class="graph small"><mat-icon>hub</mat-icon> Métier ESCO : <strong>{{ g.occupation }}</strong> ·
               ton CV couvre {{ g.coverage | percent:'1.0-0' }} de ses compétences essentielles
@@ -104,6 +109,8 @@
             <button mat-flat-button (click)="send()" [disabled]="thinking() || !chatInput.trim()"><mat-icon>send</mat-icon></button>
           </div>
         </section>
+
+        <div class="fields" [hidden]="mode() !== 'form'">
 
         <section class="panel">
           <div class="panel-title">Ce CV</div>
@@ -296,6 +303,7 @@
           }
           <button mat-button (click)="add('extras')"><mat-icon>add</mat-icon> Rubrique</button>
         </section>
+        </div>
       </div>
 
       <!-- --------------------------------------------------------- preview -->

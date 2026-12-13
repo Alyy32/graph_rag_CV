@@ -14,6 +14,7 @@ import { AccountSync } from './core/account-sync';
 import { Auth } from './core/auth';
 import { Profile } from './core/profile';
 import { Status } from './core/status';
+import { Theme } from './core/theme';
 import { SiteHelp } from './shared/site-help';
 
 @Component({
@@ -39,6 +40,7 @@ export class App {
     return false;
   }
   protected readonly status = inject(Status);
+  protected readonly theme = inject(Theme);     // applied on every screen, sign-in included
   protected readonly profile = inject(Profile);
   protected readonly auth = inject(Auth);
   private sync = inject(AccountSync);

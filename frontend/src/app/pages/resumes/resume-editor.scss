@@ -84,3 +84,18 @@ mat-form-field { width: 100%; }
 .photo.empty { display: grid; place-items: center; border-style: dashed; border-color: var(--mat-sys-outline-variant);
   color: var(--mat-sys-outline); }
 .photo-text { flex: 1; min-width: 180px; font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
+
+/* left column: fields or conversation; the preview stays visible on the right */
+.modes { display: flex; gap: 4px; padding: 4px; margin-bottom: 12px; border-radius: 12px;
+  background: var(--mat-sys-surface-container); }
+.modes button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 12px;
+  border: 0; border-radius: 9px; background: transparent; color: var(--mat-sys-on-surface-variant); cursor: pointer;
+  font: var(--mat-sys-label-large); }
+.modes button.on { background: var(--mat-sys-surface); color: var(--mat-sys-primary); box-shadow: var(--mat-sys-level1); }
+.modes mat-icon { font-size: 18px; width: 18px; height: 18px; }
+.badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; display: inline-grid; place-items: center;
+  background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); font: var(--mat-sys-label-small); }
+.chat .target { margin: 6px 0 2px; }
+.chat .turns { max-height: calc(100vh - 360px); min-height: 220px; }
+.fields { display: flex; flex-direction: column; }
+.fields > .panel + .panel { margin-top: var(--gap); }

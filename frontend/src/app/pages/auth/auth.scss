@@ -5,8 +5,11 @@
 .logo { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: rgba(255,255,255,.18); }
 .side h1 { font: var(--mat-sys-display-small); font-weight: 600; margin-bottom: 16px; max-width: 520px; }
 .side p { font: var(--mat-sys-body-large); opacity: .92; max-width: 520px; margin: 0 0 24px; }
-.points { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
-.points li { display: flex; gap: 10px; align-items: center; }
+.points { list-style: none; padding: 0; margin: 0 0 24px; display: flex; flex-direction: column; gap: 14px; max-width: 520px; }
+.points li { display: flex; gap: 12px; align-items: center; }
+.points .n { width: 30px; height: 30px; flex: none; border-radius: 50%; display: grid; place-items: center;
+  background: rgba(255,255,255,.2); font-weight: 600; }
+.promise { display: flex; align-items: center; gap: 8px; opacity: .9; }
 .form-side { display: grid; place-items: center; padding: 32px 20px; background: var(--mat-sys-surface-container-lowest); }
 .card { width: 100%; max-width: 400px; }
 .card h2 { font: var(--mat-sys-headline-small); font-weight: 600; margin-bottom: 4px; }
