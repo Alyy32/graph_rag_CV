@@ -450,12 +450,11 @@ def search_offers(report, target_job: str, departement: str | None = None,
 
 # --------------------------------------------------------------------- CVs
 IMPORT_STEPS = {"text": "Nemotron range ton CV dans les sections",
-                "linkedin": "Lecture de ton export LinkedIn, puis mise en forme des descriptions",
                 "github": "Lecture de tes dépôts GitHub publics, puis une ligne par projet"}
 
 
 def import_resume(report, kind: str, payload, base: dict | None = None) -> dict:
-    """A CV filled from an existing CV, a LinkedIn export or GitHub. Every line
+    """A CV filled from an existing CV (text) or GitHub. Every line
     the model writes is checked against its source; what fails is returned in
     `dropped`, so the student sees what was left out."""
     from src.cv_pipeline import resume_import
@@ -470,8 +469,6 @@ def import_resume(report, kind: str, payload, base: dict | None = None) -> dict:
         encoder = None
     if kind == "text":
         data, dropped = resume_import.from_text(payload, reasoner, encoder)
-    elif kind == "linkedin":
-        data, dropped = resume_import.from_linkedin(payload, reasoner if reasoner.available() else None, encoder)
     else:
         data, dropped = resume_import.from_github(payload, reasoner if reasoner.available() else None,
                                                   encoder=encoder)
@@ -487,7 +484,7 @@ def _pdf_text(data: bytes) -> str:
     try:
         with os.fdopen(handle, "wb") as stream:
             stream.write(data)
-        # page footers of generated PDFs (LinkedIn: "Page 1 of 3", "Page 1 sur 3")
+        # page footers of generated PDFs ("Page 1 of 3", "Page 1 sur 3")
         return re.sub(r"(?im)^\s*page\s+\d+\s+(?:of|sur|de)\s+\d+\s*$", "", pdf_text(name))
     except Exception:                                    # noqa: BLE001 - reported as unreadable
         return ""
@@ -495,13 +492,12 @@ def _pdf_text(data: bytes) -> str:
         Path(name).unlink(missing_ok=True)
 
 
-def import_mix(report, pdfs: list, text: str = "", linkedin: bytes | None = None,
-               github: str = "", base: dict | None = None) -> dict:
+def import_mix(report, pdfs: list, text: str = "", github: str = "", base: dict | None = None) -> dict:
     """One CV from everything the student has: CVs in PDF (their own, the one
-    Indeed or Europass lets them download), pasted text, their LinkedIn export,
-    their GitHub. Sources are read in parallel, then merged in a fixed order --
-    what the student wrote themselves first, LinkedIn next, GitHub last -- so a
-    duplicate keeps the most curated version. Each dropped line says its source."""
+    Indeed or Europass lets them download), pasted text, their GitHub. Sources are
+    read in parallel, then merged in a fixed order -- what the student wrote
+    themselves first, GitHub last -- so a duplicate keeps the most curated
+    version. Each dropped line says its source."""
     from concurrent.futures import ThreadPoolExecutor
 
     from src.cv_pipeline import resume_import
@@ -518,8 +514,6 @@ def import_mix(report, pdfs: list, text: str = "", linkedin: bytes | None = None
         tasks.append((name, lambda data=data, name=name: _from_cv_text(_pdf_text(data), name, reasoner, encoder, online)))
     if (text or "").strip():
         tasks.append(("Texte ajouté", lambda: _from_cv_text(text, "Texte ajouté", reasoner, encoder, online)))
-    if linkedin:
-        tasks.append(("LinkedIn", lambda: resume_import.from_linkedin(linkedin, reasoner if online else None, encoder)))
     if (github or "").strip():
         tasks.append((f"GitHub {github.strip()}", lambda: resume_import.from_github(
             github, reasoner if online else None, encoder=encoder)))
@@ -555,8 +549,6 @@ def _from_cv_text(text: str, label: str, reasoner, encoder, online: bool):
         raise ValueError("aucun texte lisible (PDF scanné ?)")
     if not online:
         raise RuntimeError(f"le modèle {reasoner.model} n'est pas joignable")
-    if resume_import.is_linkedin_pdf(text):
-        return resume_import.from_linkedin_pdf(text, reasoner, encoder)
     return resume_import.from_text(text, reasoner, encoder)
 
 

@@ -16,11 +16,10 @@ PAGES = {
                "Point de départ, étape 1 du menu. L'étudiant dépose son CV en PDF (lu puis supprimé du serveur) ou colle son texte, "
                "et écrit son métier visé. Tout le reste de la plateforme part de ce CV et de ce métier."),
     "cv": ("/cv", "Étape 1 · Mon CV (Mes CV mis en forme)",
-           "Onglet « Mes CV mis en forme » de l'étape 1. Ses CV au format recommandé (une page, jusqu'à 20 CV par étudiant, par exemple un par type de poste). "
+           "Onglet « Mes CV mis en forme » de l'étape 1. Pas de CV ? Le bouton « Crée-le en parlant » ouvre une "
+           "conversation : l'étudiant raconte son parcours (au micro ou au clavier) et l'assistant écrit le CV. Ses CV au format recommandé (une page, jusqu'à 20 CV par étudiant, par exemple un par type de poste). "
            "« Assemble ton CV » crée un CV à partir de plusieurs sources à la fois : CV en PDF (le sien, celui "
-           "qu'Indeed ou Europass laisse télécharger), LinkedIn (le plus simple : sur son profil LinkedIn, "
-           "« Plus » → « Enregistrer au format PDF », puis ajouter ce PDF ; coller l'adresse du profil donne un bouton "
-           "pour l'ouvrir et met le lien dans le CV ; la plateforme ne lit jamais LinkedIn en ligne ; l'archive ZIP des données marche aussi), un nom GitHub, "
+           "qu'Indeed ou Europass laisse télécharger), un nom GitHub, "
            "du texte libre. On peut aussi dupliquer un CV ou repartir du CV analysé."),
     "cv_editor": ("/cv", "Éditeur de CV",
                   "Ouvrir un CV depuis l'étape 1, onglet « Mes CV mis en forme ». À gauche les champs (en-tête, photo facultative, profil, compétences, "
@@ -28,6 +27,7 @@ PAGES = {
                   "le bouton PDF pour télécharger, Enregistrer pour garder. Le panneau « Discuter avec Nemotron » "
                   "oriente le CV vers un métier : il propose des modifications (Appliquer / Ignorer), peut modifier "
                   "tous les champs, les liens et l'espacement, va chercher les projets des autres CV et de GitHub, "
+                  "construit un CV vide à partir de ce que l'étudiant raconte (bouton micro pour parler), "
                   "et refuse ce qui n'est ni dans le CV ni dans ce que l'étudiant a dit."),
     "metiers": ("/metiers", "Étape 2 · Mes atouts (expériences en métiers)",
                 "Onglet de l'étape 2. Chaque expérience du CV reliée à un métier du référentiel européen ESCO (3 039 métiers)."),
@@ -51,9 +51,6 @@ PAGES = {
                      "Lien en bas du menu. Le fonctionnement et les chiffres mesurés de la plateforme (qualité de la recherche, du modèle, temps de réponse)."),
 }
 EXTERNAL = {
-    "linkedin_export": ("https://www.linkedin.com/mypreferences/d/download-my-data",
-                        "LinkedIn : télécharger tes données",
-                        "La page LinkedIn où demander l'archive ZIP de ses données (plus long que le PDF du profil)."),
     "esco": ("https://esco.ec.europa.eu/fr", "Le référentiel ESCO",
              "Le référentiel européen des métiers et compétences utilisé par la plateforme."),
     "annuaire_entreprises": ("https://annuaire-entreprises.data.gouv.fr", "Annuaire des entreprises (État)",
@@ -66,6 +63,7 @@ pas de formations). Tu aides l'étudiant à utiliser le site : où aller, quoi c
 
 Règles :
 - Ne parle QUE des pages et fonctions décrites ci-dessous ; si quelque chose n'existe pas, dis-le simplement.
+- La plateforme ne lit pas LinkedIn : sans CV, l'étudiant crée le sien en parlant à l'assistant (étape 1).
 - Réponds en français, tutoiement, 2 à 5 phrases, concrètes (« va dans Mes CV, clique sur… »).
 - Tiens compte de l'état de l'étudiant (s'il n'a pas encore donné son CV, commence par Mon profil).
 - Donne les liens utiles par leur identifiant dans "links" (1 à 3), pris dans la liste ; jamais d'adresse inventée.
@@ -120,3 +118,5 @@ def answer(question: str, history: list[dict], state: dict, reasoner) -> dict:
 
 
 __all__ = ["answer", "links", "PAGES", "EXTERNAL"]
+
+# LinkedIn is not a source (removed 2026-12-13): the assistant must not send students there.

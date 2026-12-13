@@ -28,10 +28,10 @@ from bson import ObjectId
 from bson.errors import InvalidId
 from fastapi import Cookie, Depends, FastAPI, File, Form, HTTPException, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from backend import accounts, auth, linkedin, runtime, services
+from backend import accounts, auth, runtime, services
 from backend.jobs import jobs
 from backend.metrics import METRICS
 
@@ -219,64 +219,6 @@ def login(request: Login, response: Response):
     response.set_cookie(value=auth.open_session(user), **auth.cookie_settings())
     accounts.log("login", user)
     return auth.public(user)
-
-
-@app.get("/api/auth/providers")
-def auth_providers():
-    """Which outside sign-ins are set up (the buttons the sign-in page shows)."""
-    return {"linkedin": linkedin.enabled()}
-
-
-def _safe_next(path: str | None) -> str:
-    path = (path or "").strip()
-    return path if path.startswith("/") and not path.startswith("//") and "\\" not in path else "/profil"
-
-
-@app.get("/api/auth/linkedin")
-def linkedin_start(suite: str = "/profil"):
-    """To LinkedIn's own sign-in page; the state cookie proves the answer is for this browser."""
-    if not linkedin.enabled():
-        raise HTTPException(404, "La connexion avec LinkedIn n'est pas configurée.")
-    state = linkedin.new_state()
-    response = RedirectResponse(linkedin.authorize_url(state), status_code=302)
-    response.set_cookie(linkedin.STATE_COOKIE, f"{state}|{_safe_next(suite)}", httponly=True, samesite="lax",
-                        path="/api/auth/linkedin", max_age=linkedin.STATE_SECONDS,
-                        secure=auth.cookie_settings()["secure"])
-    return response
-
-
-@app.get("/api/auth/linkedin/callback")
-def linkedin_callback(code: str = "", state: str = "", error: str = "",
-                      og_linkedin_state: Annotated[str | None, Cookie()] = None):
-    """LinkedIn's answer: checked against the state cookie, then the account is opened."""
-    expected, _, target = (og_linkedin_state or "").partition("|")
-    failed = RedirectResponse("/connexion?erreur=linkedin", status_code=302)
-    failed.delete_cookie(linkedin.STATE_COOKIE, path="/api/auth/linkedin")
-    if error or not code or not expected or not secrets_equal(state, expected):
-        return failed
-    try:
-        info = linkedin.profile(code)
-        user, created = linkedin.account_for(info, linkedin.photo_of(info.get("picture", "")))
-    except Exception:                                    # noqa: BLE001 - the student sees a message, not a trace
-        import logging
-        logging.exception("LinkedIn sign-in failed")
-        return failed
-    response = RedirectResponse(_safe_next(target), status_code=302)
-    response.delete_cookie(linkedin.STATE_COOKIE, path="/api/auth/linkedin")
-    response.set_cookie(value=auth.open_session(user), **auth.cookie_settings())
-    accounts.log("register" if created else "login", user, kind="LinkedIn")
-    return response
-
-
-def secrets_equal(a: str, b: str) -> bool:
-    import hmac
-    return hmac.compare_digest(a.encode(), b.encode())
-
-
-@app.get("/api/me/photo")
-def my_photo(user: Me):
-    """The photo the account got from LinkedIn ('' when none), for the CV header."""
-    return {"photo": user.get("photo", ""), "full_name": user.get("full_name", "")}
 
 
 @app.post("/api/auth/logout")
@@ -592,9 +534,8 @@ def create_resume(request: ResumeBody, user: Me):
     elif request.start == "sample":
         data = SAMPLE
     elif request.start in ("blank", "talk") and not data:
-        # what the account already knows goes in the header (LinkedIn: name and photo)
-        data = {"header": {"full_name": user.get("full_name") or user.get("name", ""), "email": user["email"],
-                           "photo": user.get("photo", "")}}
+        # what the account already knows goes in the header
+        data = {"header": {"full_name": user.get("name", ""), "email": user["email"]}}
     created = accounts.create_resume(user, (title or "Nouveau CV").strip(), _resume_data(data), target)
     if created is None:
         raise HTTPException(409, f"{accounts.MAX_RESUMES} CV au plus : supprimes-en un d'abord.")
@@ -633,7 +574,6 @@ class ResumeImport(BaseModel):
     base: dict | None = None                      # the CV being edited, to add to
 
 
-MAX_ZIP_BYTES = 30 * 1024 * 1024
 
 
 @app.post("/api/resumes/import/text")
@@ -654,25 +594,12 @@ def import_resume_github(request: ResumeImport, user: Me):
                       _resume_data(request.base) if request.base else None, owner=str(user["_id"]))
 
 
-@app.post("/api/resumes/import/linkedin")
-async def import_resume_linkedin(user: Me, file: UploadFile = File(...)):
-    """The student's own LinkedIn data export (ZIP), never a scraped profile."""
-    data = await file.read(MAX_ZIP_BYTES + 1)
-    if len(data) > MAX_ZIP_BYTES:
-        raise HTTPException(413, "Archive trop lourde (30 Mo au plus).")
-    if not data.startswith(b"PK"):
-        raise HTTPException(415, "Ce fichier n'est pas une archive ZIP.")
-    accounts.log("resume", user, kind="import LinkedIn")
-    return jobs.start("resume_import", services.import_resume, "linkedin", data, owner=str(user["_id"]))
-
-
 @app.post("/api/resumes/import/mix")
 async def import_resume_mix(user: Me, pdfs: list[UploadFile] = File(default=[]),
-                            linkedin: UploadFile | None = File(None),
                             github: str = Form("", max_length=40), text: str = Form("", max_length=MAX_TEXT)):
     """One CV from several sources at once: CVs in PDF (the student's own, or the
-    one Indeed or Europass lets them download), their LinkedIn export, their
-    GitHub, pasted text. Nothing is fetched that the student did not hand over."""
+    one Indeed or Europass lets them download), their GitHub, pasted text.
+    Nothing is fetched that the student did not hand over."""
     files = []
     for upload in pdfs[:5]:
         data = await upload.read(MAX_PDF_BYTES + 1)
@@ -681,24 +608,10 @@ async def import_resume_mix(user: Me, pdfs: list[UploadFile] = File(default=[]),
         if not data.startswith(b"%PDF"):
             raise HTTPException(415, f"{upload.filename} n'est pas un PDF.")
         files.append(((upload.filename or "CV").rsplit(".", 1)[0], data))
-    archive = None
-    if linkedin is not None and linkedin.filename:
-        archive = await linkedin.read(MAX_ZIP_BYTES + 1)
-        if len(archive) > MAX_ZIP_BYTES:
-            raise HTTPException(413, "Fichier LinkedIn trop lourd (30 Mo au plus).")
-        if archive.startswith(b"%PDF"):
-            # the profile PDF ("Plus" -> "Enregistrer au format PDF"): read like any CV
-            files.append(("LinkedIn (profil PDF)", archive))
-            archive = None
-        elif not archive.startswith(b"PK"):
-            raise HTTPException(415, "Pour LinkedIn, ajoute le PDF de ton profil (Plus → Enregistrer au format PDF) "
-                                     "ou l'archive ZIP de tes données.")
-    if not (files or archive or github.strip() or text.strip()):
+    if not (files or github.strip() or text.strip()):
         raise HTTPException(422, "Ajoute au moins une source.")
-    accounts.log("resume", user, kind="import mixte", count=len(files) + bool(archive) + bool(github.strip())
-                 + bool(text.strip()))
-    return jobs.start("resume_import", services.import_mix, files, text, archive, github,
-                      owner=str(user["_id"]))
+    accounts.log("resume", user, kind="import mixte", count=len(files) + bool(github.strip()) + bool(text.strip()))
+    return jobs.start("resume_import", services.import_mix, files, text, github, owner=str(user["_id"]))
 
 
 MAX_PHOTO_BYTES = 8 * 1024 * 1024

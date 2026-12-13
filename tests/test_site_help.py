@@ -18,9 +18,9 @@ class FakeModel:
 
 
 def test_links_come_only_from_the_known_pages():
-    out = links(["cv", "linkedin_export", "https://phishing.example", "cv", "inconnu", "entreprises", "profil"])
+    out = links(["cv", "github", "https://phishing.example", "cv", "inconnu", "entreprises", "profil"])
     assert out == [{"label": PAGES["cv"][1], "path": "/cv"},
-                   {"label": EXTERNAL["linkedin_export"][1], "url": EXTERNAL["linkedin_export"][0]},
+                   {"label": EXTERNAL["github"][1], "url": EXTERNAL["github"][0]},
                    {"label": PAGES["entreprises"][1], "path": "/entreprises"}]
 
 

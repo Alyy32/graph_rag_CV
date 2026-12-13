@@ -1,16 +1,17 @@
 """Fill a CV (resume.py's structure) from what the student already has.
 
-Three sources, one rule: **nothing is added that the source does not say.**
+Two sources, one rule: **nothing is added that the source does not say.**
 
   * from_text()     -- an existing CV (PDF text or pasted): the language model
                        sorts it into the sections;
-  * from_linkedin() -- the student's own LinkedIn data export (a ZIP of CSV
-                       files, downloaded from LinkedIn's settings -- never
-                       scraped): fields are read by code, the model only turns
-                       descriptions into bullets and groups skills *by number*;
   * from_github()   -- public repositories through GitHub's public API: the
                        model writes one line per project from its description
                        and README.
+
+(LinkedIn was a source and was removed on 2026-12-13: LinkedIn lets no one read a
+profile automatically except verified partners, and asking students for an export
+or a PDF of it was too much for most of them. A student without a CV builds it by
+talking to the assistant instead -- resume_agent.py.)
 
 Every line the model writes is checked against its source by supported():
 its numbers must appear in the source, and most of its words too. A line that
@@ -18,14 +19,11 @@ fails is dropped and reported -- the student sees what was left out and why.
 """
 from __future__ import annotations
 
-import csv
-import io
 import json
 import re
 import unicodedata
 import urllib.parse
 import urllib.request
-import zipfile
 
 from src.cv_pipeline.resume import EMPTY, normalize
 
@@ -317,138 +315,6 @@ def polish(reasoner, descriptions: list[str], limits: list[int], skills: list[st
     return bullets, groups, profile
 
 
-# --------------------------------------------------------------- LinkedIn
-EN_MONTHS = {"jan": "janv.", "feb": "févr.", "mar": "mars", "apr": "avr.", "may": "mai", "jun": "juin",
-             "jul": "juil.", "aug": "août", "sep": "sept.", "oct": "oct.", "nov": "nov.", "dec": "déc."}
-LANGUAGES = {"french": "Français", "english": "Anglais", "arabic": "Arabe", "spanish": "Espagnol",
-             "german": "Allemand", "italian": "Italien", "portuguese": "Portugais", "chinese": "Chinois"}
-LEVELS = {"native": "langue maternelle", "bilingual": "bilingue", "full professional": "courant",
-          "professional working": "professionnel", "limited working": "intermédiaire",
-          "elementary": "notions"}
-
-
-# ------------------------------------------------- LinkedIn profile PDF
-LI_URL = re.compile(r"(?:https?://)?(?:[a-z]{2,3}\.)?linkedin\.com/in/([A-Za-z0-9%_-]+)")
-LI_PDF_LEVELS = {"native or bilingual": "langue maternelle ou bilingue", "full professional": "courant",
-                 "professional working": "professionnel", "limited working": "intermédiaire",
-                 "elementary": "notions"}
-
-
-def is_linkedin_pdf(text: str) -> bool:
-    """The PDF LinkedIn makes of a profile ("Plus" -> "Enregistrer au format PDF")."""
-    return bool(LI_URL.search(_rejoin_url(text))) and "(LinkedIn)" in text
-
-
-def _rejoin_url(text: str) -> str:
-    # a long profile address is wrapped in the sidebar: "linkedin.com/in/camille-" + "martin"
-    return re.sub(r"(linkedin\.com/in/[A-Za-z0-9%_-]*-)\s*\n\s*([A-Za-z0-9%_-])", r"\1\2", text or "")
-
-
-def from_linkedin_pdf(text: str, reasoner, encoder=None) -> tuple[dict, list]:
-    """A LinkedIn profile PDF: read like any CV, then the two things it says its
-    own way -- the profile address (added as a link) and English language levels."""
-    text = _rejoin_url(text)
-    resume, dropped = from_text(text, reasoner, encoder)
-    found = LI_URL.search(text)
-    links = resume["header"]["links"]
-    if found and not any("linkedin.com" in link["url"] for link in links) and len(links) < 4:
-        links.append({"label": "LinkedIn", "url": f"https://www.linkedin.com/in/{found.group(1)}"})
-    for extra in resume["extras"]:
-        if _fold(extra["label"]) == "langues":
-            for english, french in LI_PDF_LEVELS.items():
-                extra["text"] = re.sub(rf"\(\s*{english}\s*\)", f"({french})", extra["text"], flags=re.I)
-    return normalize(resume), dropped
-
-
-def _li_date(value: str) -> str:
-    value = (value or "").strip()
-    m = re.match(r"([A-Za-z]{3})[a-z]*\.? (\d{4})", value)
-    if m:
-        return f"{EN_MONTHS.get(m.group(1).lower(), m.group(1))} {m.group(2)}"
-    m = re.search(r"\d{4}", value)
-    return m.group(0) if m else ""
-
-
-def _li_range(start: str, end: str) -> str:
-    a, b = _li_date(start), _li_date(end) or ("présent" if _li_date(start) else "")
-    return f"{a} – {b}" if a and b and a != b else a
-
-
-def _csv(archive: zipfile.ZipFile, name: str, key: str) -> list[dict]:
-    """Rows of one CSV of the export. Some files start with notes before the header."""
-    match = next((n for n in archive.namelist() if n.lower().endswith(name.lower())), None)
-    if not match:
-        return []
-    text = archive.read(match).decode("utf-8-sig", errors="replace")
-    lines = text.splitlines()
-    start = next((i for i, line in enumerate(lines) if key in line), None)
-    if start is None:
-        return []
-    return [{k.strip(): (v or "").strip() for k, v in row.items() if k}
-            for row in csv.DictReader(io.StringIO("\n".join(lines[start:])))]
-
-
-def from_linkedin(data: bytes, reasoner=None, encoder=None) -> tuple[dict, list]:
-    """The student's LinkedIn export (ZIP). Fields come from the CSV files;
-    the model only writes bullets from each description and groups skills."""
-    try:
-        archive = zipfile.ZipFile(io.BytesIO(data))
-    except zipfile.BadZipFile:
-        raise ValueError("Ce fichier n'est pas une archive ZIP.") from None
-    profile = (_csv(archive, "Profile.csv", "First Name") or [{}])[0]
-    positions = _csv(archive, "Positions.csv", "Company Name")
-    education = _csv(archive, "Education.csv", "School Name")
-    skills = [r["Name"] for r in _csv(archive, "Skills.csv", "Name") if r.get("Name")][:40]
-    languages = _csv(archive, "Languages.csv", "Name")
-    certifications = _csv(archive, "Certifications.csv", "Name")
-    projects = _csv(archive, "Projects.csv", "Title")
-    emails = _csv(archive, "Email Addresses.csv", "Email Address")
-    phones = _csv(archive, "PhoneNumbers.csv", "Number")
-    if not (profile or positions or education):
-        raise ValueError("Aucun fichier LinkedIn reconnu (Profile.csv, Positions.csv…) dans cette archive.")
-
-    positions, projects = positions[:4], projects[:4]
-    descriptions = [p.get("Description", "") for p in positions] + [p.get("Description", "") for p in projects]
-    limits = [3] * len(positions) + [2] * len(projects)
-    dropped: list = []
-    bullets, groups, summary = polish(reasoner, descriptions, limits, skills, profile.get("Summary", ""), dropped,
-                                      encoder)
-
-    primary = next((e for e in emails if e.get("Primary", "").lower() == "yes"), emails[0] if emails else {})
-    headline = profile.get("Headline", "")
-    title, _, specialty = headline.partition("|")
-    resume = {
-        "header": {"full_name": f"{profile.get('First Name', '')} {profile.get('Last Name', '')}".strip(),
-                   "title": title.strip(), "specialty": specialty.strip(),
-                   "location": profile.get("Geo Location", ""), "email": primary.get("Email Address", ""),
-                   "phone": (phones[0].get("Number", "") if phones else ""),
-                   "links": [{"label": "LinkedIn", "url": ""}]},
-        "profile": summary,
-        "skills": groups,
-        "experience": [{"role": p.get("Title", ""), "organization": p.get("Company Name", ""),
-                        "place": p.get("Location", ""), "dates": _li_range(p.get("Started On"), p.get("Finished On")),
-                        "bullets": bullets[i]} for i, p in enumerate(positions)],
-        "projects": [{"title": p.get("Title", ""), "dates": _li_range(p.get("Started On"), p.get("Finished On")),
-                      "bullets": bullets[len(positions) + i]} for i, p in enumerate(projects)],
-        "education": [{"school": e.get("School Name", ""), "degree": e.get("Degree Name", ""),
-                       "dates": _li_range(e.get("Start Date"), e.get("End Date")),
-                       "details": e.get("Notes", "")[:160]} for e in education[:3]],
-        "extras": [],
-    }
-    if certifications:
-        resume["extras"].append({"label": "Certifications" if len(certifications) > 1 else "Certification",
-                                 "text": " · ".join(f"{c['Name']}" + (f" ({c['Authority']})" if c.get("Authority") else "")
-                                                    for c in certifications[:3])})
-    if languages:
-        def level(text):
-            text = (text or "").lower()
-            return next((v for k, v in LEVELS.items() if k in text), "")
-        resume["extras"].append({"label": "Langues", "text": " · ".join(
-            LANGUAGES.get(l["Name"].lower(), l["Name"]) + (f" ({level(l.get('Proficiency'))})" if level(l.get("Proficiency")) else "")
-            for l in languages[:5])})
-    return normalize(resume), dropped
-
-
 # ----------------------------------------------------------------- GitHub
 GITHUB_API = "https://api.github.com"
 USERNAME = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$")
@@ -572,8 +438,8 @@ def _project_text(item: dict) -> str:
 def merge(base: dict | None, extra: dict, encoder=None) -> dict:
     """Add an import to a CV without overwriting what is already there.
 
-    The same entry seen in two sources (an internship in the PDF and on
-    LinkedIn) is kept once: the first source wins, the second only fills the
+    The same entry seen in two sources (an internship in the PDF and in
+    pasted text) is kept once: the first source wins, the second only fills the
     fields the first left empty. A skill already listed in any category is not
     listed again."""
     out, extra = normalize(base), normalize(extra)
@@ -647,4 +513,4 @@ def tidy_skills(resume: dict, most: int = 5) -> dict:
     return out
 
 
-__all__ = ["from_text", "from_linkedin", "from_github", "merge", "tidy_skills", "Source", "EMPTY"]
+__all__ = ["from_text", "from_github", "merge", "tidy_skills", "Source", "EMPTY"]

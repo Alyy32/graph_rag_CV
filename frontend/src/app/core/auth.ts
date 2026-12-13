@@ -5,7 +5,6 @@ import { catchError, firstValueFrom, of, tap, throwError } from 'rxjs';
 
 export interface User {
   id: string; email: string; name: string; role: 'student' | 'admin'; keep_cv: boolean; created_at: string;
-  linkedin?: boolean; has_photo?: boolean;
 }
 
 /**

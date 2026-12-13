@@ -5,7 +5,6 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
-import { LinkedInButton } from '../../shared/linkedin-button';
 
 import { errorText } from '../../core/api';
 import { Auth } from '../../core/auth';
@@ -27,7 +26,7 @@ export const AUTH_SIDE = `
 
 @Component({
   selector: 'app-login',
-  imports: [FormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, LinkedInButton],
+  imports: [FormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule],
   template: `
     <div class="screen">
       ${AUTH_SIDE}
@@ -35,11 +34,7 @@ export const AUTH_SIDE = `
         <form class="card" (submit)="$event.preventDefault(); submit()">
           <h2>Connexion</h2>
           <p class="lead">Content de te revoir.</p>
-          @if (erreur() === 'linkedin') {
-            <div class="notice bad"><mat-icon>error</mat-icon>La connexion avec LinkedIn n'a pas abouti. Réessaie, ou connecte-toi avec ton e-mail.</div>
-          }
           @if (error()) { <div class="notice bad"><mat-icon>error</mat-icon>{{ error() }}</div> }
-          <app-linkedin-button [suite]="suite()" />
           <mat-form-field appearance="outline">
             <mat-label>Adresse e-mail</mat-label>
             <input matInput type="email" name="email" autocomplete="email" required [(ngModel)]="email">
@@ -63,7 +58,6 @@ export class LoginPage {
   private auth = inject(Auth);
   private router = inject(Router);
   readonly suite = input<string>('/profil');
-  readonly erreur = input<string>('');
   protected email = '';
   protected password = '';
   protected readonly show = signal(false);

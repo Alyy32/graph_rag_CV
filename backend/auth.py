@@ -70,7 +70,6 @@ def public(user: dict) -> dict:
     """What the interface may know about an account."""
     return {"id": str(user["_id"]), "email": user["email"], "name": user.get("name", ""),
             "role": user.get("role", "student"), "keep_cv": bool(user.get("keep_cv")),
-            "linkedin": bool(user.get("linkedin")), "has_photo": bool(user.get("photo")),
             "created_at": user["created_at"].isoformat() if user.get("created_at") else None}
 
 

@@ -37,7 +37,7 @@ import { RouterLink } from '@angular/router';
             <strong>NVIDIA Nemotron</strong>, par l'API de NVIDIA. Évite d'y mettre des données sensibles
             (santé, numéro de sécurité sociale…).</li>
           <li>Si tu donnes ton nom GitHub, la plateforme lit tes dépôts <strong>publics</strong> par l'API de GitHub.
-            LinkedIn n'est jamais lu en ligne : seulement le PDF ou l'archive que tu télécharges toi-même.</li>
+            La plateforme ne lit pas LinkedIn.</li>
         </ul>
       </section>
 

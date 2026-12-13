@@ -6,7 +6,6 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
-import { LinkedInButton } from '../../shared/linkedin-button';
 
 import { errorText } from '../../core/api';
 import { Auth } from '../../core/auth';
@@ -14,7 +13,7 @@ import { AUTH_SIDE } from './login';
 
 @Component({
   selector: 'app-register',
-  imports: [FormsModule, RouterLink, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, LinkedInButton],
+  imports: [FormsModule, RouterLink, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule],
   template: `
     <div class="screen">
       ${AUTH_SIDE}
@@ -22,7 +21,6 @@ import { AUTH_SIDE } from './login';
         <form class="card" (submit)="$event.preventDefault(); submit()">
           <h2>Créer ton compte</h2>
           <p class="lead">Ton profil et tes candidatures te suivent d'un ordinateur à l'autre.</p>
-          <app-linkedin-button [suite]="suite()" />
           @if (error()) { <div class="notice bad"><mat-icon>error</mat-icon>{{ error() }}</div> }
           <mat-form-field appearance="outline">
             <mat-label>Prénom (facultatif)</mat-label>

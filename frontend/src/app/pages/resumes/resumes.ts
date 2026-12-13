@@ -52,7 +52,7 @@ import { CV_TABS, SectionTabs } from '../../shared/section-tabs';
     <div class="panel import">
       <div class="panel-title"><mat-icon>merge</mat-icon> Assemble ton CV à partir de tout ce que tu as</div>
       <p class="small muted">Ajoute une ou plusieurs sources, puis crée le CV en un clic. Nemotron range tout
-        dans le format recommandé et fusionne les doublons (le même stage vu sur LinkedIn et dans ton PDF
+        dans le format recommandé et fusionne les doublons (le même stage vu dans deux sources
         n'apparaît qu'une fois). Il n'ajoute rien : chaque ligne qu'il écrit est comparée à sa source, et ce
         qui n'y figure pas est écarté — tu verras quoi.</p>
 
@@ -68,30 +68,6 @@ import { CV_TABS, SectionTabs } from '../../shared/section-tabs';
           </div>
           <button mat-stroked-button (click)="pdfInput.click()" [disabled]="importing() || pdfs().length >= 5">Ajouter</button>
           <input #pdfInput type="file" accept=".pdf,application/pdf" multiple hidden (change)="addPdfs($event)">
-        </div>
-
-        <div class="source" [class.on]="linkedin()">
-          <mat-icon>work</mat-icon>
-          <div class="what"><strong>LinkedIn</strong>
-            <span class="small muted">Le plus simple : sur ton profil LinkedIn, clique sur <strong>Plus</strong> →
-              <strong>Enregistrer au format PDF</strong>, puis ajoute ce PDF ici (immédiat). L'archive ZIP de tes
-              données marche aussi. Ton profil n'est jamais lu en ligne.</span>
-            <mat-form-field subscriptSizing="dynamic" class="li-field">
-              <mat-label>Adresse de ton profil (facultatif)</mat-label>
-              <input matInput [(ngModel)]="linkedinUrl" placeholder="https://www.linkedin.com/in/ton-profil" [disabled]="importing()">
-            </mat-form-field>
-            @if (linkedinProfile(); as url) {
-              <span class="small">
-                <a mat-button [href]="url" target="_blank" rel="noopener"><mat-icon>open_in_new</mat-icon> Ouvrir mon profil</a>
-                puis <strong>Plus → Enregistrer au format PDF</strong>, et ajoute le PDF avec le bouton à droite.
-                Le lien sera mis dans ton CV.</span>
-            }
-            @if (linkedin(); as f) {
-              <span class="chip">{{ f.name }} <mat-icon class="x" (click)="linkedin.set(null)">close</mat-icon></span>
-            }
-          </div>
-          <button mat-stroked-button (click)="zipInput.click()" [disabled]="importing()">{{ linkedin() ? 'Changer' : 'Ajouter' }}</button>
-          <input #zipInput type="file" accept=".pdf,application/pdf,.zip,application/zip" hidden (change)="setLinkedin($event)">
         </div>
 
         <div class="source" [class.on]="github.trim()">
@@ -191,7 +167,6 @@ import { CV_TABS, SectionTabs } from '../../shared/section-tabs';
 .source > mat-icon { color: var(--mat-sys-primary); margin-top: 2px; }
 .what { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .what .chip { align-self: flex-start; }
-.li-field { width: 100%; max-width: 360px; margin-top: 6px; }
 .x { font-size: 16px; width: 16px; height: 16px; cursor: pointer; }
 .gh-field { width: 170px; }
 .text-field { flex: 1.4; }
@@ -222,7 +197,7 @@ export class ResumesPage {
     });
   }
 
-  /** A CV with only what the account knows (name, e-mail, LinkedIn photo), opened on the conversation. */
+  /** A CV with only what the account knows (name, e-mail), opened on the conversation. */
   protected startTalking() {
     this.busy.set(true);
     this.api.createResume('talk', 'Mon CV').subscribe({
@@ -241,16 +216,9 @@ export class ResumesPage {
 
   // ------------------------------------------------------------ imports
   protected readonly pdfs = signal<File[]>([]);
-  protected readonly linkedin = signal<File | null>(null);
   protected text = '';
-  protected linkedinUrl = '';
-  /** The student's own profile address, cleaned: opened in their browser, put in the CV. */
-  protected linkedinProfile() {
-    const found = this.linkedinUrl.trim().match(/linkedin\.com\/in\/([A-Za-z0-9%_-]+)/);
-    return found ? `https://www.linkedin.com/in/${found[1]}` : '';
-  }
   protected count() {
-    return this.pdfs().length + (this.linkedin() ? 1 : 0) + (this.github.trim() ? 1 : 0) + (this.text.trim() ? 1 : 0);
+    return this.pdfs().length + (this.github.trim() ? 1 : 0) + (this.text.trim() ? 1 : 0);
   }
 
   protected addPdfs(event: Event) {
@@ -261,18 +229,13 @@ export class ResumesPage {
   }
   protected removePdf(i: number) { this.pdfs.update(list => list.filter((_, j) => j !== i)); }
 
-  protected setLinkedin(event: Event) {
-    const input = event.target as HTMLInputElement;
-    this.linkedin.set(input.files?.[0] ?? null);
-    input.value = '';
-  }
 
   /** Every source at once, merged into one new CV. */
   protected assemble() {
-    const names = [...this.pdfs().map(f => f.name.replace(/\.pdf$/i, '')), this.linkedin() ? 'LinkedIn' : '',
+    const names = [...this.pdfs().map(f => f.name.replace(/\.pdf$/i, '')),
                    this.github.trim() ? 'GitHub' : ''].filter(Boolean);
     const title = names.length ? `CV (${names.join(' + ')})` : 'CV importé';
-    this.run(this.api.importResumeMix(this.pdfs(), this.linkedin(), this.github.trim(), this.text), title);
+    this.run(this.api.importResumeMix(this.pdfs(), this.github.trim(), this.text), title);
   }
 
   /** Follow the import, then save it as a new CV and open it with what was left out. */
@@ -287,11 +250,6 @@ export class ResumesPage {
         }
         const result = state.result;
         if (state.status !== 'done' || !result) return;
-        const url = this.linkedinProfile();
-        const links = result.data.header.links;
-        if (url && !links.some(l => l.url.includes('linkedin.com')) && links.length < 4) {
-          links.push({ label: 'LinkedIn', url });
-        }
         this.api.createResume('blank', title, null, result.data).subscribe({
           next: created => {
             this.importing.set(false);

@@ -15,7 +15,6 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Subject, debounceTime, switchMap, catchError, of } from 'rxjs';
 
 import { Api, errorText } from '../../core/api';
-import { Auth } from '../../core/auth';
 import { FormatIssue, Resume, ResumeData, ResumeGraphContext, ResumeProposal } from '../../core/models';
 
 interface ChatTurn {
@@ -101,16 +100,6 @@ export class ResumeEditorPage {
   }
   protected readonly reserve = signal<{ id: string; origin: string; title: string }[]>([]);
   protected reserveTitles() { return this.reserve().map(r => `${r.title} (${r.origin})`).join(' · '); }
-  protected readonly auth = inject(Auth);
-
-  /** The photo LinkedIn gave the account (signed in with LinkedIn). */
-  protected useLinkedInPhoto() {
-    this.api.myPhoto().subscribe({
-      next: r => { if (this.d && r.photo) { this.d.header.photo = r.photo; this.changed(); } },
-      error: e => this.snack.open(errorText(e), 'OK', { duration: 6000 }),
-    });
-  }
-
   // ------------------------------------------------------------ talking (no file needed)
   /** The browser's own speech recognition (Chrome, Edge): what is said lands in the message box. */
   private readonly Recognition = (window as unknown as { SpeechRecognition?: new () => SpeechLike;
@@ -155,7 +144,7 @@ export class ResumeEditorPage {
     'Oriente mon CV vers le développement : va chercher ce que j’ai fait en dev (autres CV, GitHub).',
     'Oriente mon CV vers un stage de data scientist et garde mes 4 projets les plus pertinents.',
     'Raccourcis les lignes trop longues et mets en gras les outils importants.',
-    'Resserre l’espacement et ajoute mon lien LinkedIn : https://www.linkedin.com/in/mon-profil',
+    'Resserre l’espacement et ajoute le lien de mon portfolio : https://mon-portfolio.fr',
     'Adapte mon CV pour une entreprise qui fait de l’IA générative.',
   ];
 

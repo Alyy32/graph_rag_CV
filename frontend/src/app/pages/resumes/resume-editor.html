@@ -19,7 +19,7 @@
         <div class="panel-title"><mat-icon>verified_user</mat-icon> Écarté car absent de ta source
           <button mat-icon-button (click)="dropped.set([])" matTooltip="Fermer"><mat-icon>close</mat-icon></button></div>
         <p class="small muted">Nemotron a proposé ces lignes, mais leurs chiffres, leurs noms ou leur sens ne
-          se retrouvent pas dans {{ importedFrom() === 'github' ? 'tes dépôts GitHub' : importedFrom() === 'linkedin' ? 'ton export LinkedIn' : importedFrom() === 'mix' ? 'la source indiquée' : 'ton CV' }}.
+          se retrouvent pas dans {{ importedFrom() === 'github' ? 'tes dépôts GitHub' : importedFrom() === 'mix' ? 'la source indiquée' : 'ton CV' }}.
           Elles ne sont pas dans le CV ; ajoute-les toi-même si elles sont vraies.</p>
         <ul>@for (x of dropped(); track $index) {
           <li>@if (x.source) { <span class="chip">{{ x.source }}</span> }{{ x.text }}</li> }</ul>
@@ -150,9 +150,6 @@
               <div class="photo empty"><mat-icon>person</mat-icon></div>
               <div class="photo-text">Photo facultative : en France elle n'est pas exigée, beaucoup d'écoles conseillent de s'en passer.</div>
               <button mat-stroked-button (click)="photoInput.click()" [disabled]="uploading()"><mat-icon>add_a_photo</mat-icon> Ajouter une photo</button>
-              @if (auth.user()?.has_photo) {
-                <button mat-button (click)="useLinkedInPhoto()"><mat-icon>account_circle</mat-icon> Ma photo LinkedIn</button>
-              }
             }
             <input #photoInput type="file" accept="image/*" hidden (change)="addPhoto(photoInput)">
           </div>

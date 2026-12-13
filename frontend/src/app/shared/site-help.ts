@@ -49,7 +49,7 @@ interface HelpTurn { role: 'user' | 'assistant'; content: string; links?: HelpLi
         </div>
         <form class="ask" (ngSubmit)="ask()">
           <mat-form-field subscriptSizing="dynamic" class="grow">
-            <input matInput [(ngModel)]="input" name="q" placeholder="Comment importer mon LinkedIn ?" maxlength="1000">
+            <input matInput [(ngModel)]="input" name="q" placeholder="Comment créer mon CV sans fichier ?" maxlength="1000">
           </mat-form-field>
           <button mat-icon-button type="submit" [disabled]="thinking() || !input.trim()" aria-label="Envoyer"><mat-icon>send</mat-icon></button>
         </form>
@@ -92,7 +92,7 @@ export class SiteHelp {
   protected input = '';
   protected readonly examples = [
     'Par où je commence ?',
-    'Comment créer un CV à partir de mon LinkedIn et de mon GitHub ?',
+    'Je n’ai pas de CV : comment je fais ?',
     'Comment trouver des entreprises et leur envoyer une candidature ?',
   ];
 
