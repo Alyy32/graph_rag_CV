@@ -177,6 +177,11 @@
       @if (c.related_jobs.length) {
         <div class="small muted">Complété par les entreprises de métiers proches : {{ c.related_jobs.join(', ') }}.</div>
       }
+      @if (c.suggested_sectors?.length) {
+        <div class="small muted" matTooltip="Ces secteurs ne viennent pas de la table officielle ESCO–NACE : le modèle de recherche (affiné sur des CV) les juge proches du métier.">
+          <mat-icon class="tiny">auto_awesome</mat-icon> Secteurs ajoutés par le modèle :
+          @for (s of c.suggested_sectors; track s.code; let last = $last) { {{ s.label }} ({{ s.code }})@if (!last) {, } }</div>
+      }
       <div class="cat-filter">
         @for (f of levelFilters; track f.value) {
           <button mat-button [class.on]="catLevel() === f.value" (click)="catLevel.set(f.value)">{{ f.label }}</button>
@@ -190,6 +195,7 @@
               <td><span class="lvl" [class]="'lvl l' + r.level">{{ levelName(r.level) }}</span></td>
               <td><strong>{{ r.name }}</strong>
                 @if (r.related) { <div class="small muted">métier proche : {{ r.occupation }}</div> }
+                @if (r.suggested_sector) { <div class="small muted">secteur proposé par le modèle : {{ r.suggested_sector }}</div> }
                 <div class="small muted">NAF {{ r.naf }}</div></td>
               <td>{{ r.town }}@if (r.departement) { ({{ r.departement }}) }
                 @if (r.distance_km !== null) { <div class="small muted">{{ r.distance_km }} km</div> }</td>

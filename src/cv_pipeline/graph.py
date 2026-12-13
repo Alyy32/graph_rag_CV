@@ -323,6 +323,14 @@ class EscoGraph:
             occupations=list(occupations), exclude=list(exclude), limit=limit,
             departement=departement or None)
 
+    def occupation_text(self, occupation_uri: str) -> tuple[str, str]:
+        """(French title, French description) of an occupation."""
+        if self._driver is None:
+            return "", ""
+        rows = self._run("MATCH (o:ESCO:Occupation {uri: $uri}) RETURN o.preferredLabel_fr AS t, "
+                         "coalesce(o.description_fr, o.definition_fr, '') AS d", uri=occupation_uri)
+        return (rows[0]["t"] or "", rows[0]["d"] or "") if rows else ("", "")
+
     def sectors_for(self, occupation_uri: str) -> list:
         """The sectors an occupation works in, each with its label and NAF codes."""
         if self._driver is None:

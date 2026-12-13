@@ -1016,25 +1016,41 @@ class CompanyRecommender:
         return self.graph.upsert_companies(result["leads"])
 
     # ------------------------------------------------------------ catalogue
-    def sector_tiers(self, job: dict, encoder=None) -> list[list[str]]:
+    def suggested_sectors(self, job: dict, encoder=None) -> dict:
+        """{NAF code: label} the retriever adds to the job's official sectors (sector_suggest.py)."""
+        if encoder is None or not hasattr(self.graph, "occupation_text"):
+            return {}
+        from src.cv_pipeline.sector_suggest import suggest
+        title, description = self.graph.occupation_text(job["uri"])
+        try:
+            found = suggest(title or job.get("title", ""), description, encoder)
+        except Exception:                                # noqa: BLE001 - the official sectors still work
+            return {}
+        return {s["code"]: s["label"] for s in found}
+
+    def sector_tiers(self, job: dict, encoder=None, suggested: dict | None = None) -> list[list[str]]:
         """The job's NAF codes in two tiers: its most relevant sectors, then the rest.
 
         The ESCO-NACE crosswalk is broad for some jobs -- "chemical engineer" is
         linked to all 22 manufacturing sectors, coffee roasting included -- so
         when a job has more than a few sectors, the fine-tuned retriever ranks
-        them by how close their label is to the job, and the closest come first."""
+        them by how close their label is to the job, and the closest come first.
+        It is narrow for others ("mechanical engineer": engineering firms only),
+        so the sectors the retriever suggests (`suggested`) join the first tier."""
+        extra = sorted(suggested or {})
         sectors = self.graph.sectors_for(job["uri"]) if hasattr(self.graph, "sectors_for") else []
         if not sectors:
-            return [self.graph.naf_codes_for([job["uri"]])]
+            codes = self.graph.naf_codes_for([job["uri"]])
+            return [sorted(set(codes) | set(extra))]
         if len(sectors) <= FEW_SECTORS or encoder is None:
-            return [sorted({c for s in sectors for c in s["naf"]})]
+            return [sorted({c for s in sectors for c in s["naf"]} | set(extra))]
         texts = [f"query: {job.get('title', '')}"] + [f"query: {s['label'] or s['code']}" for s in sectors]
         vectors = encoder.encode(texts, normalize_embeddings=True, convert_to_numpy=True)
         scores = vectors[1:] @ vectors[0]
         ranked = sorted(zip(scores.tolist(), sectors), key=lambda x: -x[0])
         best = ranked[0][0]
         top = [s for score, s in ranked if score >= best - SECTOR_MARGIN][:TOP_SECTORS]
-        first = sorted({c for s in top for c in s["naf"]})
+        first = sorted({c for s in top for c in s["naf"]} | set(extra))
         rest = sorted({c for s in sectors for c in s["naf"]} - set(first))
         return [first, rest] if rest else [first]
 
@@ -1066,10 +1082,16 @@ class CompanyRecommender:
         jobs += [{"uri": r["uri"], "title": r["title"], "related": True}
                  for r in self.graph.related_occupations(target["uri"], limit=6) if r["jaccard"] >= RELATED_JACCARD]
         pool, seen, used = [], set(), set()
+        added = {}
         for job in jobs:
             if job["related"] and len(pool) >= minimum:
                 break
-            for tier, tier_codes in enumerate(self.sector_tiers(job, encoder)):
+            suggested = self.suggested_sectors(job, encoder)
+            official = set(self.graph.naf_codes_for([job["uri"]]))
+            job["suggested"] = {c: l for c, l in suggested.items() if c not in official}
+            if not job["related"]:
+                added = job["suggested"]
+            for tier, tier_codes in enumerate(self.sector_tiers(job, encoder, job["suggested"])):
                 codes = [c for c in tier_codes if c not in used]
                 used.update(codes)
                 if not codes or (tier and len(pool) >= POOL):
@@ -1090,6 +1112,7 @@ class CompanyRecommender:
                 "levels": {str(n): sum(r["level"] == n for r in rows) for n in (1, 2, 3)},
                 "bands": {BANDS[n]: sum(r["band"] == n for r in rows) for n in range(len(BANDS))},
                 "related_jobs": sorted({r["occupation"] for r in rows if r["related"]}),
+                "suggested_sectors": [{"code": c, "label": l} for c, l in sorted(added.items())],
                 "centre": near, "companies": rows[start:start + per_page]}
 
     def _graph_catalogue(self, target, departement, page, per_page):
@@ -1138,6 +1161,7 @@ def catalogue_row(job: dict, firm: dict, known: dict | None, departement: str | 
            "naf": office.get("activite_principale") or firm.get("activite_principale") or "",
            "level": level, "band": band_of(firm, departement), "related": job["related"], "occupation": job["title"],
            "tier": job.get("tier", 0),
+           "suggested_sector": (job.get("suggested") or {}).get(office.get("activite_principale") or ""),
            "email": email, "email_kind": known.get("email_kind", ""), "website": known.get("website", ""),
            "apply_page": known.get("source_page", ""), "official_page": official_page(firm["siren"]), "mailto": ""}
     if email:

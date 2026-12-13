@@ -132,3 +132,49 @@ def test_the_catalogue_pages(base):
     out = CompanyRecommender(FakeGraph()).catalogue({"uri": "job:dev", "title": "dev"}, None, page=2, per_page=2,
                                                      base=base)
     assert out["pages"] == 2 and len(out["companies"]) == 1
+
+
+# ------------------------------------------------------ sectors the retriever suggests
+class WordEncoder:
+    """Texts -> vectors by the words they contain: enough to rank labels."""
+    WORDS = ["mécanique", "machines", "ingénierie", "chimie", "cuisine"]
+
+    def encode(self, texts, normalize_embeddings=True, convert_to_numpy=True, batch_size=64):
+        import numpy as np
+        out = []
+        for text in texts:
+            v = np.array([float(w in text.lower()) for w in self.WORDS]) + 1e-3
+            out.append(v / np.linalg.norm(v))
+        return np.array(out)
+
+
+def test_the_retriever_suggests_the_closest_labels_only():
+    from src.cv_pipeline.sector_suggest import suggest
+    labels = [("25.62B", "Mécanique industrielle"), ("28.99B", "Fabrication de machines spécialisées"),
+              ("71.12B", "Ingénierie, études techniques"), ("56.10A", "Restauration traditionnelle (cuisine)"),
+              ("20.14Z", "Industrie de la chimie organique")]
+    found = suggest("ingénieur mécanicien", "Conçoit des machines et systèmes de mécanique.", WordEncoder(), labels)
+    assert [s["code"] for s in found] == ["25.62B", "28.99B"]                 # nothing about cooking or chemistry
+    assert suggest("", "", WordEncoder(), labels) == [] and suggest("x", "", None, labels) == []
+
+
+def test_suggested_sectors_bring_their_companies_with_a_label(base, monkeypatch):
+    from src.cv_pipeline import sector_suggest
+    from src.cv_pipeline.companies import CompanyRecommender
+
+    class Graph(FakeGraph):
+        def occupation_text(self, uri):
+            return "développeur", ""
+
+        def sectors_for(self, uri):
+            return [{"code": "J62", "label": "Programmation", "naf": ["62.01Z", "62.02A"]}]
+
+    monkeypatch.setattr(sector_suggest, "suggest",
+                        lambda title, desc, encoder, labels=None: [{"code": "20.14Z", "label": "Chimie organique",
+                                                                    "score": 0.4}])
+    out = CompanyRecommender(Graph()).catalogue({"uri": "job:dev", "title": "dev"}, "21", base=base,
+                                                encoder=WordEncoder())
+    delta = next(r for r in out["companies"] if r["name"] == "DELTA CHIMIE")
+    assert delta["suggested_sector"] == "Chimie organique" and not delta["related"]
+    assert out["suggested_sectors"] == [{"code": "20.14Z", "label": "Chimie organique"}]
+    assert all(r["suggested_sector"] is None for r in out["companies"] if r["name"] != "DELTA CHIMIE")
