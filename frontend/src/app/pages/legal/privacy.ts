@@ -19,7 +19,7 @@ import { RouterLink } from '@angular/router';
         <ul>
           <li><strong>Ton compte</strong> : ton adresse e-mail, ton prénom si tu le donnes, ton mot de passe
             <em>haché</em> (jamais en clair). La session tient dans un cookie que les scripts du site ne peuvent pas lire.</li>
-          <li><strong>Ton CV de « Mon profil »</strong> : seulement si tu as coché « Garder mon CV dans mon compte » ;
+          <li><strong>Ton CV analysé (étape 1)</strong> : seulement si tu as coché « Garder mon CV dans mon compte » ;
             sinon il reste dans ton navigateur. Un PDF déposé est lu puis supprimé du serveur aussitôt.</li>
           <li><strong>Tes CV de « Mes CV »</strong> (jusqu'à 20), avec la photo si tu en ajoutes une.</li>
           <li><strong>Tes candidatures suivies</strong>, les entreprises déjà proposées (pour ne pas te les reproposer),

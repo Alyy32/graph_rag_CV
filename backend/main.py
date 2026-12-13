@@ -336,6 +336,8 @@ class CompanyCatalogue(BaseModel):
     departement: str = Field("", max_length=3)
     page: int = Field(1, ge=1, le=1000)
     per_page: int = Field(50, ge=10, le=100)
+    level: int = Field(0, ge=0, le=3)                 # 0: every level
+    query: str = Field("", max_length=80)             # words in the name, town or activity
 
 
 @app.post("/api/companies/catalogue")
@@ -345,7 +347,7 @@ def company_catalogue(request: CompanyCatalogue, user: Me):
     _need_job(request.target_job, request.target_uri)
     try:
         return services.company_catalogue(request.target_job, request.target_uri, request.departement or None,
-                                          request.page, request.per_page)
+                                          request.page, request.per_page, request.level, request.query)
     except services.NoJobGiven as problem:
         raise HTTPException(422, str(problem)) from None
     except RuntimeError as problem:

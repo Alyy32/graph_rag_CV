@@ -15,15 +15,17 @@ import { Auth } from '../../core/auth';
 import { Objective } from '../../core/models';
 import { Profile } from '../../core/profile';
 import { TargetJob } from '../../shared/target-job';
+import { CV_TABS, SectionTabs } from '../../shared/section-tabs';
 
 @Component({
   selector: 'app-profile',
-  imports: [FormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule,
+  imports: [SectionTabs, FormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule,
     MatInputModule, MatProgressBarModule, MatSnackBarModule, MatSlideToggleModule, TargetJob],
   templateUrl: './profile.html',
   styleUrl: './profile.scss',
 })
 export class ProfilePage {
+  protected readonly tabs = CV_TABS;
   protected readonly profile = inject(Profile);
   private api = inject(Api);
   private snack = inject(MatSnackBar);

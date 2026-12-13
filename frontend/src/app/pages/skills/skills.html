@@ -1,12 +1,13 @@
 <div class="page">
   <header class="page-head">
     <div>
-      <h1>Tes compétences et ce qui te manque</h1>
-      <p>Les compétences de ton CV, reliées au référentiel ESCO, comparées aux compétences
-        essentielles de ton métier visé. Celles que ton expérience démontre sans les nommer sont
-        déduites par le modèle de langage, avec la phrase qui le prouve : relis-la.</p>
+      <span class="step-label">Étape 2 sur 4</span>
+      <h1>Ce que tu as, et ce qui te manque</h1>
+      <p>Tes compétences comparées à celles que demande ton métier visé. Celles que ton expérience montre
+        sans les nommer sont ajoutées avec la phrase de ton CV qui le prouve : relis-la.</p>
     </div>
   </header>
+  <app-section-tabs [tabs]="tabs" />
 
   @if (!profile.hasCv()) {
     <app-need-profile />

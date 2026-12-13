@@ -5,21 +5,27 @@
       <span class="logo"><mat-icon>hub</mat-icon></span>
       <span>
         <span class="brand-name">Orientation</span>
-        <span class="brand-sub">GraphRAG · ESCO</span>
+        <span class="brand-sub">Stages et emplois</span>
       </span>
     </a>
 
-    <nav>
-      @for (item of nav; track item.path; let i = $index) {
-        <a class="nav-item" [routerLink]="'/' + item.path" routerLinkActive="active"
+    <nav aria-label="Ton parcours">
+      @for (item of steps; track item.path; let i = $index) {
+        <a class="nav-item step" [routerLink]="'/' + item.path" [class.active]="isActive(item)"
            (click)="mobile() && drawer.close()">
-          <mat-icon>{{ item.icon }}</mat-icon>
+          <span class="num" [class.done]="done(i)">
+            @if (done(i)) { <mat-icon>check</mat-icon> } @else { {{ i + 1 }} }
+          </span>
           <span class="nav-text">
             <span class="nav-label">{{ item.label }}</span>
             <span class="nav-hint">{{ item.hint }}</span>
           </span>
         </a>
       }
+      <a class="nav-item advisor" routerLink="/conseiller" routerLinkActive="active" (click)="mobile() && drawer.close()">
+        <mat-icon>forum</mat-icon>
+        <span class="nav-text"><span class="nav-label">Conseiller</span><span class="nav-hint">Pose tes questions</span></span>
+      </a>
     </nav>
 
     @if (auth.isAdmin()) {
@@ -46,18 +52,10 @@
           <span>{{ profile.fileName() || 'CV collé' }}@if (profile.targetJob()) { · {{ profile.targetJob() }} }</span>
         </div>
       }
-      <div class="health">
-        <span class="dot" [class.on]="graphOk()" [class.off]="status.health() && !graphOk()"></span>
-        <span>Graphe {{ graphOk() ? 'Neo4j' : 'indisponible' }}</span>
+      <div class="foot-links">
+        <a routerLink="/performances" (click)="mobile() && drawer.close()">Pour le jury : chiffres et fonctionnement</a>
+        <a routerLink="/confidentialite" (click)="mobile() && drawer.close()">Sources et confidentialité</a>
       </div>
-      <div class="health">
-        <span class="dot" [class.on]="modelOk()" [class.off]="status.health() && !modelOk()"></span>
-        <span>Modèle {{ status.health()?.model?.remote ? 'distant' : 'local' }} {{ status.health()?.model?.name ?? '' }}</span>
-      </div>
-      @if (status.health(); as h) {
-        <div class="figures">{{ h.graph.occupations | number }} métiers · {{ h.graph.skills | number }} compétences · {{ h.graph.companies }} entreprises</div>
-      }
-      <a class="sources" routerLink="/confidentialite">Sources : ESCO © UE · SIRENE © INSEE (Licence Ouverte) · Wikidata (CC0) — Confidentialité</a>
     </div>
   </mat-sidenav>
 
@@ -65,7 +63,7 @@
     @if (mobile()) {
       <header class="topbar">
         <button mat-icon-button (click)="drawer.toggle()" aria-label="Menu"><mat-icon>menu</mat-icon></button>
-        <span class="brand-name">Orientation GraphRAG</span>
+        <span class="brand-name">Orientation</span>
       </header>
     }
     @if (status.offline()) {

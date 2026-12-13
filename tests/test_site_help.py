@@ -19,17 +19,17 @@ class FakeModel:
 
 def test_links_come_only_from_the_known_pages():
     out = links(["cv", "linkedin_export", "https://phishing.example", "cv", "inconnu", "entreprises", "profil"])
-    assert out == [{"label": "Mes CV", "path": "/cv"},
+    assert out == [{"label": PAGES["cv"][1], "path": "/cv"},
                    {"label": EXTERNAL["linkedin_export"][1], "url": EXTERNAL["linkedin_export"][0]},
-                   {"label": "Entreprises", "path": "/entreprises"}]
+                   {"label": PAGES["entreprises"][1], "path": "/entreprises"}]
 
 
 def test_the_model_sees_the_site_and_the_students_state():
     model = FakeModel({"message": "Commence par Mon profil : dépose ton CV.", "links": ["profil"]})
     out = answer("Par où je commence ?", [], {"page": "/cv", "has_cv": False, "target_job": "", "resumes": 0}, model)
-    assert out == {"message": "Commence par Mon profil : dépose ton CV.", "links": [{"label": "Mon profil", "path": "/profil"}]}
+    assert out == {"message": "Commence par Mon profil : dépose ton CV.", "links": [{"label": PAGES["profil"][1], "path": "/profil"}]}
     asked = model.asked[0]
-    assert all(key in asked for key in PAGES) and "CV dans Mon profil : non" in asked and "« Mes CV »" in asked
+    assert all(key in asked for key in PAGES) and "CV dans Mon profil : non" in asked and PAGES["cv"][1] in asked
 
 
 def test_an_unreadable_reply_is_an_error():

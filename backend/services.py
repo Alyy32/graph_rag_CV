@@ -245,7 +245,7 @@ def ask_advisor(report, cv_text: str, question: str) -> dict:
 
 # --------------------------------------------------------------- companies
 def company_catalogue(target_job: str, target_uri: str | None, departement: str | None,
-                      page: int = 1, per_page: int = 50) -> dict:
+                      page: int = 1, per_page: int = 50, level: int = 0, query: str = "") -> dict:
     """Every company of the student's field, ranked: levels 1-3, nearest first."""
     graph = runtime.graph()
     if graph.backend != "neo4j":
@@ -257,7 +257,7 @@ def company_catalogue(target_job: str, target_uri: str | None, departement: str 
     except Exception:                                    # noqa: BLE001 - the list works without it
         encoder = None
     out = runtime.recommender().catalogue({"uri": top.uri, "title": top.display_title}, departement,
-                                          page=page, per_page=per_page, encoder=encoder)
+                                          page=page, per_page=per_page, encoder=encoder, level=level, query=query)
     out["occupation"] = {"uri": top.uri, "title": top.display_title}
     out["seconds"] = round(time.time() - started, 2)
     return out

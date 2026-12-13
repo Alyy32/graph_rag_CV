@@ -15,22 +15,24 @@ import { Observable } from 'rxjs';
 import { Api, errorText } from '../../core/api';
 import { Job, ResumeImport, ResumeList } from '../../core/models';
 import { Profile } from '../../core/profile';
+import { CV_TABS, SectionTabs } from '../../shared/section-tabs';
 
 /** The student's CVs: as many as they want (up to the limit), one per target or version. */
 @Component({
   selector: 'app-resumes',
-  imports: [DatePipe, FormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule,
+  imports: [SectionTabs, DatePipe, FormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule,
     MatProgressBarModule, MatTooltipModule],
   template: `
 <div class="page">
   <header class="page-head">
     <div>
-      <h1>Mes CV</h1>
-      <p>Crée autant de CV que tu veux : un par métier visé, par langue ou par entreprise. Tous suivent
-        le <strong>format recommandé</strong> de la plateforme (une page, sections fixes) ; tu remplis le
-        contenu, la mise en page est faite pour toi.</p>
+      <span class="step-label">Étape 1 sur 4</span>
+      <h1>Tes CV mis en forme</h1>
+      <p>Autant de CV que tu veux (un par métier visé, par langue…), tous au format recommandé : une page,
+        la mise en page est faite pour toi.</p>
     </div>
   </header>
+  <app-section-tabs [tabs]="tabs" />
 
   @if (list(); as l) {
     <div class="actions">
@@ -104,7 +106,7 @@ import { Profile } from '../../core/profile';
               un ancien CV en texte…</span>
             @if (profile.hasCv() && !text.trim()) {
               <button mat-button class="use-profile" (click)="text = profile.cvText()">
-                <mat-icon>person</mat-icon> Reprendre le CV de Mon profil</button>
+                <mat-icon>person</mat-icon> Reprendre mon CV analysé</button>
             }
           </div>
           <mat-form-field subscriptSizing="dynamic" class="text-field">
@@ -183,6 +185,7 @@ import { Profile } from '../../core/profile';
 `,
 })
 export class ResumesPage {
+  protected readonly tabs = CV_TABS;
   private api = inject(Api);
   private snack = inject(MatSnackBar);
   private router = inject(Router);

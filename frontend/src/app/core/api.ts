@@ -52,9 +52,10 @@ export class Api {
       { target_job: targetJob, target_uri: targetUri, departement, cv_text: cvText }));
   }
 
-  companyCatalogue(targetJob: string, targetUri: string | null, departement: string, page = 1, perPage = 50) {
+  companyCatalogue(targetJob: string, targetUri: string | null, departement: string, page = 1, perPage = 50,
+                   level = 0, query = '') {
     return this.http.post<Catalogue>(`${API}/companies/catalogue`,
-      { target_job: targetJob, target_uri: targetUri, departement, page, per_page: perPage });
+      { target_job: targetJob, target_uri: targetUri, departement, page, per_page: perPage, level, query });
   }
   companyFreshness() { return this.http.get<Freshness>(`${API}/companies/freshness`); }
   reportInvalidAddress(siren: string) {

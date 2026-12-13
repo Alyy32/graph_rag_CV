@@ -1055,7 +1055,8 @@ class CompanyRecommender:
         return [first, rest] if rest else [first]
 
     def catalogue(self, target: dict, departement: str | None = None, page: int = 1,
-                  per_page: int = PER_PAGE, minimum: int = MINIMUM, base=None, encoder=None) -> dict:
+                  per_page: int = PER_PAGE, minimum: int = MINIMUM, base=None, encoder=None,
+                  level: int = 0, query: str = "") -> dict:
         """Every company of the student's field, ranked, at least `minimum` when France has them.
 
         The graph alone holds the companies already verified; the SIRENE base
@@ -1076,7 +1077,7 @@ class CompanyRecommender:
         base = base or default_base()
         departement = (departement or "").strip().upper() or None
         if wikidata.is_country(departement) or not base.available():
-            return self._graph_catalogue(target, departement, page, per_page)
+            return self._graph_catalogue(target, departement, page, per_page, level, query)
         near = base.centre(departement) if departement else None
         jobs = [{"uri": target["uri"], "title": target.get("title", ""), "related": False}]
         jobs += [{"uri": r["uri"], "title": r["title"], "related": True}
@@ -1106,16 +1107,18 @@ class CompanyRecommender:
                 for job, firm in pool]
         rows.sort(key=lambda r: (r["related"], r["tier"], r["band"], r["level"],
                                  r["distance_km"] if r["distance_km"] is not None else 1e9, r["name"]))
+        everything = rows
+        rows = filter_rows(rows, level, query)           # the list's filters apply to all of it, then pages
         start = (max(page, 1) - 1) * per_page
-        return {"total": len(rows), "page": page, "per_page": per_page,
+        return {"total": len(everything), "shown": len(rows), "page": page, "per_page": per_page,
                 "pages": max(1, -(-len(rows) // per_page)),
-                "levels": {str(n): sum(r["level"] == n for r in rows) for n in (1, 2, 3)},
-                "bands": {BANDS[n]: sum(r["band"] == n for r in rows) for n in range(len(BANDS))},
-                "related_jobs": sorted({r["occupation"] for r in rows if r["related"]}),
+                "levels": {str(n): sum(r["level"] == n for r in everything) for n in (1, 2, 3)},
+                "bands": {BANDS[n]: sum(r["band"] == n for r in everything) for n in range(len(BANDS))},
+                "related_jobs": sorted({r["occupation"] for r in everything if r["related"]}),
                 "suggested_sectors": [{"code": c, "label": l} for c, l in sorted(added.items())],
                 "centre": near, "companies": rows[start:start + per_page]}
 
-    def _graph_catalogue(self, target, departement, page, per_page):
+    def _graph_catalogue(self, target, departement, page, per_page, level=0, query=""):
         """Abroad (or without the SIRENE base): the companies the graph holds."""
         found = self._recommend([{"uri": target["uri"], "weight": 1.0, "shared_skills": []}], [], 1000, departement)
         rows = [{"siren": r["company"]["siren"], "name": display_name(r["company"]["name"]),
@@ -1126,14 +1129,31 @@ class CompanyRecommender:
                  "website": r["company"]["website"], "apply_page": r["company"]["source_page"],
                  "official_page": official_page(r["company"]["siren"]),
                  "mailto": mailto(r["company"], target.get("title", "") or "stage")} for r in found]
+        everything, rows = rows, filter_rows(rows, level, query)
         start = (max(page, 1) - 1) * per_page
-        return {"total": len(rows), "page": page, "per_page": per_page, "pages": max(1, -(-len(rows) // per_page)),
-                "levels": {"1": len(rows), "2": 0, "3": 0}, "bands": {}, "related_jobs": [], "centre": None,
+        return {"total": len(everything), "shown": len(rows), "page": page, "per_page": per_page,
+                "pages": max(1, -(-len(rows) // per_page)),
+                "levels": {"1": len(everything), "2": 0, "3": 0}, "bands": {}, "related_jobs": [], "centre": None,
                 "companies": rows[start:start + per_page]}
 
     def _recommend(self, query, exclude, size, departement):
         return self.graph.recommend_companies(query, exclude=exclude, limit=size,
                                               departement=departement)
+
+
+def filter_rows(rows: list, level: int = 0, query: str = "") -> list:
+    """Rows of one level (0: all) whose name, town or activity holds every word of `query`."""
+    words = ascii_slug(query or "").split()
+    out = []
+    for r in rows:
+        if level and r["level"] != level:
+            continue
+        if words:
+            text = ascii_slug(f"{r['name']} {r['town']} {r.get('naf_label', '')}")
+            if not all(w in text for w in words):
+                continue
+        out.append(r)
+    return out
 
 
 def band_of(firm: dict, departement: str | None) -> int:
@@ -1151,6 +1171,7 @@ def catalogue_row(job: dict, firm: dict, known: dict | None, departement: str | 
     offices = firm.get("matching_etablissements") or []
     office = next((o for o in offices if departement and departement_of(o.get("code_postal") or "") == departement),
                   offices[0] if offices else firm.get("siege") or {})
+    from src.cv_pipeline.sector_suggest import naf_label
     known = known or {}
     email = known.get("email") or ""
     level = 1 if email else 2 if known.get("website") else 3
@@ -1159,6 +1180,7 @@ def catalogue_row(job: dict, firm: dict, known: dict | None, departement: str | 
            "address": office.get("adresse", ""), "distance_km": firm.get("distance_km"),
            "headcount": HEADCOUNT.get(str(firm.get("tranche_effectif_salarie") or ""), ""),
            "naf": office.get("activite_principale") or firm.get("activite_principale") or "",
+           "naf_label": naf_label(office.get("activite_principale") or firm.get("activite_principale") or ""),
            "level": level, "band": band_of(firm, departement), "related": job["related"], "occupation": job["title"],
            "tier": job.get("tier", 0),
            "suggested_sector": (job.get("suggested") or {}).get(office.get("activite_principale") or ""),

@@ -1,21 +1,38 @@
+import { DecimalPipe } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatIconModule } from '@angular/material/icon';
 
 import { Api } from '../../core/api';
+import { Status } from '../../core/status';
 
 @Component({
   selector: 'app-performance',
-  imports: [MatIconModule],
+  imports: [DecimalPipe, MatIconModule],
   template: `
     <div class="page">
       <header class="page-head">
         <div>
-          <h1>Performances mesurées</h1>
+          <span class="step-label">Pour le jury</span>
+          <h1>Comment ça marche, et ce qui est mesuré</h1>
           <p>Tous les chiffres ci-dessous sont mesurés, jamais estimés. Les intervalles de confiance,
             la méthode et les limites sont dans le rapport.</p>
         </div>
       </header>
+
+      @if (status.health(); as h) {
+        <section class="panel system">
+          <div class="panel-title"><mat-icon>dns</mat-icon> L'installation en ce moment</div>
+          <div class="grid grid-4">
+            <div class="kpi"><div class="value">{{ h.graph.backend === 'neo4j' ? 'Neo4j' : 'indisponible' }}</div>
+              <div class="name">Graphe</div><div class="note">{{ h.graph.occupations | number }} métiers · {{ h.graph.skills | number }} compétences</div></div>
+            <div class="kpi"><div class="value">{{ h.graph.relations | number }}</div><div class="name">Relations métier–compétence</div><div class="note">référentiel ESCO</div></div>
+            <div class="kpi"><div class="value">{{ h.graph.companies | number }}</div><div class="name">Entreprises vérifiées</div><div class="note">adresse ou site contrôlé</div></div>
+            <div class="kpi"><div class="value">{{ h.model.available ? 'en ligne' : 'hors ligne' }}</div>
+              <div class="name">Modèle de langage</div><div class="note">{{ h.model.name }} ({{ h.model.remote ? 'distant' : 'local' }})</div></div>
+          </div>
+        </section>
+      }
 
       @if (metrics(); as m) {
         <section class="panel arch">
@@ -69,4 +86,5 @@ import { Api } from '../../core/api';
 })
 export class PerformancePage {
   protected readonly metrics = toSignal(inject(Api).metrics());
+  protected readonly status = inject(Status);
 }

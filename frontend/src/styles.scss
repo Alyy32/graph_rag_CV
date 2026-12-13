@@ -112,3 +112,7 @@ table.simple tr.highlight td { font-weight: 600; color: var(--mat-sys-primary); 
   .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .kpi { padding: 14px; }
 }
+
+/* the step a page belongs to, above its title */
+.step-label { display: inline-block; margin-bottom: 6px; font: var(--mat-sys-label-medium); letter-spacing: .06em;
+  text-transform: uppercase; color: var(--mat-sys-primary); }

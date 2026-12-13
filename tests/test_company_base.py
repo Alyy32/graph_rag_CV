@@ -178,3 +178,15 @@ def test_suggested_sectors_bring_their_companies_with_a_label(base, monkeypatch)
     assert delta["suggested_sector"] == "Chimie organique" and not delta["related"]
     assert out["suggested_sectors"] == [{"code": "20.14Z", "label": "Chimie organique"}]
     assert all(r["suggested_sector"] is None for r in out["companies"] if r["name"] != "DELTA CHIMIE")
+
+
+def test_filters_apply_to_the_whole_list_before_pages(base):
+    from src.cv_pipeline.companies import CompanyRecommender
+    graph = FakeGraph(known={"222222222": {"email": "rh@beta.fr", "email_kind": "recrutement",
+                                           "website": "https://beta.fr", "source_page": "https://beta.fr/jobs"}})
+    rec = CompanyRecommender(graph)
+    out = rec.catalogue({"uri": "job:dev", "title": "dev"}, "21", per_page=1, level=3, base=base)
+    assert out["total"] == 3 and out["shown"] == 2 and out["pages"] == 2 and out["levels"]["1"] == 1
+    assert all(r["level"] == 3 for r in out["companies"])
+    found = rec.catalogue({"uri": "job:dev", "title": "dev"}, "21", query="beaune", base=base)
+    assert [r["name"] for r in found["companies"]] == ["BETA INFORMATIQUE"] and found["shown"] == 1

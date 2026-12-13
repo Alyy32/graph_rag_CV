@@ -58,6 +58,14 @@ nav { padding: 6px 12px; display: flex; flex-direction: column; gap: 2px; }
 .who-name { font: var(--mat-sys-label-large); color: var(--mat-sys-on-surface); }
 .who-mail { font: var(--mat-sys-body-small); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.sources { display: block; margin-top: 6px; font: var(--mat-sys-label-small); color: var(--mat-sys-on-surface-variant);
-  text-decoration: none; line-height: 1.4; }
-.sources:hover { text-decoration: underline; }
+.foot-links { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+.foot-links a { font: var(--mat-sys-label-medium); color: var(--mat-sys-on-surface-variant); text-decoration: none; }
+.foot-links a:hover { color: var(--mat-sys-primary); text-decoration: underline; }
+
+/* the path: numbered steps */
+.step .num { width: 28px; height: 28px; flex: none; border-radius: 50%; display: grid; place-items: center;
+  font: var(--mat-sys-label-large); border: 1.5px solid var(--mat-sys-outline); color: var(--mat-sys-on-surface-variant); }
+.step .num.done { background: var(--mat-sys-primary); border-color: var(--mat-sys-primary); color: var(--mat-sys-on-primary); }
+.step .num mat-icon { font-size: 18px; width: 18px; height: 18px; }
+.step.active .num:not(.done) { border-color: var(--mat-sys-primary); color: var(--mat-sys-primary); }
+.advisor { margin-top: 10px; border-top: 1px solid var(--mat-sys-outline-variant); padding-top: 14px; border-radius: 0 0 12px 12px; }

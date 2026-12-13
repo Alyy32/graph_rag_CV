@@ -1,23 +1,16 @@
 <div class="page">
   <header class="page-head">
     <div>
-      <h1>Les entreprises de ton domaine</h1>
-      <p>Le graphe relie ton métier visé à son secteur d'activité (référentiel ESCO–NACE de la
-        Commission européenne), puis aux entreprises de ce secteur (registre SIRENE). Chaque adresse
-        est celle que l'entreprise publie elle-même sur son site : aucune n'est devinée.</p>
-      @if (freshness(); as f) {
-        <p class="small muted fresh"><mat-icon class="tiny">update</mat-icon>
-          Registre SIRENE à jour au <strong>{{ day(f.updated_until) }}</strong>
-          · {{ f.verified.email ?? 0 }} adresses et {{ f.verified.site ?? 0 }} sites vérifiés
-          @if (f.verified.last_checked) { (dernière vérification le {{ day(f.verified.last_checked) }}) }
-          @if (f.last_error) { · <span class="warn-text">dernière mise à jour en échec</span> }</p>
-      }
+      <span class="step-label">Étape 3 sur 4</span>
+      <h1>Où postuler</h1>
+      <p>Toutes les entreprises de ton domaine, les plus proches d'abord. Celles « par e-mail » publient une
+        adresse de candidature sur leur site : tu peux leur écrire tout de suite.</p>
     </div>
   </header>
 
   <section class="panel toolbar">
-    <app-target-job class="job" (enter)="search()" />
-    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="dep">
+    <app-target-job class="job" (enter)="load(1)" />
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="place">
       <mat-label>Pays</mat-label>
       <mat-select [ngModel]="country()" (ngModelChange)="setCountry($event)">
         <mat-option value="FR">France</mat-option>
@@ -25,206 +18,182 @@
       </mat-select>
     </mat-form-field>
     @if (country() === 'FR') {
-      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="dep">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="place">
         <mat-label>Département</mat-label>
-        <input matInput maxlength="3" [ngModel]="profile.departement()" (ngModelChange)="profile.departement.set($event)" placeholder="21">
+        <input matInput maxlength="3" [ngModel]="profile.departement()" (ngModelChange)="profile.departement.set($event)"
+               (keydown.enter)="load(1)" placeholder="21">
       </mat-form-field>
     }
-    <button mat-flat-button (click)="search()" [disabled]="searching()">
-      <mat-icon>travel_explore</mat-icon> {{ profile.batch() ? '20 de plus' : 'Trouver 20 entreprises' }}
-    </button>
-    <button mat-button (click)="reset()" matTooltip="Les entreprises déjà proposées pourront revenir"><mat-icon>history</mat-icon> Effacer l'historique</button>
   </section>
 
-  @if (country() !== 'FR') {
-    <div class="notice"><mat-icon>public</mat-icon>Hors de France, les entreprises viennent de Wikidata (base libre,
-      inégale selon les pays : riche pour l'Allemagne ou la Belgique, maigre pour la Tunisie ou le Maroc). Tu peux
-      ajouter celles que tu connais ci-dessous.</div>
+  @if (loading()) { <mat-progress-bar mode="indeterminate" /> }
+  @if (error()) { <div class="notice bad"><mat-icon>error</mat-icon>{{ error() }}</div> }
+
+  @if (catalogue(); as c) {
+    <section class="summary">
+      <div class="counts">
+        <strong>{{ c.total }} entreprises</strong>
+        @if (c.shown !== undefined && c.shown !== c.total) { <span class="muted">({{ c.shown }} affichées par le filtre)</span> }
+        <button class="count l1" [class.on]="level() === 1" (click)="setLevel(1)">
+          <mat-icon>mail</mat-icon> {{ c.levels['1'] }} par e-mail</button>
+        <button class="count l2" [class.on]="level() === 2" (click)="setLevel(2)">
+          <mat-icon>language</mat-icon> {{ c.levels['2'] }} sur leur site</button>
+        <button class="count l3" [class.on]="level() === 3" (click)="setLevel(3)">
+          <mat-icon>badge</mat-icon> {{ c.levels['3'] }} du registre</button>
+      </div>
+      <div class="small muted">
+        @for (b of bandNames(c); track b; let last = $last) { {{ c.bands[b] }} {{ b }}@if (!last) { · } }
+        @if (c.related_jobs.length) { · complété par des métiers proches : {{ c.related_jobs.join(', ') }} }
+      </div>
+    </section>
+
+    <div class="list-tools">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filter">
+        <mat-label>Chercher dans la liste</mat-label>
+        <mat-icon matPrefix>search</mat-icon>
+        <input matInput [ngModel]="query()" (ngModelChange)="setQuery($event)" placeholder="nom, ville, activité">
+      </mat-form-field>
+      <span class="spacer"></span>
+      <button mat-stroked-button (click)="checkMore()" [disabled]="checking()"
+              matTooltip="La plateforme visite les sites des entreprises proches pas encore vérifiées">
+        <mat-icon>travel_explore</mat-icon> Trouver plus d'adresses</button>
+      <button mat-button (click)="addOpen.set(!addOpen())"><mat-icon>add_business</mat-icon> Ajouter une entreprise</button>
+    </div>
+
+    @if (checking()) {
+      <div class="notice"><mat-icon>language</mat-icon>
+        {{ checkStep() || 'Visite des sites' }}@if (checkTried()) { : {{ checkFound() }} nouvelles sur {{ checkTried() }} examinées }…</div>
+    }
+
+    @if (addOpen()) {
+      <section class="panel add">
+        <p class="small muted">Donne son site : la plateforme vérifie que c'est bien elle (SIREN ou adresse sur le site,
+          en France) et cherche l'adresse de candidature qu'elle publie. Elle sert ensuite à tous les étudiants.</p>
+        <div class="add-row">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="grow">
+            <mat-label>Site de l'entreprise</mat-label>
+            <input matInput [(ngModel)]="addSite" placeholder="entreprise.fr" [disabled]="adding()">
+          </mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="grow">
+            <mat-label>Nom (facultatif)</mat-label>
+            <input matInput [(ngModel)]="addName" [disabled]="adding()">
+          </mat-form-field>
+          <button mat-flat-button (click)="addCompany()" [disabled]="adding() || !addSite.trim()">
+            <mat-icon>verified</mat-icon> Vérifier et ajouter</button>
+        </div>
+        @if (adding()) { <mat-progress-bar mode="indeterminate" /> }
+        @if (addResult(); as r) {
+          <div class="notice" [class.bad]="!r.ok" [class.ok]="r.ok"><mat-icon>{{ r.ok ? 'check_circle' : 'error' }}</mat-icon>{{ r.text }}</div>
+        }
+      </section>
+    }
+
+    <ul class="companies">
+      @for (r of rows(); track r.siren) {
+        <li class="company" [class.open]="open() === r.siren">
+          <button class="line" (click)="toggle(r.siren)" [attr.aria-expanded]="open() === r.siren">
+            <span class="lvl" [class]="'lvl l' + r.level">{{ levelName(r.level) }}</span>
+            <span class="who">
+              <strong>{{ r.name }}</strong>
+              <span class="small muted">{{ r.naf_label || ('NAF ' + r.naf) }}</span>
+            </span>
+            <span class="where small">
+              {{ r.town }}@if (r.departement) { ({{ r.departement }}) }
+              @if (r.distance_km !== null) { <span class="muted"> · {{ r.distance_km }} km</span> }
+            </span>
+            @if (applied().has(r.siren)) {
+              <span class="chip ok"><mat-icon class="tiny">check</mat-icon> Postulé</span>
+            }
+            <mat-icon class="chevron">{{ open() === r.siren ? 'expand_less' : 'expand_more' }}</mat-icon>
+          </button>
+
+          @if (open() === r.siren) {
+            <div class="details">
+              <dl class="facts">
+                @if (r.email) {
+                  <div><dt><mat-icon>mail</mat-icon></dt><dd>{{ r.email }} <span class="muted small">· {{ kind(r.email_kind) }},
+                    publiée sur <a [href]="r.apply_page" target="_blank" rel="noopener">cette page</a></span></dd></div>
+                }
+                @if (r.website) {
+                  <div><dt><mat-icon>language</mat-icon></dt><dd><a [href]="r.website" target="_blank" rel="noopener">{{ r.website.replace('https://', '') }}</a>
+                    @if (r.level === 2 && r.apply_page && r.apply_page !== r.website) {
+                      · <a [href]="r.apply_page" target="_blank" rel="noopener">page carrières / contact</a> }</dd></div>
+                }
+                @if (r.address) { <div><dt><mat-icon>home_pin</mat-icon></dt><dd>{{ r.address }}</dd></div> }
+                <div><dt><mat-icon>groups</mat-icon></dt><dd>{{ r.headcount || 'effectif non publié' }} ·
+                  <a [href]="r.official_page" target="_blank" rel="noopener">fiche officielle</a></dd></div>
+              </dl>
+
+              <div class="why small">
+                <span class="label">Pourquoi cette entreprise</span>
+                <div class="path">
+                  <span class="node">{{ r.occupation }}</span>
+                  @if (r.related) { <span class="muted">(métier proche)</span> }
+                  <mat-icon>arrow_forward</mat-icon>
+                  <span class="node">{{ r.naf_label || r.naf }}</span>
+                  @if (r.suggested_sector) {
+                    <span class="muted" matTooltip="Ce secteur ne vient pas de la table officielle ESCO–NACE : le modèle de recherche le juge proche du métier.">
+                      (secteur proposé par le modèle)</span>
+                  }
+                  @if (r.distance_km !== null) { <mat-icon>arrow_forward</mat-icon><span class="node">{{ r.distance_km }} km</span> }
+                </div>
+              </div>
+
+              <div class="actions">
+                @if (r.level === 1) {
+                  <button mat-flat-button (click)="write(r)"><mat-icon>edit_note</mat-icon> Rédiger ma lettre</button>
+                  <a mat-stroked-button [href]="r.mailto"><mat-icon>mail</mat-icon> Lettre standard</a>
+                } @else if (r.level === 2) {
+                  <a mat-flat-button [href]="r.apply_page || r.website" target="_blank" rel="noopener">
+                    <mat-icon>open_in_new</mat-icon> Postuler sur leur site</a>
+                } @else {
+                  <a mat-stroked-button [href]="r.official_page" target="_blank" rel="noopener"><mat-icon>badge</mat-icon> Voir la fiche officielle</a>
+                }
+                <span class="spacer"></span>
+                @if (!applied().has(r.siren)) {
+                  <button mat-button (click)="markSent(r)"><mat-icon>task_alt</mat-icon> J'ai postulé</button>
+                } @else {
+                  <a mat-button routerLink="/candidatures"><mat-icon>outgoing_mail</mat-icon> Voir le suivi</a>
+                }
+                @if (r.level === 1) {
+                  <button mat-icon-button (click)="reportInvalid(r.siren)" [disabled]="reported().has(r.siren)"
+                          matTooltip="Mon e-mail est revenu : adresse invalide"><mat-icon>unsubscribe</mat-icon></button>
+                }
+              </div>
+            </div>
+          }
+        </li>
+      } @empty {
+        <li class="empty muted">Aucune entreprise ne correspond à ce filtre.</li>
+      }
+    </ul>
+
+    <div class="pages">
+      <button mat-icon-button (click)="load(c.page - 1)" [disabled]="c.page <= 1 || loading()" aria-label="Page précédente"><mat-icon>chevron_left</mat-icon></button>
+      <span class="small">Page {{ c.page }} / {{ c.pages }}</span>
+      <button mat-icon-button (click)="load(c.page + 1)" [disabled]="c.page >= c.pages || loading()" aria-label="Page suivante"><mat-icon>chevron_right</mat-icon></button>
+    </div>
+  } @else if (!loading() && !error()) {
+    <div class="panel empty"><mat-icon>apartment</mat-icon>
+      <p>Indique ton métier visé (et ton département si tu veux) : la liste apparaît aussitôt.</p></div>
   }
 
-  <details class="panel add" [open]="addOpen()" (toggle)="addOpen.set($any($event.target).open)">
-    <summary><mat-icon>add_business</mat-icon> Ajouter une entreprise que tu connais</summary>
-    <p class="small muted">Donne son site : la plateforme vérifie que c'est bien elle (SIREN ou adresse sur le site,
-      en France) et cherche l'adresse de candidature qu'elle publie. Elle sert ensuite à tous les étudiants de ton domaine.</p>
-    <div class="add-row">
-      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="grow">
-        <mat-label>Site de l'entreprise</mat-label>
-        <input matInput [(ngModel)]="addSite" placeholder="entreprise.fr" [disabled]="adding()">
-      </mat-form-field>
-      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="grow">
-        <mat-label>Nom (facultatif)</mat-label>
-        <input matInput [(ngModel)]="addName" [disabled]="adding()">
-      </mat-form-field>
-      <button mat-flat-button (click)="addCompany()" [disabled]="adding() || !addSite.trim()">
-        <mat-icon>verified</mat-icon> Vérifier et ajouter</button>
-    </div>
-    @if (adding()) { <mat-progress-bar mode="indeterminate" /> }
-    @if (addResult(); as r) {
-      <div class="notice" [class.bad]="!r.ok" [class.ok]="r.ok"><mat-icon>{{ r.ok ? 'check_circle' : 'error' }}</mat-icon>{{ r.text }}</div>
+  <details class="how small">
+    <summary><mat-icon class="tiny">info</mat-icon> Comment cette liste est construite</summary>
+    <p>Le métier visé est relié à ses secteurs d'activité par la table ESCO–NACE de la Commission européenne
+      (complétée par le modèle de recherche quand elle est trop étroite), puis à toutes les entreprises actives de
+      6 salariés et plus de ces secteurs dans le registre SIRENE de l'INSEE. Une adresse n'est montrée que si
+      l'entreprise la publie elle-même sur son site, et si ce site affiche son SIREN ou son adresse : aucune
+      n'est devinée.</p>
+    @if (freshness(); as f) {
+      <p>Registre à jour au {{ day(f.updated_until) }} · {{ f.verified.email ?? 0 }} adresses et
+        {{ f.verified.site ?? 0 }} sites vérifiés.
+        @if (f.last_error) { <span class="warn-text">Dernière mise à jour en échec.</span> }</p>
     }
   </details>
 
-  @if (searching()) {
-    <section class="panel progress">
-      <mat-progress-bar mode="indeterminate" />
-      <div class="row small">
-        <mat-icon>language</mat-icon>
-        <span>{{ step() }}@if (tried()) { — <strong>{{ found() }}</strong> nouvelles sur {{ tried() }} examinées}</span>
-        <span class="spacer"></span><span class="muted">{{ seconds() }} s</span>
-      </div>
-      <span class="small muted">La plateforme visite le site de chaque entreprise du secteur et ne garde que celles qui publient une adresse et dont le site affiche leur SIREN ou leur adresse. Celles déjà dans le graphe s'affichent ci-dessous.</span>
-    </section>
-  }
-  @if (error()) { <div class="notice bad"><mat-icon>error</mat-icon>{{ error() }}</div> }
-
-  @if (!searching() && profile.batch(); as b) {
-    <div class="summary">
-      <strong>{{ b.companies.length }} entreprises</strong> pour <strong>{{ b.occupation.title }}</strong>
-      @if (profile.departement()) { en {{ profile.departement() }} } · {{ b.collected }} nouvelles ajoutées au graphe
-      @if (b.sectors.length) { <div class="small muted">Secteurs : {{ b.sectors.join(' ; ') }}</div> }
-    </div>
-    @if (b.exhausted) {
-      <div class="notice warn"><mat-icon>info</mat-icon>Toutes les entreprises de ce secteur@if (profile.departement()) { dans ce département} ont été examinées. Essaie un département voisin, aucun département, ou un métier voisin.</div>
-    }
-  }
-
-  <div class="cards">
-    @for (row of rows(); track row.company.siren) {
-      <article class="card">
-        <header>
-          <div>
-            <h3>{{ row.company.display_name }}</h3>
-            <span class="small muted"><mat-icon class="tiny">location_on</mat-icon>{{ row.company.city }}</span>
-          </div>
-          @if (applied().has(row.company.siren)) {
-            <span class="chip ok"><mat-icon class="tiny">check</mat-icon> Candidature envoyée</span>
-          } @else if (row.company.origin === 'etudiant') {
-            <span class="chip" matTooltip="Ajoutée par un étudiant, vérifiée par la plateforme">Ajoutée par un étudiant</span>
-          } @else if (row.company.origin === 'wikidata') {
-            <span class="chip" matTooltip="Site officiel donné par Wikidata">Wikidata</span>
-          } @else if (row.company.siren_on_site) {
-            <span class="chip ok" matTooltip="Le site affiche le SIREN de l'entreprise : c'est bien elle"><mat-icon class="tiny">verified</mat-icon> SIREN vérifié</span>
-          } @else {
-            <span class="chip" matTooltip="Le site affiche le nom et l'adresse de l'entreprise">Site confirmé</span>
-          }
-        </header>
-
-        <dl class="facts">
-          <div><dt><mat-icon>mail</mat-icon></dt><dd>{{ row.company.email }} <span class="muted small">· {{ kind(row.company.email_kind) }}</span></dd></div>
-          <div><dt><mat-icon>language</mat-icon></dt><dd><a [href]="row.company.website" target="_blank" rel="noopener">{{ row.company.website.replace('https://', '') }}</a></dd></div>
-          @if (row.company.address) { <div><dt><mat-icon>home_pin</mat-icon></dt><dd>{{ row.company.address }}</dd></div> }
-          <div><dt><mat-icon>badge</mat-icon></dt><dd>
-            @if (row.company.headcount) { {{ row.company.headcount }} · }
-            @if (row.company.siren.startsWith('wd:')) {
-              <a [href]="row.company.official_page" target="_blank" rel="noopener">Fiche Wikidata</a>
-            } @else if (row.company.official_page) {
-              SIREN <a [href]="row.company.official_page" target="_blank" rel="noopener">{{ row.company.siren }}</a>
-            } @else { {{ countryName(row.company.country) }} }
-          </dd></div>
-        </dl>
-
-        <div class="why small">
-          <span class="label">Pourquoi cette entreprise</span>
-          <div class="path">
-            @if (row.path.skills_fr.length) { <span class="node skill">{{ row.path.skills_fr.slice(0, 3).join(', ') }}@if (row.path.skills_fr.length > 3) {…}</span><mat-icon>arrow_forward</mat-icon> }
-            <span class="node">{{ row.path.occupation_fr }}</span><mat-icon>arrow_forward</mat-icon>
-            <span class="node">{{ row.path.sector_label || row.path.sector }}</span><mat-icon>arrow_forward</mat-icon>
-            <span class="node">NAF {{ row.company.naf }}</span>
-          </div>
-        </div>
-
-        <footer>
-          <button mat-flat-button (click)="write(row)"><mat-icon>edit_note</mat-icon> Rédiger la lettre</button>
-          <a mat-button [href]="row.standard_mailto" matTooltip="Ouvre ta messagerie avec la lettre standard">Lettre standard</a>
-          <span class="spacer"></span>
-          <button mat-icon-button (click)="reportInvalid(row.company.siren)" matTooltip="Mon e-mail est revenu : adresse invalide"
-                  [disabled]="reported().has(row.company.siren)"><mat-icon>unsubscribe</mat-icon></button>
-          @if (!applied().has(row.company.siren)) {
-            <button mat-icon-button (click)="markSent(row)" matTooltip="J'ai postulé avec la lettre standard"><mat-icon>task_alt</mat-icon></button>
-          } @else {
-            <a mat-icon-button routerLink="/candidatures" matTooltip="Voir dans mes candidatures"><mat-icon>outgoing_mail</mat-icon></a>
-          }
-        </footer>
-      </article>
-    } @empty {
-      @if (!searching()) {
-        <div class="panel empty full-row"><mat-icon>apartment</mat-icon>
-          <p>Indique ton métier visé (et un département si tu veux), puis lance la recherche.</p></div>
-      }
-    }
-  </div>
-
-  <section class="panel catalogue">
-    <div class="cat-head">
-      <div>
-        <div class="panel-title"><mat-icon>list_alt</mat-icon> Toutes les entreprises de ton domaine</div>
-        <span class="small muted">Tout le registre SIRENE de ton secteur (6 salariés et plus), le plus proche d'abord.
-          Le niveau dit ce que la plateforme a déjà vérifié.</span>
-      </div>
-      <button mat-stroked-button (click)="loadCatalogue(1)" [disabled]="catLoading()">
-        <mat-icon>format_list_numbered</mat-icon> {{ catalogue() ? 'Actualiser' : 'Voir la liste complète' }}</button>
-    </div>
-    @if (catLoading()) { <mat-progress-bar mode="indeterminate" /> }
-    @if (catError()) { <div class="notice bad"><mat-icon>error</mat-icon>{{ catError() }}</div> }
-    @if (catalogue(); as c) {
-      <div class="cat-summary">
-        <strong>{{ c.total }} entreprises</strong> pour {{ c.occupation.title }}
-        <span class="lvl l1">{{ c.levels['1'] }} par e-mail</span>
-        <span class="lvl l2">{{ c.levels['2'] }} sur leur site</span>
-        <span class="lvl l3">{{ c.levels['3'] }} du registre</span>
-        @for (b of bandNames(c); track b) { <span class="small muted">· {{ c.bands[b] }} {{ b }}</span> }
-      </div>
-      @if (c.related_jobs.length) {
-        <div class="small muted">Complété par les entreprises de métiers proches : {{ c.related_jobs.join(', ') }}.</div>
-      }
-      @if (c.suggested_sectors?.length) {
-        <div class="small muted" matTooltip="Ces secteurs ne viennent pas de la table officielle ESCO–NACE : le modèle de recherche (affiné sur des CV) les juge proches du métier.">
-          <mat-icon class="tiny">auto_awesome</mat-icon> Secteurs ajoutés par le modèle :
-          @for (s of c.suggested_sectors; track s.code; let last = $last) { {{ s.label }} ({{ s.code }})@if (!last) {, } }</div>
-      }
-      <div class="cat-filter">
-        @for (f of levelFilters; track f.value) {
-          <button mat-button [class.on]="catLevel() === f.value" (click)="catLevel.set(f.value)">{{ f.label }}</button>
-        }
-      </div>
-      <table class="cat-table">
-        <thead><tr><th>Niveau</th><th>Entreprise</th><th>Lieu</th><th>Taille</th><th>Postuler</th></tr></thead>
-        <tbody>
-          @for (r of catRows(); track r.siren) {
-            <tr [class.related]="r.related">
-              <td><span class="lvl" [class]="'lvl l' + r.level">{{ levelName(r.level) }}</span></td>
-              <td><strong>{{ r.name }}</strong>
-                @if (r.related) { <div class="small muted">métier proche : {{ r.occupation }}</div> }
-                @if (r.suggested_sector) { <div class="small muted">secteur proposé par le modèle : {{ r.suggested_sector }}</div> }
-                <div class="small muted">NAF {{ r.naf }}</div></td>
-              <td>{{ r.town }}@if (r.departement) { ({{ r.departement }}) }
-                @if (r.distance_km !== null) { <div class="small muted">{{ r.distance_km }} km</div> }</td>
-              <td class="small">{{ r.headcount || '—' }}</td>
-              <td>
-                @if (r.level === 1) {
-                  <a mat-stroked-button [href]="r.mailto"><mat-icon>mail</mat-icon> {{ r.email }}</a>
-                  <button mat-icon-button (click)="reportInvalid(r.siren)" [disabled]="reported().has(r.siren)"
-                          matTooltip="Mon e-mail est revenu : adresse invalide"><mat-icon>unsubscribe</mat-icon></button>
-                } @else if (r.level === 2) {
-                  <a mat-stroked-button [href]="r.apply_page || r.website" target="_blank" rel="noopener"><mat-icon>open_in_new</mat-icon> Leur site</a>
-                } @else {
-                  <a mat-button [href]="r.official_page" target="_blank" rel="noopener"><mat-icon>badge</mat-icon> Fiche officielle</a>
-                }
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
-      <div class="cat-pages">
-        <button mat-icon-button (click)="loadCatalogue(c.page - 1)" [disabled]="c.page <= 1 || catLoading()"><mat-icon>chevron_left</mat-icon></button>
-        <span class="small">Page {{ c.page }} / {{ c.pages }}</span>
-        <button mat-icon-button (click)="loadCatalogue(c.page + 1)" [disabled]="c.page >= c.pages || catLoading()"><mat-icon>chevron_right</mat-icon></button>
-      </div>
-    }
-  </section>
-
-  @if (profile.batch()) {
-    <app-feedback tab="entreprises" question="Ces entreprises te sont-elles utiles ?"
+  @if (catalogue()) {
+    <app-feedback tab="entreprises" question="Cette liste t'est-elle utile ?"
                   [context]="{ target_job: profile.targetJob(), departement: profile.departement() }" />
   }
 </div>

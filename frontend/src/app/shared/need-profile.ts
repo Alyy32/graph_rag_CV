@@ -10,9 +10,9 @@ import { RouterLink } from '@angular/router';
     <div class="panel empty">
       <mat-icon>person_add</mat-icon>
       <p>{{ text() }}</p>
-      <a mat-flat-button routerLink="/profil">Compléter mon profil</a>
+      <a mat-flat-button routerLink="/profil">Aller à l’étape 1</a>
     </div>`,
 })
 export class NeedProfile {
-  readonly text = input('Importe d’abord ton CV et indique ton métier visé dans Mon profil.');
+  readonly text = input('Commence par l’étape 1 : ton CV et le métier visé.');
 }

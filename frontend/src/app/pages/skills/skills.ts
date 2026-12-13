@@ -15,15 +15,17 @@ import { Profile } from '../../core/profile';
 import { Feedback } from '../../shared/feedback';
 import { NeedProfile } from '../../shared/need-profile';
 import { TargetJob } from '../../shared/target-job';
+import { STRENGTH_TABS, SectionTabs } from '../../shared/section-tabs';
 
 @Component({
   selector: 'app-skills',
-  imports: [FormsModule, PercentPipe, MatButtonModule, MatExpansionModule, MatFormFieldModule,
+  imports: [SectionTabs, FormsModule, PercentPipe, MatButtonModule, MatExpansionModule, MatFormFieldModule,
     MatIconModule, MatInputModule, MatProgressBarModule, MatTooltipModule, Feedback, NeedProfile, TargetJob],
   templateUrl: './skills.html',
   styleUrl: './skills.scss',
 })
 export class SkillsPage {
+  protected readonly tabs = STRENGTH_TABS;
   protected readonly profile = inject(Profile);
   private api = inject(Api);
 

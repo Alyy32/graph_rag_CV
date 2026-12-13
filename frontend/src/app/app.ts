@@ -6,10 +6,10 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { map } from 'rxjs';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter, map } from 'rxjs';
 
-import { NAV } from './app.routes';
+import { NavItem, STEPS } from './app.routes';
 import { AccountSync } from './core/account-sync';
 import { Auth } from './core/auth';
 import { Profile } from './core/profile';
@@ -19,12 +19,25 @@ import { SiteHelp } from './shared/site-help';
 @Component({
   selector: 'app-root',
   imports: [RouterOutlet, RouterLink, RouterLinkActive, MatSidenavModule, MatIconModule,
-    MatButtonModule, MatTooltipModule, DecimalPipe, SiteHelp],
+    MatButtonModule, MatTooltipModule, SiteHelp],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
 export class App {
-  protected readonly nav = NAV;
+  protected readonly steps = STEPS;
+  /** The current address, to light the step a page belongs to (a step can hold two pages). */
+  private readonly url = toSignal(inject(Router).events.pipe(
+    filter(e => e instanceof NavigationEnd), map(e => (e as NavigationEnd).urlAfterRedirects)), { initialValue: '' });
+  protected isActive(item: NavItem) {
+    const path = (this.url() || this.router.url).split('?')[0].split('/')[1] ?? '';
+    return path === item.path || (item.also ?? []).includes(path);
+  }
+  /** Steps 1 and 2 show a check once done: a CV given, its analysis run. */
+  protected done(index: number) {
+    if (index === 0) return this.profile.hasCv() && !!this.profile.targetJob().trim();
+    if (index === 1) return !!this.profile.skills();
+    return false;
+  }
   protected readonly status = inject(Status);
   protected readonly profile = inject(Profile);
   protected readonly auth = inject(Auth);

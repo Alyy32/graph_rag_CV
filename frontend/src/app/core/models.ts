@@ -103,10 +103,10 @@ export interface CatalogueRow {
   siren: string; name: string; town: string; departement: string; address?: string; distance_km: number | null;
   headcount: string; naf: string; level: 1 | 2 | 3; band: number; related: boolean; occupation: string;
   email: string; email_kind: string; website: string; apply_page: string; official_page: string; mailto: string;
-  suggested_sector?: string | null;
+  suggested_sector?: string | null; naf_label?: string;
 }
 export interface Catalogue {
-  total: number; page: number; per_page: number; pages: number; levels: Record<string, number>;
+  total: number; shown?: number; page: number; per_page: number; pages: number; levels: Record<string, number>;
   bands: Record<string, number>; related_jobs: string[]; companies: CatalogueRow[];
   suggested_sectors?: { code: string; label: string }[];
   occupation: { uri: string; title: string }; seconds: number;

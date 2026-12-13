@@ -40,6 +40,16 @@ def naf_labels(path: Path = NAF_TABLE) -> list[tuple[str, str]]:
     return _CACHE["labels"]
 
 
+def naf_label(code: str) -> str:
+    """The INSEE name of a NAF rev. 2 code ('' when unknown or the table is missing)."""
+    if "by_code" not in _CACHE:
+        try:
+            _CACHE["by_code"] = dict(naf_labels())
+        except Exception:                                # noqa: BLE001 - a label is a nicety
+            _CACHE["by_code"] = {}
+    return _CACHE["by_code"].get(code or "", "")
+
+
 def _vectors(encoder, labels):
     key = (id(encoder), len(labels), labels[0] if labels else None)
     if _CACHE.get("encoder") != key:

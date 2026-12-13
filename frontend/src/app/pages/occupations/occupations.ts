@@ -14,6 +14,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 
 import { Api, errorText } from '../../core/api';
 import { Profile } from '../../core/profile';
+import { STRENGTH_TABS, SectionTabs } from '../../shared/section-tabs';
 
 const EXAMPLE = `Chef de cuisine | Carte renouvelée chaque jour dans un restaurant gastronomique
 Développeuse data stagiaire | Pipeline de nettoyage des données de ventes et modèle de prévision
@@ -21,13 +22,14 @@ Infirmière | Surveillance post-opératoire et administration des traitements pr
 
 @Component({
   selector: 'app-occupations',
-  imports: [FormsModule, DecimalPipe, PercentPipe, MatButtonModule, MatFormFieldModule, MatIconModule,
+  imports: [SectionTabs, FormsModule, DecimalPipe, PercentPipe, MatButtonModule, MatFormFieldModule, MatIconModule,
     MatInputModule, MatProgressBarModule, MatSelectModule, MatSlideToggleModule, MatSliderModule,
     MatTooltipModule],
   templateUrl: './occupations.html',
   styleUrl: './occupations.scss',
 })
 export class OccupationsPage {
+  protected readonly tabs = STRENGTH_TABS;
   protected readonly profile = inject(Profile);
   private api = inject(Api);
   private snack = inject(MatSnackBar);

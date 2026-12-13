@@ -12,40 +12,43 @@ from __future__ import annotations
 from src.cv_pipeline.resume_import import _ask_json
 
 PAGES = {
-    "profil": ("/profil", "Mon profil",
-               "Point de départ. L'étudiant dépose son CV en PDF (lu puis supprimé du serveur) ou colle son texte, "
+    "profil": ("/profil", "Étape 1 · Mon CV (CV analysé)",
+               "Point de départ, étape 1 du menu. L'étudiant dépose son CV en PDF (lu puis supprimé du serveur) ou colle son texte, "
                "et écrit son métier visé. Tout le reste de la plateforme part de ce CV et de ce métier."),
-    "cv": ("/cv", "Mes CV",
-           "Ses CV au format recommandé (une page, jusqu'à 20 CV par étudiant, par exemple un par type de poste). "
+    "cv": ("/cv", "Étape 1 · Mon CV (Mes CV mis en forme)",
+           "Onglet « Mes CV mis en forme » de l'étape 1. Ses CV au format recommandé (une page, jusqu'à 20 CV par étudiant, par exemple un par type de poste). "
            "« Assemble ton CV » crée un CV à partir de plusieurs sources à la fois : CV en PDF (le sien, celui "
            "qu'Indeed ou Europass laisse télécharger), LinkedIn (le plus simple : sur son profil LinkedIn, "
            "« Plus » → « Enregistrer au format PDF », puis ajouter ce PDF ; coller l'adresse du profil donne un bouton "
            "pour l'ouvrir et met le lien dans le CV ; la plateforme ne lit jamais LinkedIn en ligne ; l'archive ZIP des données marche aussi), un nom GitHub, "
-           "du texte libre. On peut aussi dupliquer un CV ou repartir du CV de Mon profil."),
+           "du texte libre. On peut aussi dupliquer un CV ou repartir du CV analysé."),
     "cv_editor": ("/cv", "Éditeur de CV",
-                  "Ouvrir un CV depuis Mes CV. À gauche les champs (en-tête, photo facultative, profil, compétences, "
+                  "Ouvrir un CV depuis l'étape 1, onglet « Mes CV mis en forme ». À gauche les champs (en-tête, photo facultative, profil, compétences, "
                   "expériences, projets, formation, autres), l'espacement, le métier visé ; à droite l'aperçu PDF, "
                   "le bouton PDF pour télécharger, Enregistrer pour garder. Le panneau « Discuter avec Nemotron » "
                   "oriente le CV vers un métier : il propose des modifications (Appliquer / Ignorer), peut modifier "
                   "tous les champs, les liens et l'espacement, va chercher les projets des autres CV et de GitHub, "
                   "et refuse ce qui n'est ni dans le CV ni dans ce que l'étudiant a dit."),
-    "metiers": ("/metiers", "Métiers",
-                "Chaque expérience du CV reliée à un métier du référentiel européen ESCO (3 039 métiers)."),
-    "competences": ("/competences", "Compétences",
-                    "Les compétences du CV comparées aux compétences essentielles du métier visé : couvertes, "
+    "metiers": ("/metiers", "Étape 2 · Mes atouts (expériences en métiers)",
+                "Onglet de l'étape 2. Chaque expérience du CV reliée à un métier du référentiel européen ESCO (3 039 métiers)."),
+    "competences": ("/competences", "Étape 2 · Mes atouts (compétences et manques)",
+                    "Étape 2 du menu. Les compétences du CV comparées aux compétences essentielles du métier visé : couvertes, "
                     "déduites de l'expérience (avec la phrase qui le prouve) et à acquérir. Bouton Analyser."),
     "conseiller": ("/conseiller", "Conseiller",
                    "Un agent qui répond aux questions sur le parcours : il lit le CV, compare au métier visé, "
                    "cherche des entreprises dans le graphe ; l'audit sous chaque réponse montre ce qu'il a consulté."),
-    "entreprises": ("/entreprises", "Entreprises",
-                    "20 entreprises du secteur du métier visé dans un département (graphe ESCO–NACE puis registre "
-                    "SIRENE), avec l'adresse e-mail que chacune publie sur son site (jamais devinée) et un bouton "
-                    "de candidature spontanée qui prépare la lettre. « 20 de plus » pour continuer."),
-    "candidatures": ("/candidatures", "Candidatures",
-                     "Le suivi des candidatures envoyées depuis Entreprises : statut (envoyée, relancée, entretien, "
+    "entreprises": ("/entreprises", "Étape 3 · Où postuler",
+                    "Étape 3 du menu. La liste de toutes les entreprises du domaine du métier visé (registre SIRENE, "
+                    "6 salariés et plus), les plus proches du département d'abord, en trois niveaux : « par e-mail » "
+                    "(adresse publiée sur leur site, jamais devinée), « sur leur site » (site vérifié, postuler sur leur "
+                    "page carrières), « du registre » (pas encore vérifiée). Cliquer une entreprise ouvre ses détails et "
+                    "les boutons : Rédiger ma lettre, Lettre standard, J'ai postulé. « Trouver plus d'adresses » vérifie "
+                    "d'autres sites ; « Ajouter une entreprise » en ajoute une connue ; un menu Pays pour l'étranger."),
+    "candidatures": ("/candidatures", "Étape 4 · Mes candidatures",
+                     "Étape 4 du menu. Le suivi des candidatures envoyées depuis l'étape 3 : statut (envoyée, relancée, entretien, "
                      "offre, refus), relance proposée après 10 jours sans réponse (deux au plus), taux de réponse."),
-    "performances": ("/performances", "Performances",
-                     "Les chiffres mesurés de la plateforme (qualité de la recherche, du modèle, temps de réponse)."),
+    "performances": ("/performances", "Pour le jury",
+                     "Lien en bas du menu. Le fonctionnement et les chiffres mesurés de la plateforme (qualité de la recherche, du modèle, temps de réponse)."),
 }
 EXTERNAL = {
     "linkedin_export": ("https://www.linkedin.com/mypreferences/d/download-my-data",
