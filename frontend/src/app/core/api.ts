@@ -108,7 +108,8 @@ export class Api {
   // ------------------------------------------------------------- CVs
   resumes() { return this.http.get<ResumeList>(`${API}/resumes`); }
   resume(id: string) { return this.http.get<Resume>(`${API}/resumes/${encodeURIComponent(id)}`); }
-  createResume(start: 'blank' | 'sample' | 'copy', title = '', copyOf: string | null = null,
+  myPhoto() { return this.http.get<{ photo: string; full_name: string }>(`${API}/me/photo`); }
+  createResume(start: 'blank' | 'sample' | 'copy' | 'talk', title = '', copyOf: string | null = null,
                data: ResumeData | null = null) {
     return this.http.post<Resume>(`${API}/resumes`, { start, title, copy_of: copyOf, data });
   }

@@ -99,3 +99,6 @@ mat-form-field { width: 100%; }
 .chat .turns { max-height: calc(100vh - 360px); min-height: 220px; }
 .fields { display: flex; flex-direction: column; }
 .fields > .panel + .panel { margin-top: var(--gap); }
+
+.ask .listening { color: var(--bad); animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .45; } }

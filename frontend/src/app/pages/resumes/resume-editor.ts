@@ -15,12 +15,20 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Subject, debounceTime, switchMap, catchError, of } from 'rxjs';
 
 import { Api, errorText } from '../../core/api';
+import { Auth } from '../../core/auth';
 import { FormatIssue, Resume, ResumeData, ResumeGraphContext, ResumeProposal } from '../../core/models';
 
 interface ChatTurn {
   role: 'user' | 'assistant'; content: string;
   proposal?: ResumeProposal; state?: 'open' | 'applied' | 'ignored';
 }
+
+interface SpeechLike {
+  lang: string; interimResults: boolean; continuous: boolean;
+  onresult: ((event: SpeechEventLike) => void) | null; onerror: (() => void) | null; onend: (() => void) | null;
+  start(): void; stop(): void;
+}
+interface SpeechEventLike { results: ArrayLike<ArrayLike<{ transcript: string }>> }
 
 type ListSection = 'skills' | 'experience' | 'projects' | 'education' | 'extras';
 const BLANK: Record<ListSection, () => object> = {
@@ -93,6 +101,56 @@ export class ResumeEditorPage {
   }
   protected readonly reserve = signal<{ id: string; origin: string; title: string }[]>([]);
   protected reserveTitles() { return this.reserve().map(r => `${r.title} (${r.origin})`).join(' · '); }
+  protected readonly auth = inject(Auth);
+
+  /** The photo LinkedIn gave the account (signed in with LinkedIn). */
+  protected useLinkedInPhoto() {
+    this.api.myPhoto().subscribe({
+      next: r => { if (this.d && r.photo) { this.d.header.photo = r.photo; this.changed(); } },
+      error: e => this.snack.open(errorText(e), 'OK', { duration: 6000 }),
+    });
+  }
+
+  // ------------------------------------------------------------ talking (no file needed)
+  /** The browser's own speech recognition (Chrome, Edge): what is said lands in the message box. */
+  private readonly Recognition = (window as unknown as { SpeechRecognition?: new () => SpeechLike;
+    webkitSpeechRecognition?: new () => SpeechLike }).SpeechRecognition
+    ?? (window as unknown as { webkitSpeechRecognition?: new () => SpeechLike }).webkitSpeechRecognition;
+  protected readonly canListen = !!this.Recognition;
+  protected readonly listening = signal(false);
+  private recognition?: SpeechLike;
+
+  protected listen() {
+    if (this.listening()) { this.recognition?.stop(); return; }
+    if (!this.Recognition) return;
+    const before = this.chatInput.trim();
+    const recognition = new this.Recognition();
+    recognition.lang = 'fr-FR';
+    recognition.interimResults = true;
+    recognition.continuous = true;
+    recognition.onresult = (event: SpeechEventLike) => {
+      let heard = '';
+      for (let i = 0; i < event.results.length; i++) heard += event.results[i][0].transcript;
+      this.chatInput = [before, heard.trim()].filter(Boolean).join(' ');
+    };
+    recognition.onerror = () => this.listening.set(false);
+    recognition.onend = () => this.listening.set(false);
+    this.recognition = recognition;
+    this.listening.set(true);
+    recognition.start();
+  }
+
+  protected emptyCv() {
+    const d = this.d;
+    return !!d && !d.experience.length && !d.projects.length && !d.education.length && !d.profile.trim();
+  }
+
+  protected readonly talkExamples = [
+    'J’ai fait un stage de 2 mois l’été dernier chez … à …, je m’occupais de …',
+    'Je prépare un … au lycée / à l’IUT / à l’école …, j’ai eu mon bac en …',
+    'J’ai aussi travaillé comme … le week-end : je …',
+  ];
+
   protected readonly examples = [
     'Oriente mon CV vers le développement : va chercher ce que j’ai fait en dev (autres CV, GitHub).',
     'Oriente mon CV vers un stage de data scientist et garde mes 4 projets les plus pertinents.',
@@ -190,6 +248,13 @@ export class ResumeEditorPage {
   }
 
   constructor() {
+    if (history.state?.talk) {
+      // opened from "Crée-le en parlant": straight to the conversation, which opens with a question
+      this.mode.set('chat');
+      this.chat.set([{ role: 'assistant', content: 'Bonjour ! Raconte-moi ton parcours, comme à un ami : '
+        + 'tes stages ou jobs (où, quand, ce que tu y faisais), ce que tu étudies, ce que tu sais faire. '
+        + 'Tu peux parler au micro ou écrire. J’écris ton CV au fur et à mesure et je te demande ce qui manque.' }]);
+    }
     const id = this.route.snapshot.paramMap.get('id') ?? '';
     this.api.resume(id).subscribe({
       next: r => {

@@ -192,3 +192,41 @@ def test_the_same_removal_asked_twice_removes_one_item():
     cv["projects"] = [{"title": f"Projet {i}", "bullets": [f"Ligne {i}."]} for i in range(3)]
     out, applied, _ = apply(cv, [{"op": "remove_item", "section": "projects", "index": 0}] * 3, Source(cv_text(cv)))
     assert [p["title"] for p in out["projects"]] == ["Projet 1", "Projet 2"] and len(applied) == 1
+
+
+def test_an_empty_cv_is_built_from_what_the_student_tells():
+    said = ("J'ai fait un stage de deux mois chez Garage Martin à Dijon en juillet 2026, "
+            "je faisais les vidanges et le changement des pneus. Je prépare un bac pro maintenance des véhicules.")
+    model = FakeModel({"message": "J'ai ajouté ton stage et ta formation.", "operations": [
+        {"op": "new_item", "section": "experience", "fields": {
+            "role": "Stagiaire mécanicien", "organization": "Garage Martin", "place": "Dijon", "dates": "juillet 2026",
+            "bullets": ["Vidanges et changement des pneus."]}},
+        {"op": "new_item", "section": "education", "fields": {"school": "", "degree": "Bac pro maintenance des véhicules"}}],
+        "questions": ["Dans quel lycée prépares-tu ton bac pro ?"]})
+    empty = {"header": {"full_name": "Sam Exemple", "email": "sam@exemple.fr"}}
+    out = propose(empty, [{"role": "user", "content": said}], model)
+    assert "LE CV EST (PRESQUE) VIDE" in model.asked[0]
+    assert out["data"]["experience"][0]["organization"] == "Garage Martin"
+    assert out["data"]["experience"][0]["bullets"] == ["Vidanges et changement des pneus."]
+    assert out["questions"] == ["Dans quel lycée prépares-tu ton bac pro ?"]
+    filled = propose(out["data"], [{"role": "user", "content": "ok"}], FakeModel({"message": "", "operations": []}))
+    assert filled is not None
+
+
+def test_a_worded_title_passes_but_an_invented_company_in_it_does_not():
+    said = "J'ai fait un stage de deux mois dans un garage à Dijon, je faisais les vidanges."
+    cv, applied, rejected = apply({}, [
+        {"op": "new_item", "section": "experience", "fields": {"role": "Stagiaire mécanicien", "place": "Dijon",
+                                                               "bullets": ["Vidanges."]}},
+        {"op": "new_item", "section": "experience", "fields": {"role": "Stagiaire chez Renault", "place": "Dijon"}}],
+        Source(said))
+    assert [e["role"] for e in cv["experience"]] == ["Stagiaire mécanicien"]
+    assert len(rejected) == 1
+
+
+def test_skills_said_are_kept_even_when_others_in_the_same_value_are_not():
+    said = "Je faisais les vidanges et je changeais les plaquettes de frein."
+    cv, applied, rejected = apply({}, [{"op": "add_skill", "category": "Maintenance",
+                                        "value": "Vidange, pneumatiques, plaquettes de frein"}], Source(said))
+    assert cv["skills"] == [{"category": "Maintenance", "items": "Vidange, plaquettes de frein"}]
+    assert [r["value"] for r in rejected] == ["pneumatiques"] and applied

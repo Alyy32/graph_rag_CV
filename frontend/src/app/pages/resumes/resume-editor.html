@@ -99,6 +99,11 @@
                 }
               </div>
             }
+            @if (emptyCv() && chat().length <= 1) {
+              <div class="examples"><span class="small muted">Pour t'aider à démarrer (complète les … ) :</span>
+                @for (e of talkExamples; track e) { <button class="chip" (click)="chatInput = e">{{ e }}</button> }
+              </div>
+            }
             @if (thinking()) { <mat-progress-bar mode="indeterminate" /><p class="small muted">{{ thinkStep() || 'Nemotron réfléchit' }}…</p> }
           </div>
           <div class="ask">
@@ -106,6 +111,11 @@
               <textarea matInput rows="2" [(ngModel)]="chatInput" (keydown.enter)="$event.preventDefault(); send()"
                         [disabled]="thinking()" placeholder="ex. Oriente mon CV vers un poste de data scientist"></textarea>
             </mat-form-field>
+            @if (canListen) {
+              <button mat-icon-button (click)="listen()" [class.listening]="listening()" [disabled]="thinking()"
+                      [matTooltip]="listening() ? 'J’écoute… (clique pour arrêter)' : 'Parler au lieu d’écrire'"
+                      [attr.aria-label]="listening() ? 'Arrêter le micro' : 'Parler'"><mat-icon>{{ listening() ? 'stop_circle' : 'mic' }}</mat-icon></button>
+            }
             <button mat-flat-button (click)="send()" [disabled]="thinking() || !chatInput.trim()"><mat-icon>send</mat-icon></button>
           </div>
         </section>
@@ -140,6 +150,9 @@
               <div class="photo empty"><mat-icon>person</mat-icon></div>
               <div class="photo-text">Photo facultative : en France elle n'est pas exigée, beaucoup d'écoles conseillent de s'en passer.</div>
               <button mat-stroked-button (click)="photoInput.click()" [disabled]="uploading()"><mat-icon>add_a_photo</mat-icon> Ajouter une photo</button>
+              @if (auth.user()?.has_photo) {
+                <button mat-button (click)="useLinkedInPhoto()"><mat-icon>account_circle</mat-icon> Ma photo LinkedIn</button>
+              }
             }
             <input #photoInput type="file" accept="image/*" hidden (change)="addPhoto(photoInput)">
           </div>

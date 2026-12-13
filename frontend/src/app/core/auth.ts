@@ -3,7 +3,10 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { catchError, firstValueFrom, of, tap, throwError } from 'rxjs';
 
-export interface User { id: string; email: string; name: string; role: 'student' | 'admin'; keep_cv: boolean; created_at: string }
+export interface User {
+  id: string; email: string; name: string; role: 'student' | 'admin'; keep_cv: boolean; created_at: string;
+  linkedin?: boolean; has_photo?: boolean;
+}
 
 /**
  * The logged-in account. The session itself is an HttpOnly cookie the page

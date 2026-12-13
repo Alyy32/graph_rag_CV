@@ -37,6 +37,9 @@ EXACT = {"full_name", "location", "phone", "email", "url", "school", "organizati
 MOST = {"experience": 4, "projects": 5, "education": 3, "extras": 5}
 # labels of the layout, not facts about the student
 FREE = {"category", "label"}
+# titles the model words from what the student said ("un stage, je faisais les vidanges" ->
+# "Stagiaire mécanicien"): only their numbers and proper names must come from the student
+WORDED = {"role", "degree", "title", "project"}
 HEADER_FIELDS = ("title", "specialty", "objective", "mobility")
 
 SYSTEM = """Tu es l'assistant CV d'une plateforme d'orientation. L'étudiant te dit comment orienter
@@ -225,6 +228,20 @@ def _reserve_part(items: list | None) -> str:
     return "\n".join(lines)
 
 
+BUILD_FROM_TALK = """
+LE CV EST (PRESQUE) VIDE : l'étudiant le construit en te parlant, sans fichier. Construis-le avec ce qu'il dit :
+new_item pour chaque expérience, stage, job, formation ou projet qu'il raconte (dates, lieu, entreprise, ce qu'il
+y faisait en lignes courtes), set_profile pour 2 lignes de profil, add_skill pour les savoir-faire qu'il nomme,
+set_header pour le titre et ce qu'il cherche. Il n'est peut-être pas à l'aise avec l'informatique : écris simple,
+et pose 1 ou 2 questions courtes à la fois pour compléter (« En quelle année ? », « Dans quelle ville ? »,
+« Quel diplôme prépares-tu ? », « Qu'est-ce que tu faisais concrètement ? »). N'invente aucune date ni aucun nom."""
+
+
+def _is_empty(cv: dict) -> bool:
+    r = normalize(cv)
+    return not (r["experience"] or r["projects"] or r["education"] or r["profile"])
+
+
 def _graph_part(graph: dict | None) -> str:
     if not graph:
         return ""
@@ -321,7 +338,7 @@ def apply(cv: dict, operations: list, source: Source, reserve_items: list | None
             ok = (not value) if not value else (
                 len(value) <= 40 if key in FREE else
                 source.mentions(value) if key in EXACT or key == "tag" else
-                source.supported(value, 0.5))
+                source.supported(value, 0.0 if key in WORDED else 0.5))
             if value and not ok:
                 refuse(op, "absent de ton CV et de ce que tu as dit" if key not in FREE else "libellé trop long")
                 continue
@@ -344,7 +361,7 @@ def apply(cv: dict, operations: list, source: Source, reserve_items: list | None
                 elif isinstance(given, str) and given.strip():
                     given = given.strip()
                     if key in FREE or (source.mentions(given) if key in EXACT or key == "tag"
-                                       else source.supported(given, 0.5)):
+                                       else source.supported(given, 0.0 if key in WORDED else 0.5)):
                         item[key] = given
                     else:
                         bad.append(given)
@@ -428,16 +445,25 @@ def apply(cv: dict, operations: list, source: Source, reserve_items: list | None
                 out["skills"][i]["items"] = ", ".join(new)
                 applied.append(_describe(op, before))
         elif kind == "add_skill" and isinstance(value, str) and value.strip():
-            if not source.mentions(value):
-                refuse(op, "compétence absente de ton CV et de ce que tu as dit")
+            # several skills in one value ("Vidange, pneumatiques, freinage"): each is checked
+            # on its own, so one the student did not say does not drop the others
+            items = [x.strip() for x in re.split(r"[,;/]| et ", value) if x.strip()]
+            kept = [x for x in items if source.mentions(x)]
+            for x in items:
+                if x not in kept:
+                    rejected.append({"operation": f"Compétence : {x}", "value": x,
+                                     "why": "compétence absente de ton CV et de ce que tu as dit"})
+            if not kept:
                 continue
             category = (op.get("category") or "Autres compétences").strip()
             same = next((s for s in out["skills"] if s["category"].lower() == category.lower()), None)
             if same is None:
-                out["skills"].append({"category": category, "items": value.strip()})
-            elif value.strip().lower() not in same["items"].lower():
-                same["items"] += f", {value.strip()}"
-            applied.append(_describe(op, before))
+                same = {"category": category, "items": ""}
+                out["skills"].append(same)
+            for x in kept:
+                if x.lower() not in same["items"].lower():
+                    same["items"] = f"{same['items']}, {x}" if same["items"] else x
+            applied.append(f"Compétence(s) ajoutée(s) : {', '.join(kept)} ({category})")
         else:
             refuse(op, "opération inconnue ou mal formée")
 
@@ -508,7 +534,7 @@ def propose(cv: dict, history: list[dict], reasoner, graph: dict | None = None,
                               f"{' '.join(r['item']['bullets'])} {r['about']}" for r in reserve_items or [])
     source = Source(source.text + "\n" + reserve_text, encoder)
     user = (f"CV ACTUEL :\n{_for_model(cv)}{_graph_part(graph)}{_reserve_part(reserve_items)}"
-            f"\n\nCONVERSATION :\n{conversation}")
+            f"{BUILD_FROM_TALK if _is_empty(cv) else ''}\n\nCONVERSATION :\n{conversation}")
     reply = _ask_json(reasoner, SYSTEM, user, SCHEMA)
     if not isinstance(reply, dict):
         raise ValueError("Le modèle n'a pas renvoyé de proposition lisible ; reformule ta demande.")

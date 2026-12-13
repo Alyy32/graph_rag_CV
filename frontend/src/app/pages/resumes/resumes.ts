@@ -35,6 +35,12 @@ import { CV_TABS, SectionTabs } from '../../shared/section-tabs';
   <app-section-tabs [tabs]="tabs" />
 
   @if (list(); as l) {
+    <button class="talk" (click)="startTalking()" [disabled]="busy() || l.resumes.length >= l.max">
+      <mat-icon>record_voice_over</mat-icon>
+      <span><strong>Pas de CV ? Crée-le en parlant.</strong>
+        <span class="small">Raconte ton parcours (au micro ou au clavier) : l'assistant écrit le CV et te pose les questions qui manquent.</span></span>
+      <mat-icon class="go">arrow_forward</mat-icon>
+    </button>
     <div class="actions">
       <button mat-flat-button (click)="create('blank')" [disabled]="busy() || l.resumes.length >= l.max">
         <mat-icon>note_add</mat-icon> Nouveau CV vide</button>
@@ -159,6 +165,15 @@ import { CV_TABS, SectionTabs } from '../../shared/section-tabs';
   }
 </div>`,
   styles: `
+.talk { width: 100%; display: flex; align-items: center; gap: 16px; padding: 18px 20px; margin-bottom: var(--gap);
+  border: 0; border-radius: var(--radius); cursor: pointer; text-align: left; color: var(--mat-sys-on-primary-container);
+  background: var(--mat-sys-primary-container); font: inherit; }
+.talk:hover { box-shadow: var(--mat-sys-level2); }
+.talk > mat-icon { font-size: 32px; width: 32px; height: 32px; }
+.talk span { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+.talk strong { font: var(--mat-sys-title-medium); }
+.talk .go { font-size: 24px; width: 24px; height: 24px; }
+
 .actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: var(--gap); }
 .card { display: flex; flex-direction: column; gap: 8px; }
 .open { display: flex; gap: 12px; align-items: flex-start; color: inherit; text-decoration: none; }
@@ -204,6 +219,15 @@ export class ResumesPage {
     this.api.resumes().subscribe({
       next: l => this.list.set(l),
       error: e => this.snack.open(errorText(e), 'OK', { duration: 6000 }),
+    });
+  }
+
+  /** A CV with only what the account knows (name, e-mail, LinkedIn photo), opened on the conversation. */
+  protected startTalking() {
+    this.busy.set(true);
+    this.api.createResume('talk', 'Mon CV').subscribe({
+      next: r => { this.busy.set(false); this.router.navigate(['/cv', r.id], { state: { talk: true } }); },
+      error: e => { this.busy.set(false); this.snack.open(errorText(e), 'OK', { duration: 6000 }); },
     });
   }
 

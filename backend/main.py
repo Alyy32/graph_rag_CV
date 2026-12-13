@@ -28,10 +28,10 @@ from bson import ObjectId
 from bson.errors import InvalidId
 from fastapi import Cookie, Depends, FastAPI, File, Form, HTTPException, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
-from backend import accounts, auth, runtime, services
+from backend import accounts, auth, linkedin, runtime, services
 from backend.jobs import jobs
 from backend.metrics import METRICS
 
@@ -219,6 +219,64 @@ def login(request: Login, response: Response):
     response.set_cookie(value=auth.open_session(user), **auth.cookie_settings())
     accounts.log("login", user)
     return auth.public(user)
+
+
+@app.get("/api/auth/providers")
+def auth_providers():
+    """Which outside sign-ins are set up (the buttons the sign-in page shows)."""
+    return {"linkedin": linkedin.enabled()}
+
+
+def _safe_next(path: str | None) -> str:
+    path = (path or "").strip()
+    return path if path.startswith("/") and not path.startswith("//") and "\\" not in path else "/profil"
+
+
+@app.get("/api/auth/linkedin")
+def linkedin_start(suite: str = "/profil"):
+    """To LinkedIn's own sign-in page; the state cookie proves the answer is for this browser."""
+    if not linkedin.enabled():
+        raise HTTPException(404, "La connexion avec LinkedIn n'est pas configurée.")
+    state = linkedin.new_state()
+    response = RedirectResponse(linkedin.authorize_url(state), status_code=302)
+    response.set_cookie(linkedin.STATE_COOKIE, f"{state}|{_safe_next(suite)}", httponly=True, samesite="lax",
+                        path="/api/auth/linkedin", max_age=linkedin.STATE_SECONDS,
+                        secure=auth.cookie_settings()["secure"])
+    return response
+
+
+@app.get("/api/auth/linkedin/callback")
+def linkedin_callback(code: str = "", state: str = "", error: str = "",
+                      og_linkedin_state: Annotated[str | None, Cookie()] = None):
+    """LinkedIn's answer: checked against the state cookie, then the account is opened."""
+    expected, _, target = (og_linkedin_state or "").partition("|")
+    failed = RedirectResponse("/connexion?erreur=linkedin", status_code=302)
+    failed.delete_cookie(linkedin.STATE_COOKIE, path="/api/auth/linkedin")
+    if error or not code or not expected or not secrets_equal(state, expected):
+        return failed
+    try:
+        info = linkedin.profile(code)
+        user, created = linkedin.account_for(info, linkedin.photo_of(info.get("picture", "")))
+    except Exception:                                    # noqa: BLE001 - the student sees a message, not a trace
+        import logging
+        logging.exception("LinkedIn sign-in failed")
+        return failed
+    response = RedirectResponse(_safe_next(target), status_code=302)
+    response.delete_cookie(linkedin.STATE_COOKIE, path="/api/auth/linkedin")
+    response.set_cookie(value=auth.open_session(user), **auth.cookie_settings())
+    accounts.log("register" if created else "login", user, kind="LinkedIn")
+    return response
+
+
+def secrets_equal(a: str, b: str) -> bool:
+    import hmac
+    return hmac.compare_digest(a.encode(), b.encode())
+
+
+@app.get("/api/me/photo")
+def my_photo(user: Me):
+    """The photo the account got from LinkedIn ('' when none), for the CV header."""
+    return {"photo": user.get("photo", ""), "full_name": user.get("full_name", "")}
 
 
 @app.post("/api/auth/logout")
@@ -490,7 +548,7 @@ class ResumeBody(BaseModel):
     title: str | None = Field(None, max_length=120)
     target_job: str | None = Field(None, max_length=200)
     data: dict | None = None
-    start: Literal["blank", "sample", "copy"] = "blank"
+    start: Literal["blank", "sample", "copy", "talk"] = "blank"
     copy_of: str | None = None
 
 
@@ -533,6 +591,10 @@ def create_resume(request: ResumeBody, user: Me):
         title = title or f"{source['title']} (copie)"
     elif request.start == "sample":
         data = SAMPLE
+    elif request.start in ("blank", "talk") and not data:
+        # what the account already knows goes in the header (LinkedIn: name and photo)
+        data = {"header": {"full_name": user.get("full_name") or user.get("name", ""), "email": user["email"],
+                           "photo": user.get("photo", "")}}
     created = accounts.create_resume(user, (title or "Nouveau CV").strip(), _resume_data(data), target)
     if created is None:
         raise HTTPException(409, f"{accounts.MAX_RESUMES} CV au plus : supprimes-en un d'abord.")
