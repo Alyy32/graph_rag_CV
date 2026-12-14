@@ -205,3 +205,55 @@ def test_find_companies_without_a_recommender_says_so():
     agent, _ = agent_with(tool("find_companies", target_job="ds"), say("ok"))
     run = agent.run("cv", "q")
     assert run.companies == []
+
+
+class FrenchExtractor(FakeExtractor):
+    """ESCO gives every skill a French name: the model must get it, not the English one."""
+    def __init__(self):
+        super().__init__()
+        self.info = {"s1": {"label": "perform data cleansing", "label_fr": "procéder au nettoyage de données",
+                            "type": "skill/competence"},
+                     "s2": {"label": "manage data collection systems", "label_fr": "gérer des systèmes de collecte de données",
+                            "type": "skill/competence"},
+                     "k1": {"label": "databases", "label_fr": "base de données", "type": "knowledge"}}
+
+    def extract(self, text):
+        return SimpleNamespace(
+            skills=[SimpleNamespace(label="perform data cleansing", label_fr="procéder au nettoyage de données")],
+            technologies=[SimpleNamespace(name="pandas")], uris=["s1"])
+
+    def gap_against(self, graph, uri, found, reason=False):
+        return {"covered": [{"label": "perform data cleansing", "label_fr": "procéder au nettoyage de données"}],
+                "plausible": [], "deduced": [],
+                "missing": [{"label": "manage data collection systems",
+                             "label_fr": "gérer des systèmes de collecte de données"}]}
+
+
+def test_the_model_gets_french_skill_names_and_citing_them_is_grounded():
+    seen = []
+    replies = [tool("read_cv"), tool("skill_gap", target_job="Data Scientist"),
+               say("Acquis : procéder au nettoyage de données. Manque : gérer des systèmes de collecte de données.")]
+
+    def chat(messages):
+        seen.append(messages)
+        return replies.pop(0)
+    agent = CareerAgent(FrenchExtractor(), graph=None, matcher=FakeMatcher(), chat=chat)
+    run = agent.run("cv", "question")
+    told = " ".join(str(m.get("content")) for m in seen[-1] if m.get("role") == "tool")
+    assert "procéder au nettoyage de données" in told and "perform data cleansing" not in told
+    assert "gérer des systèmes de collecte de données" in told
+    assert run.invented == []
+    assert set(run.grounded) == {"procéder au nettoyage de données", "gérer des systèmes de collecte de données"}
+
+
+def test_a_french_skill_no_tool_returned_is_still_caught():
+    agent = CareerAgent(FrenchExtractor(), graph=None, matcher=FakeMatcher(),
+                        chat=scripted(tool("read_cv"), say("Tu sais gérer des systèmes de collecte de données.")))
+    run = agent.run("cv", "question")
+    assert run.invented == ["gérer des systèmes de collecte de données"]
+
+
+def test_a_subject_mentioned_in_advice_is_not_called_invented():
+    agent = CareerAgent(FrenchExtractor(), graph=None, matcher=FakeMatcher(),
+                        chat=scripted(say("Ajoute un projet : API, base de données PostgreSQL et tests.")))
+    assert agent.run("cv", "question").invented == []

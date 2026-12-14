@@ -45,7 +45,7 @@ Tu disposes d'outils qui lisent le CV de l'étudiant et comparent ses compétenc
 à un métier, à partir du référentiel ESCO.
 Règles :
 - Utilise les outils pour toute affirmation sur les compétences de l'étudiant.
-- Cite les compétences EXACTEMENT comme les outils les renvoient, en anglais.
+- Cite les compétences EXACTEMENT comme les outils les renvoient (en français), sans les traduire.
 - Ne mentionne aucune compétence qu'un outil n'a pas renvoyée.
 - Une compétence « deduced » est déduite d'une phrase du CV : présente-la comme
   probable et cite la phrase, pour que l'étudiant puisse la confirmer.
@@ -84,6 +84,11 @@ TOOLS = [
                            "description": "Intitulé du métier visé, en anglais"}},
                        "required": ["target_job"]}}},
 ]
+
+
+def _title(match) -> str:
+    """The job's French ESCO title when there is one."""
+    return getattr(match, "title_fr", "") or match.title
 
 
 def longest_matches(labels):
@@ -132,8 +137,12 @@ class CareerAgent:
         reasoner = getattr(extractor, "reasoner", None)
         if reasoner is not None and hasattr(reasoner, "num_ctx"):
             reasoner.num_ctx = num_ctx
-        self.catalogue = {label.lower() for label in extractor.labels_en
-                          if len(label.split()) >= 2}
+        # ESCO skill names the check below looks for in an answer: every English one, and the French
+        # competences ("gérer des systèmes de…"). French knowledge items are subjects ("base de données",
+        # "services web") that advice mentions in passing without saying the student has them.
+        names = list(extractor.labels_en) + [info.get("label_fr", "") for info in getattr(extractor, "info", {}).values()
+                                             if info.get("type") != "knowledge"]
+        self.catalogue = {label.lower() for label in names if len(label.split()) >= 2}
 
     # ---------------------------------------------------------------- backend
     def _ollama_chat(self, messages):
@@ -160,30 +169,43 @@ class CareerAgent:
             raise RuntimeError(f"Ollama {error.code}: {detail}") from error
 
     # ------------------------------------------------------------------ tools
+    @staticmethod
+    def _remember(run, item):
+        """A skill a tool returned counts as returned in both languages."""
+        for key in ("label", "label_fr"):
+            if item.get(key):
+                run.returned.add(item[key].lower())
+
     def _read_cv(self, found, run):
-        labels = [s.label for s in found.skills] + [t.name for t in found.technologies]
-        run.returned.update(label.lower() for label in labels)
-        return {"skills": labels}
+        skills = [{"label": s.label, "label_fr": getattr(s, "label_fr", "")} for s in found.skills]
+        for item in skills:
+            self._remember(run, item)
+        run.returned.update(t.name.lower() for t in found.technologies)
+        return {"skills": [x["label_fr"] or x["label"] for x in skills] + [t.name for t in found.technologies]}
 
     def _skill_gap(self, found, run, target_job):
         job = str(target_job or "").strip()
         if not job:
             return {"error": "target_job manquant"}
         top = self.matcher.match([job], top_n=1)[0].matches[0]
-        run.resolved_job = top.title
+        run.resolved_job = _title(top)
         gap = self.extractor.gap_against(self.graph, top.uri, found,
                                          reason=self.extractor.reasoner is not None)
+        def fr(item):
+            return item.get("label_fr") or item["label"]
         payload = {
-            "matched_job": top.title,
-            "covered": [c["label"] for c in gap["covered"]],
-            "plausible": [p["label"] for p in gap["plausible"]],
-            "deduced": [{"label": d["label"], "because": d["because"][0]}
+            "matched_job": _title(top),
+            "covered": [fr(c) for c in gap["covered"]],
+            "plausible": [fr(p) for p in gap["plausible"]],
+            "deduced": [{"label": fr(d), "because": d["because"][0]}
                         for d in gap.get("deduced", [])],
-            "missing": [m["label"] for m in gap["missing"]][:MAX_MISSING],
+            "missing": [fr(m) for m in gap["missing"]][:MAX_MISSING],
         }
-        for key in ("covered", "plausible", "missing"):
-            run.returned.update(label.lower() for label in payload[key])
-        run.returned.update(d["label"].lower() for d in payload["deduced"])
+        for key in ("covered", "plausible", "deduced"):
+            for item in gap.get(key, []):
+                self._remember(run, item)
+        for item in gap["missing"][:MAX_MISSING]:
+            self._remember(run, item)
         run.deduced = payload["deduced"]
         return payload
 
@@ -199,7 +221,7 @@ class CareerAgent:
         if not job:
             return {"error": "target_job manquant"}
         top = self.matcher.match([job], top_n=1)[0].matches[0]
-        run.resolved_job = run.resolved_job or top.title
+        run.resolved_job = run.resolved_job or _title(top)
         occupations = self.recommender.occupations(found.uris, {"uri": top.uri, "title": top.title})
         query = [{"uri": o["uri"], "weight": o["weight"], "shared_skills": o["shared_skills"]}
                  for o in occupations]
