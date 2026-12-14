@@ -113,20 +113,17 @@ body::after {                                   /* the shooting star */
 ::view-transition-old(root) { z-index: 1; }
 ::view-transition-new(root) { z-index: 9999; }
 
-/* changing page: the old page sinks, the new one rises (router view transitions, app.config.ts).
-   During a theme switch the page is not named, so the circle reveals it with the rest. */
-.page { view-transition-name: page; }
-html.theme-switching .page { view-transition-name: none; }
-::view-transition-old(page) { animation: page-out .25s cubic-bezier(.55, 0, 1, .45) both; }
-::view-transition-new(page) { animation: page-in .55s cubic-bezier(.22, 1, .36, 1) .08s both; }
-/* a small hyperspace jump: the old page rushes past, the new one arrives from the distance */
-@keyframes page-out { to { opacity: 0; transform: scale(1.06); filter: blur(6px); } }
-@keyframes page-in { from { opacity: 0; transform: scale(.94); filter: blur(8px); } }
+/* changing page: the film transition (core/cinema.ts) draws on this canvas and hides/shows the words */
+canvas.cinema { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 2000; pointer-events: none; }
+.cin-gone { opacity: 0 !important; filter: blur(5px); transition: opacity .22s ease, filter .22s ease; }
+.cin-hidden { opacity: 0 !important; filter: blur(8px); transform: scale(.985); }
+.cin-shown { transition: opacity .5s cubic-bezier(.22, 1, .36, 1), filter .5s ease, transform .5s cubic-bezier(.22, 1, .36, 1); }
 
 @media (prefers-reduced-motion: reduce) {
   body::before { animation: none; opacity: .7; }
   body::after { display: none; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  canvas.cinema { display: none; }
 }
 
 a { color: var(--mat-sys-primary); }

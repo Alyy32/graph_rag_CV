@@ -6,6 +6,7 @@ import { RouterLink } from '@angular/router';
 import { catchError, of } from 'rxjs';
 
 import { Api } from '../../core/api';
+import { Cinema } from '../../core/cinema';
 
 /** What the platform does, before signing in: four steps drawn as a constellation, and where results come from. */
 @Component({
@@ -18,6 +19,7 @@ export class HomePage {
   private api = inject(Api);
   private host = inject(ElementRef<HTMLElement>);
   private destroyRef = inject(DestroyRef);
+  private cinema = inject(Cinema);
 
   /** The graph's real size, read live (the band is hidden if the API does not answer). */
   protected readonly health = toSignal(this.api.health().pipe(catchError(() => of(null))), { initialValue: null });
@@ -151,8 +153,11 @@ export class HomePage {
   /** The top bar's links: scroll to the section (a bare "#id" would make the router navigate instead). */
   protected goTo(event: Event, id: string) {
     event.preventDefault();
-    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    document.getElementById(id)?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+    const section = document.getElementById(id);
+    if (!section) return;
+    // the film transition: the page is destroyed, the scroll happens under the light, the section is rebuilt
+    section.querySelectorAll('[data-reveal]').forEach(el => el.classList.add('seen'));
+    this.cinema.play(() => section.scrollIntoView({ behavior: 'auto', block: 'start' }));
   }
 
   protected format(n: number) { return n.toLocaleString('fr-FR'); }

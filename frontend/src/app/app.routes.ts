@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 
 import { adminGuard, authGuard, guestGuard } from './core/auth';
+import { cinemaLeave } from './core/cinema';
 
 export interface NavItem { path: string; label: string; icon: string; hint: string; also?: string[]; }
 
@@ -16,7 +17,7 @@ export const NAV: NavItem[] = [
   { path: 'conseiller', label: 'Conseiller', icon: 'forum', hint: 'Pose tes questions' },
 ];
 
-export const routes: Routes = [
+const pages: Routes = [
   { path: '', pathMatch: 'full', title: 'Orientation · stages et emplois', canActivate: [guestGuard], loadComponent: () => import('./pages/home/home').then(m => m.HomePage) },
   { path: 'connexion', title: 'Connexion', canActivate: [guestGuard], loadComponent: () => import('./pages/auth/login').then(m => m.LoginPage) },
   { path: 'inscription', title: 'Inscription', canActivate: [guestGuard], loadComponent: () => import('./pages/auth/register').then(m => m.RegisterPage) },
@@ -34,3 +35,6 @@ export const routes: Routes = [
   { path: 'performances', title: 'Pour le jury', canActivate: [authGuard], loadComponent: () => import('./pages/performance/performance').then(m => m.PerformancePage) },
   { path: '**', redirectTo: '' },
 ];
+
+/** Every page leaves through the film transition (core/cinema.ts); redirects have no page to leave. */
+export const routes: Routes = pages.map(r => r.loadComponent ? { ...r, canDeactivate: [...(r.canDeactivate ?? []), cinemaLeave] } : r);
