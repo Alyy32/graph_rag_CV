@@ -6,9 +6,9 @@
     <span class="brand-name">Orientation</span>
   </a>
   <nav class="links">
-    <a href="#etapes"><span>01</span> Le plan de vol</a>
-    <a href="#copilote"><span>02</span> Ton copilote IA</a>
-    <a href="#confiance"><span>03</span> Rien d'inventé</a>
+    <a href="#etapes" (click)="goTo($event, 'etapes')"><span>01</span> Le plan de vol</a>
+    <a href="#copilote" (click)="goTo($event, 'copilote')"><span>02</span> Ton copilote IA</a>
+    <a href="#confiance" (click)="goTo($event, 'confiance')"><span>03</span> Rien d'inventé</a>
   </nav>
   <span class="grow"></span>
   <a mat-stroked-button routerLink="/connexion">Se connecter</a>

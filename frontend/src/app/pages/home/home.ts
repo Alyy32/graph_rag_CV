@@ -148,5 +148,12 @@ export class HomePage {
     requestAnimationFrame(frame);
   }
 
+  /** The top bar's links: scroll to the section (a bare "#id" would make the router navigate instead). */
+  protected goTo(event: Event, id: string) {
+    event.preventDefault();
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.getElementById(id)?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+  }
+
   protected format(n: number) { return n.toLocaleString('fr-FR'); }
 }
