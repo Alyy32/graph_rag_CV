@@ -34,7 +34,7 @@ Réponds en JSON :
 N'invente rien sur l'entreprise ni sur l'étudiant. N'écris jamais les numéros S ou C dans les textes."""
 
 # the model sometimes cites its sources by number inside the text: "(S7)", "(S3, S8)", "C2"
-REFERENCES = re.compile(r"\s*\((?:[SC]\d+(?:\s*[,;et]+\s*[SC]?\d+)*)\)|[SC]\d+")
+REFERENCES = re.compile(r"\s*\((?:[SC]\d+(?:\s*[,;et]+\s*[SC]?\d+)*)\)")     # "(S7)", "(S3, S8)" -- not "anglais C1"
 
 
 def _clean(text) -> str:
