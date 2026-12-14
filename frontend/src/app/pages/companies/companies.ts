@@ -72,13 +72,17 @@ export class CompaniesPage {
   protected readonly selectedRow = computed(() => this.rows().find(r => r.siren === this.open()) ?? null);
   protected toggle(siren: string) { this.open.set(this.open() === siren ? null : siren); }
 
+  /** Only the latest request may fill the list: a slower, older answer (the job chosen, then the
+   *  departement typed) used to arrive last and replace the right one. */
+  private latest?: Subscription;
   protected load(page = 1) {
     const target = this.profile.targetJob().trim();
     if (!target) { this.snack.open('Indique ton métier visé.', 'OK', { duration: 4000 }); return; }
+    this.latest?.unsubscribe();
     this.loading.set(true);
     this.error.set('');
-    this.api.companyCatalogue(target, this.profile.targetUri(), this.profile.departement(), Math.max(1, page), 50,
-      this.level(), this.query().trim()).subscribe({
+    this.latest = this.api.companyCatalogue(target, this.profile.targetUri(), this.profile.departement(),
+      Math.max(1, page), 50, this.level(), this.query().trim()).subscribe({
       next: c => { this.loading.set(false); this.catalogue.set(c); this.open.set(null); },
       error: e => { this.loading.set(false); this.error.set(errorText(e)); },
     });
