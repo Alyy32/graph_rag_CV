@@ -5,14 +5,18 @@
 # sur leur site, **2** leur site vérifié (sans adresse), **3** seulement le registre. Sur le PC, la
 # vérification avance d'environ 20 entreprises toutes les 9 minutes. Ce notebook fait **le même
 # travail, avec le même code** (`companies.py` de la plateforme, embarqué ci-dessous), mais avec
-# 160 sites vérifiés en même temps, pendant 4 h au plus (sur la machine de Kaggle : ton PC peut être éteint).
+# 200 sites vérifiés en même temps, pendant 11 h au plus (sur la machine de Kaggle : ton PC peut être éteint).
 #
 # Les règles ne changent pas : le site doit montrer le SIREN ou l'adresse de l'entreprise ;
 # seules les adresses publiées par l'entreprise sur son propre domaine sont gardées (jamais devinées) ;
 # `robots.txt` est respecté ; une dizaine de pages au plus par site.
 #
 # **Avant de lancer** (panneau de droite) : *Accelerator* = **None**, *Internet* = **On**.
-# Puis **Save Version → Save & Run All** : Kaggle le fait tourner seul, tu peux fermer l'onglet.
+#
+# ## ⚠️ Lancer avec **Save Version → Save & Run All (Commit)**, pas avec « Run All »
+# Avec « Run All », les fichiers produits **disparaissent** quand la session se ferme. Avec
+# *Save & Run All*, Kaggle tourne seul (onglet fermé, PC éteint) et **garde** `crawl_results.jsonl`
+# dans l'onglet *Output* de la version. Durée : jusqu'à 11 h.
 #
 # Rien d'autre à ajouter : le notebook télécharge lui-même le registre SIRENE (15-20 minutes).
 # *Facultatif* : si tu as déjà une base (sortie du notebook **sirene**, ou une session précédente de
@@ -23,9 +27,9 @@
 
 # %%
 import os
-HOURS = float(os.environ.get("CRAWL_HOURS", 4))      # stops by itself after 4 h (Kaggle allows up to 12)
-WORKERS = int(os.environ.get("CRAWL_WORKERS", 160))  # sites checked at once: the time is spent waiting for them
-CHUNK = int(os.environ.get("CRAWL_CHUNK", 1600))    # companies per batch (results saved after each)
+HOURS = float(os.environ.get("CRAWL_HOURS", 11))     # Kaggle stops a version at 12 h: 11 leaves time to write
+WORKERS = int(os.environ.get("CRAWL_WORKERS", 200))  # sites checked at once: the time is spent waiting for them
+CHUNK = int(os.environ.get("CRAWL_CHUNK", 2000))    # companies per batch (results saved after each)
 # Divisions NAF des métiers d'ingénieurs visés à Polytech, examinées en premier ; le reste ensuite.
 PRIORITY = ["62", "63", "58", "61", "71", "72", "26", "27", "28", "29", "30", "33", "20", "21", "22",
             "23", "24", "25", "35", "36", "38", "70", "73", "74", "82", "86", "41", "42", "43"]
