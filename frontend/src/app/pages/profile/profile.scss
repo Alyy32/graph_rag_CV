@@ -1,5 +1,4 @@
-.hero { padding: 28px 32px; border-radius: 20px; margin-bottom: 24px; color: var(--mat-sys-on-primary);
-  background: radial-gradient(120% 140% at 0% 0%, var(--mat-sys-primary) 0%, var(--mat-sys-tertiary) 100%); }
+.hero { padding: 30px 34px; border-radius: 22px; margin-bottom: 24px; box-shadow: 0 20px 50px -24px rgba(9, 17, 31, .6); }
 .hero h1 { font: var(--mat-sys-headline-medium); font-weight: 600; margin: 8px 0 10px; max-width: 760px; }
 .hero p { margin: 0; max-width: 760px; opacity: .92; font: var(--mat-sys-body-large); }
 .eyebrow { font: var(--mat-sys-label-medium); text-transform: uppercase; letter-spacing: .1em; opacity: .85; }

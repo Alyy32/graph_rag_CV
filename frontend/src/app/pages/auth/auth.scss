@@ -1,6 +1,12 @@
 .screen { min-height: 100vh; display: grid; grid-template-columns: 1.1fr 1fr; }
-.side { padding: 56px; color: var(--mat-sys-on-primary); display: flex; flex-direction: column; justify-content: center;
-  background: radial-gradient(130% 120% at 0% 0%, var(--mat-sys-primary) 0%, var(--mat-sys-tertiary) 100%); }
+.side { position: relative; overflow: hidden; padding: 56px; display: flex; flex-direction: column; justify-content: center;
+  color: #f8fafc;
+  background: radial-gradient(700px 500px at 0% 0%, rgba(56, 189, 248, .28), transparent 60%),
+              radial-gradient(600px 500px at 100% 100%, rgba(249, 115, 22, .22), transparent 60%),
+              linear-gradient(160deg, #09111f 0%, #0f2237 55%, #1e293b 100%); }
+.side::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .8;
+  background: var(--stars-dark) 0 0 / 420px 420px; }
+.side > * { position: relative; }
 .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 40px; font: var(--mat-sys-title-large); font-weight: 600; }
 .logo { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: rgba(255,255,255,.18); }
 .side h1 { font: var(--mat-sys-display-small); font-weight: 600; margin-bottom: 16px; max-width: 520px; }
@@ -10,8 +16,13 @@
 .points .n { width: 30px; height: 30px; flex: none; border-radius: 50%; display: grid; place-items: center;
   background: rgba(255,255,255,.2); font-weight: 600; }
 .promise { display: flex; align-items: center; gap: 8px; opacity: .9; }
-.form-side { display: grid; place-items: center; padding: 32px 20px; background: var(--mat-sys-surface-container-lowest); }
-.card { width: 100%; max-width: 400px; }
+.form-side { display: grid; place-items: center; padding: 32px 20px; background: transparent; }
+.card { width: 100%; max-width: 420px; position: relative; overflow: hidden; padding: 32px 28px 26px;
+  border-radius: 22px; background: color-mix(in srgb, var(--mat-sys-surface) 92%, transparent); backdrop-filter: blur(8px);
+  border: 1px solid var(--mat-sys-outline-variant); box-shadow: 0 24px 60px -24px rgba(120, 72, 20, .35); }
+.card::before { content: ''; position: absolute; inset: 0 0 auto; height: 5px;
+  background: linear-gradient(90deg, #0ea5e9, var(--mat-sys-primary) 45%, #f59e0b); }
+:root[data-theme=dark] .card { box-shadow: 0 24px 60px -24px rgba(0, 0, 0, .7); }
 .card h2 { font: var(--mat-sys-headline-small); font-weight: 600; margin-bottom: 4px; }
 .card .lead { margin: 0 0 24px; color: var(--mat-sys-on-surface-variant); }
 .card mat-form-field { width: 100%; }

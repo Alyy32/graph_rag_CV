@@ -16,11 +16,12 @@ import { Profile } from './core/profile';
 import { Status } from './core/status';
 import { Theme } from './core/theme';
 import { SiteHelp } from './shared/site-help';
+import { ThemeToggle } from './shared/theme-toggle';
 
 @Component({
   selector: 'app-root',
   imports: [RouterOutlet, RouterLink, RouterLinkActive, MatSidenavModule, MatIconModule,
-    MatButtonModule, MatTooltipModule, SiteHelp],
+    MatButtonModule, MatTooltipModule, SiteHelp, ThemeToggle],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })

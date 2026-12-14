@@ -44,8 +44,7 @@
           <span class="who-name">{{ auth.user()?.name || 'Mon compte' }}</span>
           <span class="who-mail">{{ auth.user()?.email }}</span>
         </span>
-        <button mat-icon-button (click)="theme.cycle()" [matTooltip]="theme.label + ' (cliquer pour changer)'"
-                [attr.aria-label]="theme.label"><mat-icon>{{ theme.icon }}</mat-icon></button>
+        <app-theme-toggle />
         <button mat-icon-button (click)="logout()" matTooltip="Se déconnecter" aria-label="Se déconnecter"><mat-icon>logout</mat-icon></button>
       </div>
       @if (profile.hasCv()) {
@@ -83,5 +82,6 @@
   </mat-sidenav-content>
 </mat-sidenav-container>
 } @else {
+  <app-theme-toggle [floating]="true" />
   <router-outlet />
 }

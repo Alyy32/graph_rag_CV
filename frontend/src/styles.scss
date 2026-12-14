@@ -1,4 +1,5 @@
 @use '@angular/material' as mat;
+@use 'stars' as *;
 @import 'material-symbols/outlined.css';
 
 html {
@@ -9,8 +10,8 @@ html {
       tertiary: mat.$violet-palette,
     ),
     typography: (
-      plain-family: "'Segoe UI', Inter, Roboto, system-ui, sans-serif",
-      brand-family: "'Segoe UI', Inter, Roboto, system-ui, sans-serif",
+      plain-family: "'Plus Jakarta Sans Variable', 'Segoe UI', Roboto, system-ui, sans-serif",
+      brand-family: "'Plus Jakarta Sans Variable', 'Segoe UI', Roboto, system-ui, sans-serif",
     ),
     density: 0,
   ));
@@ -30,10 +31,50 @@ html {
 html, body { height: 100%; }
 body {
   margin: 0;
-  background: var(--mat-sys-surface-container-lowest);
   color: var(--mat-sys-on-surface);
   font: var(--mat-sys-body-medium);
   -webkit-font-smoothing: antialiased;
+}
+
+/* ------------------------------------------------- the page background
+   Light: warm beige with orange stars. Dark: night blue with white and gold stars.
+   Two star layers: the big ones on the page, the small ones twinkle in a fixed layer above it. */
+:root {
+  --page-bg: #f6eddc;
+  --page-glow: radial-gradient(1100px 700px at 12% -10%, rgba(253, 186, 116, .38), transparent 60%),
+               radial-gradient(900px 600px at 100% 110%, rgba(251, 146, 60, .22), transparent 60%),
+               linear-gradient(160deg, #faf3e6 0%, #f4e8d2 55%, #efe0c4 100%);
+  --stars-big: #{$stars-light-big};
+  --stars-small: #{$stars-light-small};
+  --glass: color-mix(in srgb, #fffaf1 78%, transparent);     /* sidebar and bars over the stars */
+  --stars-dark: #{$stars-dark-big};                          /* night panels, in both themes */
+}
+:root[data-theme=dark] {
+  --page-bg: #09111f;
+  --page-glow: radial-gradient(1000px 700px at 15% -10%, rgba(56, 189, 248, .16), transparent 60%),
+               radial-gradient(900px 650px at 100% 110%, rgba(99, 102, 241, .16), transparent 60%),
+               linear-gradient(160deg, #09111f 0%, #0f2237 50%, #1e293b 100%);
+  --stars-big: #{$stars-dark-big};
+  --stars-small: #{$stars-dark-small};
+  --glass: color-mix(in srgb, #0d1828 80%, transparent);
+}
+html { background: var(--page-bg); }
+body { background: var(--stars-big) 0 0 / 420px 420px, var(--page-glow); background-attachment: fixed; }
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--stars-small) 70px 40px / 260px 260px;
+  animation: twinkle 5s ease-in-out infinite alternate;
+}
+@keyframes twinkle { from { opacity: .25; } to { opacity: 1; } }
+
+/* the theme switch: the new theme grows in a circle from the button (core/theme.ts animates it) */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-old(root) { z-index: 1; }
+::view-transition-new(root) { z-index: 9999; }
+
+@media (prefers-reduced-motion: reduce) {
+  body::before { animation: none; opacity: .7; }
+  ::view-transition-group(*), ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; }
 }
 
 a { color: var(--mat-sys-primary); }
@@ -116,3 +157,86 @@ table.simple tr.highlight td { font-weight: 600; color: var(--mat-sys-primary); 
 /* the step a page belongs to, above its title */
 .step-label { display: inline-block; margin-bottom: 6px; font: var(--mat-sys-label-medium); letter-spacing: .06em;
   text-transform: uppercase; color: var(--mat-sys-primary); }
+
+/* =====================================================================
+   The look: glass cards over the stars, gradient buttons that glow,
+   rounded fields with a soft focus ring, bold titles, pill labels.
+   ===================================================================== */
+:root {
+  --radius: 18px;
+  --brand-grad: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+  --brand-glow: 0 6px 18px -6px rgba(37, 99, 235, .55);
+  --accent-line: linear-gradient(90deg, #0ea5e9, #2563eb 50%, #f59e0b);
+  --card-bg: color-mix(in srgb, #ffffff 82%, transparent);
+  --card-border: rgba(180, 140, 90, .22);
+  --card-shadow: 0 1px 2px rgba(120, 72, 20, .05), 0 14px 34px -16px rgba(120, 72, 20, .25);
+  --field-bg: rgba(255, 255, 255, .85);
+  --title: #1e293b;
+}
+:root[data-theme=dark] {
+  --card-bg: color-mix(in srgb, #12203a 74%, transparent);
+  --card-border: rgba(148, 163, 184, .16);
+  --card-shadow: 0 14px 34px -16px rgba(0, 0, 0, .7);
+  --field-bg: rgba(15, 30, 52, .7);
+  --title: #f1f5f9;
+}
+html {
+  @include mat.button-overrides((filled-container-shape: 12px, outlined-container-shape: 12px,
+    protected-container-shape: 12px, text-container-shape: 10px, tonal-container-shape: 12px));
+  @include mat.form-field-overrides((outlined-container-shape: 12px, filled-container-shape: 12px,
+    filled-container-color: var(--field-bg), filled-active-indicator-color: transparent,
+    filled-hover-active-indicator-color: transparent));
+  @include mat.dialog-overrides((container-shape: 22px));
+}
+
+/* cards */
+.panel, .kpi { background: var(--card-bg); border: 1px solid var(--card-border); box-shadow: var(--card-shadow);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.kpi { transition: transform .25s, box-shadow .25s; }
+.kpi:hover { transform: translateY(-2px); box-shadow: var(--card-shadow), 0 18px 40px -22px rgba(37, 99, 235, .45); }
+
+/* titles */
+.page-head h1, h1 { color: var(--title); font-weight: 700; letter-spacing: -.02em; }
+.panel-title { font-weight: 700; color: var(--title); }
+.step-label { padding: 4px 12px; border-radius: 999px; letter-spacing: .08em;
+  background: color-mix(in srgb, var(--mat-sys-primary) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--mat-sys-primary) 22%, transparent); }
+
+/* buttons: the main action is a glowing gradient, every button reacts to the pointer */
+.mat-mdc-unelevated-button:not(:disabled):not(.mat-warn) {
+  background-image: var(--brand-grad); color: #fff; box-shadow: var(--brand-glow); }
+.mat-mdc-unelevated-button, .mat-mdc-outlined-button, .mat-mdc-raised-button {
+  font-weight: 600; transition: transform .2s ease, box-shadow .2s ease, background-color .2s; }
+.mat-mdc-unelevated-button:not(:disabled):hover { transform: translateY(-1px) scale(1.02);
+  box-shadow: 0 12px 26px -8px rgba(37, 99, 235, .6); }
+.mat-mdc-unelevated-button:not(:disabled):active { transform: scale(.99); }
+.mat-mdc-outlined-button:not(:disabled) { background: var(--field-bg); }
+.mat-mdc-outlined-button:not(:disabled):hover { transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--mat-sys-primary) 55%, transparent); }
+
+/* fields: light background, blue ring on focus */
+.mat-mdc-form-field .mdc-text-field--outlined { background: var(--field-bg); border-radius: 12px;
+  transition: box-shadow .2s; }
+.mat-mdc-form-field .mdc-text-field--filled { border: 1px solid var(--card-border); border-radius: 12px; transition: box-shadow .2s; }
+.mat-mdc-form-field.mat-focused .mdc-text-field--filled,
+.mat-mdc-form-field.mat-focused .mdc-text-field--outlined {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--mat-sys-primary) 14%, transparent); }
+
+/* small things */
+.chip { backdrop-filter: blur(6px); }
+.notice { border-radius: 14px; }
+.mat-mdc-dialog-surface { box-shadow: 0 30px 80px -20px rgba(15, 23, 42, .45) !important; }
+.mat-mdc-dialog-surface { background-image: var(--accent-line); background-size: 100% 4px; background-repeat: no-repeat; }
+.mat-mdc-snack-bar-container .mdc-snackbar__surface { border-radius: 14px !important; }
+::selection { background: color-mix(in srgb, #f59e0b 35%, transparent); }
+
+/* a night panel with stars (hero of a page, sign-in side) */
+.night { position: relative; overflow: hidden; color: #f8fafc;
+  background: radial-gradient(700px 500px at 0% 0%, rgba(56, 189, 248, .28), transparent 60%),
+              radial-gradient(600px 500px at 100% 100%, rgba(249, 115, 22, .22), transparent 60%),
+              linear-gradient(160deg, #09111f 0%, #0f2237 55%, #1e293b 100%); }
+.night::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .8;
+  background: var(--stars-dark) 0 0 / 420px 420px; }
+.night > * { position: relative; }
+.night h1 { color: #fff; }
+.night .step-label { color: #7dd3fc; background: rgba(255, 255, 255, .08); border-color: rgba(125, 211, 252, .35); }

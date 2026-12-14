@@ -53,6 +53,7 @@
             ],
             "allowedCommonJsDependencies": ["leaflet"],
             "styles": [
+              "node_modules/@fontsource-variable/plus-jakarta-sans/index.css",
               "node_modules/leaflet/dist/leaflet.css",
               "src/styles.scss"
             ]

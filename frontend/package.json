@@ -19,6 +19,7 @@
     "@angular/material": "^22.3.0",
     "@angular/platform-browser": "^22.0.0",
     "@angular/router": "^22.0.0",
+    "@fontsource-variable/plus-jakarta-sans": "^5.1.1",
     "leaflet": "^1.9.4",
     "marked": "^16.4.2",
     "material-symbols": "^0.40.2",

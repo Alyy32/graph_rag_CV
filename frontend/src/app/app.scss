@@ -2,7 +2,7 @@
 
 .side {
   width: 272px; border-right: 1px solid var(--mat-sys-outline-variant);
-  background: var(--mat-sys-surface-container-low); display: flex; flex-direction: column;
+  background: var(--glass); backdrop-filter: blur(10px); display: flex; flex-direction: column;
   border-radius: 0;
 }
 :host ::ng-deep .side .mat-drawer-inner-container { display: flex; flex-direction: column; }
@@ -10,17 +10,23 @@
 .brand { display: flex; align-items: center; gap: 12px; padding: 22px 20px 18px; text-decoration: none;
   color: inherit; }
 .logo { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center;
-  background: linear-gradient(135deg, var(--mat-sys-primary), var(--mat-sys-tertiary));
+  background: var(--brand-grad); box-shadow: var(--brand-glow);
   color: var(--mat-sys-on-primary); }
 .brand-name { display: block; font: var(--mat-sys-title-medium); font-weight: 600; }
 .brand-sub { display: block; font: var(--mat-sys-label-small); color: var(--mat-sys-on-surface-variant);
   letter-spacing: .08em; text-transform: uppercase; }
 
 nav { padding: 6px 12px; display: flex; flex-direction: column; gap: 2px; }
-.nav-item { display: flex; align-items: center; gap: 14px; padding: 10px 12px; border-radius: 12px;
-  text-decoration: none; color: var(--mat-sys-on-surface-variant); transition: background .15s; }
-.nav-item:hover { background: var(--mat-sys-surface-container-high); }
-.nav-item.active { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
+.nav-item { position: relative; display: flex; align-items: center; gap: 14px; padding: 10px 12px; border-radius: 14px;
+  text-decoration: none; color: var(--mat-sys-on-surface-variant); border: 1px solid transparent;
+  transition: background .2s, transform .2s, box-shadow .2s; }
+.nav-item:hover { background: color-mix(in srgb, var(--mat-sys-primary) 7%, transparent); transform: translateX(2px); }
+.nav-item.active { background: var(--card-bg); border-color: var(--card-border); box-shadow: var(--card-shadow);
+  color: var(--mat-sys-primary); }
+.nav-item.active::before { content: ''; position: absolute; left: -1px; top: 10px; bottom: 10px; width: 4px;
+  border-radius: 0 4px 4px 0; background: var(--brand-grad); }
+.nav-item.active .num:not(.done) { background: var(--brand-grad); border-color: transparent; color: #fff;
+  box-shadow: var(--brand-glow); }
 .nav-item.active mat-icon { font-variation-settings: 'FILL' 1; }
 .nav-text { display: flex; flex-direction: column; min-width: 0; }
 .nav-label { font: var(--mat-sys-label-large); color: var(--mat-sys-on-surface); }
@@ -40,9 +46,9 @@ nav { padding: 6px 12px; display: flex; flex-direction: column; gap: 2px; }
 .dot.off { background: #f04438; }
 .figures { opacity: .8; }
 
-.content { background: var(--mat-sys-surface-container-lowest); }
+.content { background: transparent; }
 .topbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 8px;
-  padding: 6px 8px; background: var(--mat-sys-surface); border-bottom: 1px solid var(--mat-sys-outline-variant); }
+  padding: 6px 8px; background: var(--glass); backdrop-filter: blur(10px); border-bottom: 1px solid var(--mat-sys-outline-variant); }
 
 .banner { display: flex; align-items: center; gap: 10px; padding: 10px 24px;
   background: var(--mat-sys-surface-container); font: var(--mat-sys-body-medium); }
@@ -65,7 +71,7 @@ nav { padding: 6px 12px; display: flex; flex-direction: column; gap: 2px; }
 /* the path: numbered steps */
 .step .num { width: 28px; height: 28px; flex: none; border-radius: 50%; display: grid; place-items: center;
   font: var(--mat-sys-label-large); border: 1.5px solid var(--mat-sys-outline); color: var(--mat-sys-on-surface-variant); }
-.step .num.done { background: var(--mat-sys-primary); border-color: var(--mat-sys-primary); color: var(--mat-sys-on-primary); }
+.step .num.done { background: var(--brand-grad); border-color: transparent; color: #fff; }
 .step .num mat-icon { font-size: 18px; width: 18px; height: 18px; }
 .step.active .num:not(.done) { border-color: var(--mat-sys-primary); color: var(--mat-sys-primary); }
 .advisor { margin-top: 10px; border-top: 1px solid var(--mat-sys-outline-variant); padding-top: 14px; border-radius: 0 0 12px 12px; }
