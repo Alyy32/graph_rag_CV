@@ -7,7 +7,8 @@
   </a>
   <nav class="links">
     <a href="#etapes"><span>01</span> Le plan de vol</a>
-    <a href="#confiance"><span>02</span> Rien d'inventé</a>
+    <a href="#copilote"><span>02</span> Ton copilote IA</a>
+    <a href="#confiance"><span>03</span> Rien d'inventé</a>
   </nav>
   <span class="grow"></span>
   <a mat-stroked-button routerLink="/connexion">Se connecter</a>
@@ -24,13 +25,14 @@
         <em class="word" [style.--i]="title.length">quatre</em>
         <em class="word" [style.--i]="title.length + 1">étapes.</em>
       </h1>
-      <p class="lead">La plateforme lit ton CV, te montre ce que tu sais faire et ce qui manque pour le métier que tu vises,
-        puis les entreprises où postuler — et suit tes candidatures jusqu'à la réponse.</p>
+      <p class="lead">Ton <strong>copilote IA</strong> lit ton CV, le relit ligne par ligne comme un recruteur, te montre
+        ce qui te manque pour le métier que tu vises, trouve les entreprises où postuler, écrit tes lettres et prépare
+        tes entretiens.</p>
       <div class="cta">
         <a mat-flat-button routerLink="/inscription" class="big launch">Décoller <mat-icon iconPositionEnd>rocket_launch</mat-icon></a>
         <a mat-stroked-button routerLink="/connexion" class="big">J'ai déjà un compte</a>
       </div>
-      <p class="promise"><span class="tick">✦</span> Rien d'inventé : chaque résultat dit d'où il vient.</p>
+      <p class="promise"><mat-icon class="tick">verified</mat-icon> Propulsé par NVIDIA Nemotron, vérifié par le code : rien d'inventé.</p>
     </div>
 
     <figure class="sky" aria-label="Les quatre étapes, reliées comme une constellation">
@@ -110,10 +112,37 @@
     </ol>
   </section>
 
+  <!-- the AI, the main feature: a live demo of the review, and what it does at each step -->
+  <section id="copilote" class="chapter copilot">
+    <div class="chapter-head" data-reveal>
+      <p class="coords">02 — Ton copilote IA</p>
+      <h2>Une IA à chaque étape, <em>qui ne t'invente rien.</em></h2>
+      <p>Le copilote propose, le code vérifie : une ligne qui citerait un chiffre, un outil ou une entreprise absents de
+        ton CV n'arrive jamais jusqu'à toi. Quand il lui manque un fait, il te pose la question.</p>
+    </div>
+    <div class="copilot-side">
+      <div class="demo" data-reveal aria-hidden="true">
+        <div class="demo-head"><mat-icon class="demo-icon" aria-hidden="true">rocket_launch</mat-icon> Relecture IA <span class="demo-where">Expérience · ligne 1</span></div>
+        <p class="demo-before">Participation au développement d'une application pour les stocks.</p>
+        <p class="demo-after"><span>Développement d'une <strong>API REST</strong> en <strong>Python</strong> pour la gestion des stocks.</span></p>
+        <p class="demo-why">→ commence par l'action et dit l'outil</p>
+        <span class="demo-stamp">Appliqué</span>
+      </div>
+      <ul class="abilities">
+        @for (a of abilities; track a.title; let i = $index) {
+          <li data-reveal [style.--i]="i">
+            <mat-icon>{{ a.icon }}</mat-icon>
+            <div><strong>{{ a.title }}</strong><span>{{ a.text }}</span></div>
+          </li>
+        }
+      </ul>
+    </div>
+  </section>
+
   <!-- where every result comes from, as stamped seals -->
   <section id="confiance" class="chapter">
     <div class="chapter-head" data-reveal>
-      <p class="coords">02 — Rien d'inventé</p>
+      <p class="coords">03 — Rien d'inventé</p>
       <h2>Chaque résultat dit <em>d'où il vient.</em></h2>
     </div>
     <div class="proofs">
@@ -123,7 +152,7 @@
             <svg viewBox="0 0 100 100">
               <defs><path [attr.id]="'arc' + i" d="M50 50 m-37 0 a37 37 0 1 1 74 0 a37 37 0 1 1 -74 0" /></defs>
               <circle cx="50" cy="50" r="46" class="seal-ring" />
-              <text class="seal-text"><textPath [attr.href]="'#arc' + i" textLength="226" lengthAdjust="spacing">{{ p.seal }} ✦ source ✦</textPath></text>
+              <text class="seal-text"><textPath [attr.href]="'#arc' + i" textLength="226" lengthAdjust="spacing">{{ p.seal }} · source ·</textPath></text>
             </svg>
             <span class="seal-core">{{ p.source }}</span>
           </div>

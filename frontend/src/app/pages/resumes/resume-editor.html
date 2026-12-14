@@ -3,8 +3,8 @@
     <div>
       <a mat-button routerLink="/cv" class="back"><mat-icon>arrow_back</mat-icon> Mes CV</a>
       <h1>{{ title || 'CV' }}</h1>
-      <p>Modifie les champs ou demande à Nemotron : l'aperçu suit. Un mot en gras s'écrit <code>**mot**</code> ;
-        les règles du format sont vérifiées à chaque modification.</p>
+      <p>Ton copilote IA relit chaque ligne et te propose mieux ; tu gardes ce qui te plaît. L'aperçu à droite suit,
+        au format d'une page.</p>
     </div>
     <div class="head-actions">
       @if (dirty()) { <span class="chip warn">Non enregistré</span> }
@@ -41,10 +41,16 @@
       <!-- ------------------------------------------------------------ form -->
       <div class="form">
         <nav class="modes" aria-label="Façon de modifier le CV">
-          <button [class.on]="mode() === 'form'" (click)="mode.set('form')"><mat-icon>edit</mat-icon> Modifier les champs</button>
-          <button [class.on]="mode() === 'chat'" (click)="mode.set('chat')"><mat-icon>forum</mat-icon> Discuter avec Nemotron
+          <button [class.on]="mode() === 'review'" (click)="mode.set('review')" class="ai"><mat-icon class="spark" aria-hidden="true">rocket_launch</mat-icon> Relecture IA</button>
+          <button [class.on]="mode() === 'chat'" (click)="mode.set('chat')"><mat-icon>forum</mat-icon> Assistant
             @if (openProposals()) { <span class="badge">{{ openProposals() }}</span> }</button>
+          <button [class.on]="mode() === 'form'" (click)="mode.set('form')"><mat-icon>edit</mat-icon> À la main</button>
         </nav>
+        <!-- kept alive when hidden: leaving the tab must not lose the review and its accepted cards -->
+        <section class="panel" [hidden]="mode() !== 'review'">
+          <app-review-panel [data]="d" [targetJob]="targetJob" [edits]="edits()"
+                            (applied)="fromReview($event)" (ask)="askAssistant($event)" />
+        </section>
         <section class="panel chat" [hidden]="mode() !== 'chat'">
           <p class="small muted">Dis comment orienter ton CV : Nemotron propose des modifications, tu les appliques ou non,
             et l'aperçu à droite change aussitôt. Il ne peut rien ajouter que ton CV ou tes réponses ne disent.</p>
@@ -130,12 +136,14 @@
             <mat-form-field><mat-label>Métier visé</mat-label>
               <input matInput [(ngModel)]="targetJob" (ngModelChange)="dirty.set(true)" placeholder="ex. data scientist"></mat-form-field>
           </div>
-          <mat-form-field class="full"><mat-label>Espacement</mat-label>
-            <mat-select [ngModel]="d.layout?.spacing ?? 'auto'" (ngModelChange)="setSpacing($event)">
-              @for (s of spacings; track s.value) { <mat-option [value]="s.value">{{ s.label }}</mat-option> }
-            </mat-select>
-            <mat-hint>Quel que soit le choix, le CV est resserré s'il dépasse une page.</mat-hint>
-          </mat-form-field>
+          <details class="more"><summary>Mise en page</summary>
+            <mat-form-field class="full"><mat-label>Espacement</mat-label>
+              <mat-select [ngModel]="d.layout?.spacing ?? 'auto'" (ngModelChange)="setSpacing($event)">
+                @for (s of spacings; track s.value) { <mat-option [value]="s.value">{{ s.label }}</mat-option> }
+              </mat-select>
+              <mat-hint>Quel que soit le choix, le CV est resserré s'il dépasse une page.</mat-hint>
+            </mat-form-field>
+          </details>
         </section>
 
         <section class="panel">
@@ -267,6 +275,7 @@
             </div>
           }
           <button mat-button (click)="add('projects')"><mat-icon>add</mat-icon> Projet</button>
+          <details class="more"><summary>Ajouter mes projets GitHub</summary>
           <div class="gh-row">
             <mat-form-field subscriptSizing="dynamic"><mat-label>Nom GitHub</mat-label>
               <input matInput [(ngModel)]="github" (keyup.enter)="addGithub()" placeholder="ton-pseudo"></mat-form-field>
@@ -274,6 +283,7 @@
               <mat-icon>code</mat-icon> Ajouter mes projets GitHub</button>
           </div>
           @if (importing()) { <mat-progress-bar mode="indeterminate" /><p class="small">{{ importStep() || 'Import' }}…</p> }
+          </details>
         </section>
 
         <section class="panel">

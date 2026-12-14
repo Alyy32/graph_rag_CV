@@ -43,6 +43,20 @@ export class HomePage {
   protected readonly dust = Array.from({ length: 26 }, (_, i) => ({
     x: (i * 137.5) % 470 + 5, y: (i * 89.3) % 400 + 10, r: i % 5 === 0 ? 1.8 : 1, d: (i % 7) * .6 }));
 
+  /** What the AI copilot does, step by step. */
+  protected readonly abilities = [
+    { icon: 'rate_review', title: 'Relit ton CV ligne par ligne',
+      text: 'une note par section, une meilleure version de chaque ligne ; tu acceptes, modifies ou ignores.' },
+    { icon: 'record_voice_over', title: 'Écrit ton CV avec toi',
+      text: 'pas de fichier ? Raconte ton parcours au micro, il le met en forme et te demande ce qui manque.' },
+    { icon: 'edit_note', title: 'Rédige tes lettres',
+      text: 'à partir de ton CV et du site de l’entreprise, chaque fait cité vient de l’un ou de l’autre.' },
+    { icon: 'psychology_alt', title: 'Prépare tes entretiens',
+      text: 'les questions probables, des idées de réponse tirées d’une ligne de ton CV, quoi leur demander.' },
+    { icon: 'explore', title: 'Te guide à chaque étape',
+      text: 'il te dit quoi faire ensuite et répond à tes questions, avec le lien vers la bonne page.' },
+  ];
+
   protected readonly proofs = [
     { source: 'ESCO', seal: 'Référentiel européen', title: 'Des compétences prouvées',
       text: 'Chaque compétence vient du référentiel européen ESCO, avec la phrase de ton CV qui la montre.' },
@@ -110,7 +124,7 @@ export class HomePage {
       last = now;
       const dust = document.createElement('span');
       dust.className = 'stardust';
-      dust.textContent = Math.random() < .5 ? '✦' : '·';
+      dust.textContent = Math.random() < .5 ? '+' : '•';
       dust.style.left = `${e.clientX}px`;
       dust.style.top = `${e.clientY}px`;
       dust.style.setProperty('--dx', `${(Math.random() - .5) * 30}px`);

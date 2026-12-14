@@ -1,0 +1,138 @@
+<section class="review">
+  <header class="intro">
+    <mat-icon class="spark" aria-hidden="true">rocket_launch</mat-icon>
+    <div>
+      <h2>Ton copilote relit ton CV</h2>
+      <p>Chaque ligne passe par une grille de recruteur : l'action, l'outil, le résultat, l'utilité pour
+        @if (targetJob()) { <strong>{{ targetJob() }}</strong> } @else { le métier visé }. Tu gardes ce qui te plaît.</p>
+    </div>
+    @if (review() && !busy()) {
+      <button mat-stroked-button (click)="run()"><mat-icon>refresh</mat-icon> Relire à nouveau</button>
+    }
+  </header>
+
+  @if (busy()) {
+    <div class="scanning" aria-live="polite">
+      <div class="sheet" aria-hidden="true">
+        <span></span><span></span><span class="short"></span><span></span><span class="short"></span><span></span>
+        <i class="beam"></i>
+      </div>
+      <div><strong>{{ step() }}…</strong><p class="small muted">Environ une minute : Nemotron lit tout, puis le code
+        vérifie chaque proposition et lui fait corriger ce qui ajoutait un fait.</p></div>
+    </div>
+  } @else if (error()) {
+    <div class="notice bad"><mat-icon>error</mat-icon><span>{{ error() }}</span></div>
+    <button mat-flat-button (click)="run()"><mat-icon>auto_awesome</mat-icon> Relancer la relecture</button>
+  } @else if (!review()) {
+    <div class="start">
+      <p>Ton CV est encore vide : remplis-le à la main ou raconte ton parcours à l'assistant, puis lance la relecture.</p>
+      <button mat-flat-button (click)="run()" [disabled]="!data()"><mat-icon>auto_awesome</mat-icon> Relire mon CV</button>
+    </div>
+  }
+
+  @if (review(); as r) {
+    @if (stale()) {
+      <div class="notice warn"><mat-icon>update</mat-icon>
+        <span>Ton CV a changé depuis cette relecture : relance-la pour des suggestions à jour.</span></div>
+    }
+
+    <!-- the verdict: an overall score, then one bar per section -->
+    <div class="verdict">
+      @if (overall() !== null) {
+        <div class="gauge" [style.--value]="overall()">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle cx="60" cy="60" r="52" class="track" />
+            <circle cx="60" cy="60" r="52" class="fill" pathLength="100" />
+          </svg>
+          <span class="gauge-value">{{ overall() }}<small>/100</small></span>
+        </div>
+      }
+      <p class="summary">{{ r.summary }}</p>
+      <ul class="scores">
+          @for (s of r.scores; track s.section; let i = $index) {
+            <li [style.--i]="i">
+              <span class="score-label">{{ s.label }}</span>
+              <span class="bar"><span [class]="scoreClass(s.score)" [style.width.%]="s.score * 10"></span></span>
+              <span class="score-num">{{ s.score }}/10</span>
+              @if (s.note) { <span class="score-note">{{ s.note }}</span> }
+            </li>
+          }
+        </ul>
+    </div>
+
+    <!-- the suggestions -->
+    <div class="list-head">
+      <h3>{{ r.suggestions.length }} suggestion{{ r.suggestions.length > 1 ? 's' : '' }}
+        @if (done()) { <span class="muted">· {{ done() }} appliquée{{ done() > 1 ? 's' : '' }}</span> }</h3>
+      @if (open().length > 1 && !stale()) {
+        <button mat-flat-button (click)="acceptAll()"><mat-icon>done_all</mat-icon> Tout accepter ({{ open().length }})</button>
+      }
+    </div>
+    @if (!r.suggestions.length) {
+      <p class="muted">Rien à reprendre ligne par ligne : ton CV suit déjà la grille. Regarde les questions ci-dessous.</p>
+    }
+    <ol class="cards">
+      @for (s of r.suggestions; track s.id; let i = $index) {
+        <li class="card" [class]="cardState(s)" [style.--i]="i">
+          <div class="card-head">
+            <span class="where">{{ s.where }}</span>
+            @if (cardState(s) === 'accepted') { <span class="stamp">Appliqué</span> }
+            @if (cardState(s) === 'ignored') { <span class="stamp off">Ignoré</span> }
+          </div>
+          @if (cardState(s) !== 'ignored') {
+            @if (s.before) {
+              <p class="before" [innerHTML]="html(s.before)"></p>
+            }
+            @if (cardState(s) === 'editing') {
+              <textarea class="edit" rows="3" [(ngModel)]="edited[s.id]"></textarea>
+            } @else if (s.after) {
+              <p class="after"><mat-icon>arrow_forward</mat-icon>
+                <span [innerHTML]="html(s.after)"></span></p>
+            } @else {
+              <p class="after remove"><mat-icon>delete_outline</mat-icon> Retirer cette ligne</p>
+            }
+            <p class="why"><mat-icon>tips_and_updates</mat-icon> {{ s.why }}</p>
+            @if (cardState(s) === 'open' || cardState(s) === 'editing') {
+              <div class="actions">
+                <button mat-flat-button (click)="accept(s)" [disabled]="stale()"><mat-icon>check</mat-icon>
+                  {{ cardState(s) === 'editing' ? 'Appliquer ma version' : 'Accepter' }}</button>
+                @if (cardState(s) === 'open' && s.after) {
+                  <button mat-stroked-button (click)="edit(s)"><mat-icon>edit</mat-icon> Modifier</button>
+                }
+                <button mat-button (click)="ignore(s)">Ignorer</button>
+              </div>
+            }
+          }
+        </li>
+      }
+    </ol>
+
+    <!-- what only the student knows -->
+    @if (r.questions.length) {
+      <h3 class="q-title"><mat-icon>help_outline</mat-icon> Ce que seul toi peux dire</h3>
+      <p class="small muted">Ces lignes gagneraient un chiffre ou un fait que ton CV ne donne pas. Réponds : l'assistant
+        écrit la ligne avec ta réponse, et tu valides.</p>
+      <div class="questions">
+        @for (q of r.questions; track q.id) {
+          <div class="question" [class.sent]="asked().has(q.id)">
+            @if (q.about) { <span class="where">{{ q.about }}</span> }
+            <p>{{ q.question }}</p>
+            @if (!asked().has(q.id)) {
+              <div class="answer">
+                <input [(ngModel)]="answers[q.id]" placeholder="Ta réponse…" (keyup.enter)="sendAnswer(q)" />
+                <button mat-stroked-button (click)="sendAnswer(q)" [disabled]="!answers[q.id]?.trim()"><mat-icon>send</mat-icon></button>
+              </div>
+            } @else {
+              <p class="small ok-text"><mat-icon>check_circle</mat-icon> Envoyé à l'assistant.</p>
+            }
+          </div>
+        }
+      </div>
+    }
+
+    <p class="small muted footnote"><mat-icon>verified_user</mat-icon>
+      Chaque suggestion a été vérifiée : elle n'utilise que les faits de ton CV.
+      @if (r.dropped) { {{ r.dropped }} autre{{ r.dropped > 1 ? 's' : '' }} écartée{{ r.dropped > 1 ? 's' : '' }} (fait inventé, doublon ou sans changement). }
+    </p>
+  }
+</section>

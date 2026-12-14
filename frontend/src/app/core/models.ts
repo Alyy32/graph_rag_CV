@@ -206,3 +206,15 @@ export interface ResumeProposal {
   data: ResumeData; graph: ResumeGraphContext | null; issues: FormatIssue[];
   reserve?: { id: string; origin: string; title: string }[];
 }
+
+/** The CV read line by line (resume_review.py): each suggestion is one checked operation. */
+export interface ReviewSuggestion {
+  id: string; section: string; where: string; before: string; after: string; why: string;
+  operation: Record<string, unknown>;
+}
+export interface ReviewQuestion { id: string; about: string; line?: string; question: string; }
+export interface ReviewScore { section: string; label: string; score: number; note: string; }
+export interface ResumeReview {
+  summary: string; scores: ReviewScore[]; suggestions: ReviewSuggestion[]; questions: ReviewQuestion[];
+  dropped: number; coverage?: number | null; occupation?: string | null;
+}

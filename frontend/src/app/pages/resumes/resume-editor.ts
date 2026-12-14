@@ -16,6 +16,7 @@ import { Subject, debounceTime, switchMap, catchError, of } from 'rxjs';
 
 import { Api, errorText } from '../../core/api';
 import { FormatIssue, Resume, ResumeData, ResumeGraphContext, ResumeProposal } from '../../core/models';
+import { ReviewPanel } from './review-panel';
 
 interface ChatTurn {
   role: 'user' | 'assistant'; content: string;
@@ -42,7 +43,7 @@ const BLANK: Record<ListSection, () => object> = {
 @Component({
   selector: 'app-resume-editor',
   imports: [FormsModule, NgTemplateOutlet, PercentPipe, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule,
-    MatProgressBarModule, MatSelectModule, MatTooltipModule],
+    MatProgressBarModule, MatSelectModule, MatTooltipModule, ReviewPanel],
   templateUrl: './resume-editor.html',
   styleUrl: './resume-editor.scss',
 })
@@ -80,7 +81,9 @@ export class ResumeEditorPage {
 
   // ------------------------------------------------------------ chat
   /** The left column: the fields, or the conversation (the preview stays on the right either way). */
-  protected readonly mode = signal<'form' | 'chat'>('form');
+  protected readonly mode = signal<'review' | 'form' | 'chat'>('review');
+  /** Changes that did not come from the review (fields, chat): the review knows its cards are out of date. */
+  protected readonly edits = signal(0);
   protected readonly chat = signal<ChatTurn[]>([]);
   protected readonly openProposals = computed(() => this.chat().filter(t => t.state === 'open').length);
   protected chatInput = '';
@@ -251,6 +254,7 @@ export class ResumeEditorPage {
         this.d = r.data;
         this.title = r.title;
         this.targetJob = r.target_job;
+        if (this.mode() === 'review' && this.emptyCv()) this.mode.set('chat');
         this.changes.next();
       },
       error: e => this.snack.open(errorText(e), 'OK', { duration: 6000 }),
@@ -293,7 +297,21 @@ export class ResumeEditorPage {
   /** Every edit: mark unsaved and re-render (debounced). */
   protected changed() {
     this.dirty.set(true);
+    this.edits.update(n => n + 1);
     this.changes.next();
+  }
+
+  /** Suggestions accepted in the review: the CV they produce (not counted as an outside edit). */
+  protected fromReview(data: ResumeData) {
+    this.d = data;
+    this.dirty.set(true);
+    this.changes.next();
+  }
+
+  /** A question of the review answered: the assistant writes the line with the answer. */
+  protected askAssistant(message: string) {
+    this.mode.set('chat');
+    this.send(message);
   }
 
   protected bulletsText(bullets: string[]) { return bullets.join('\n'); }

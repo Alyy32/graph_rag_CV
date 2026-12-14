@@ -5,7 +5,7 @@ import { Observable, switchMap, takeWhile, timer } from 'rxjs';
 import {
   AdvisorAnswer, Application, Catalogue, Company, Freshness, HelpAnswer, InterviewPrep, ApplicationsView, AppStatus, CompanyBatch, CompanyPartial,
   CompanyRow, ExperienceResult, Health, InternshipOffer, Job, Letter, Metrics, Objective, OfferSearch, PdfResult,
-  Resume, ResumeData, ResumeGraphContext, ResumeImport, ResumeList, ResumeProposal, ResumeRender, SkillsReport,
+  FormatIssue, Resume, ResumeData, ResumeGraphContext, ResumeImport, ResumeList, ResumeProposal, ResumeRender, ResumeReview, SkillsReport,
   TargetOptions,
 } from './models';
 
@@ -147,6 +147,12 @@ export class Api {
            hasCv: boolean, targetJob: string) {
     return this.poll(this.http.post<Job<HelpAnswer>>(`${API}/help`,
       { question, history, page, has_cv: hasCv, target_job: targetJob }));
+  }
+  reviewResume(data: ResumeData, targetJob: string) {
+    return this.poll(this.http.post<Job<ResumeReview>>(`${API}/resumes/review`, { data, target_job: targetJob }));
+  }
+  acceptReview(data: ResumeData, operations: Record<string, unknown>[]) {
+    return this.http.post<{ data: ResumeData; issues: FormatIssue[] }>(`${API}/resumes/review/accept`, { data, operations });
   }
   renderResume(data: ResumeData) { return this.http.post<ResumeRender>(`${API}/resumes/render`, { data }); }
 

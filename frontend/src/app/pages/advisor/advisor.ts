@@ -27,6 +27,13 @@ export class AdvisorPage {
   protected readonly step = signal('');
   protected readonly seconds = signal(0);
 
+  constructor() {
+    // sent here by the copilot with a question: ask it straight away (it needs the CV)
+    const sent = history.state?.question as string | undefined;
+    if (sent && this.profile.hasCv()) queueMicrotask(() => this.ask(sent));
+    else if (sent) this.question.set(sent);
+  }
+
   protected suggestions() {
     const job = this.profile.targetJob() || 'data scientist';
     const dep = this.profile.departement();

@@ -645,6 +645,29 @@ def github_user(*cvs: dict) -> str:
     return ""
 
 
+def resume_review(report, cv: dict, target_job: str = "") -> dict:
+    """The CV read line by line against the target job's skills (resume_review.py)."""
+    from src.cv_pipeline.reasoner import Reasoner
+    from src.cv_pipeline.resume_review import review
+    reasoner = Reasoner()
+    if not reasoner.available():
+        raise RuntimeError(f"le modèle {reasoner.model} n'est pas joignable (clé, réseau ou Ollama)")
+    graph = None
+    try:
+        graph = resume_graph_context(report, cv, target_job)
+    except Exception:                                    # noqa: BLE001 - the review works without it
+        logging.exception("graph context for the CV review failed")
+    try:
+        encoder = runtime.extractor().encoder
+    except Exception:                                    # noqa: BLE001
+        encoder = None
+    report({"step": "Nemotron relit chaque ligne de ton CV"})
+    out = review(cv, reasoner, target_job, graph, encoder, report)
+    out["coverage"] = (graph or {}).get("coverage")
+    out["occupation"] = (graph or {}).get("occupation")
+    return out
+
+
 def resume_chat(report, cv: dict, history: list, target_job: str = "", graph: dict | None = None,
                 others: list | None = None) -> dict:
     """One turn of the CV chat: the graph context for the target job, then

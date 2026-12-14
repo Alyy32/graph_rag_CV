@@ -11,7 +11,7 @@ html {
     ),
     typography: (
       plain-family: "'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif",
-      brand-family: "'Fraunces Variable', Georgia, serif",
+      brand-family: "'Unbounded Variable', 'IBM Plex Sans', system-ui, sans-serif",
     ),
     density: 0,
   ));
@@ -56,7 +56,7 @@ body {
   --stars-big: #{$stars-light-big};
   --stars-small: #{$stars-light-small};
   --stars-dark: #{$stars-dark-big};
-  --display: 'Fraunces Variable', Georgia, serif;
+  --display: 'Unbounded Variable', 'IBM Plex Sans', system-ui, sans-serif;
   --mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
   --radius: 8px;
   /* older names some pages still use */
@@ -131,6 +131,7 @@ html.theme-switching .page { view-transition-name: none; }
 
 a { color: var(--mat-sys-primary); }
 h1, h2, h3 { margin: 0; }
+[hidden] { display: none !important; }      /* a hidden element stays hidden whatever its display */
 
 .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
 
@@ -225,18 +226,17 @@ html {
 body { color: var(--ink); }
 a { color: var(--signal-text); text-underline-offset: 3px; text-decoration-thickness: 1px; }
 
-/* titles: Fraunces, an italic orange word where a highlight is needed (<em>) */
-h1, .page-head h1 { font-family: var(--display); font-weight: 600; letter-spacing: -.015em; color: var(--title);
-  font-variation-settings: 'SOFT' 50, 'WONK' 1; }
-.page-head h1, .page > h1, .page header h1 { font-size: clamp(30px, 3.4vw, 42px); line-height: 1.1; }
-h1 em, h2 em { font-style: italic; color: var(--signal); font-weight: 500; }
-.panel-title { font-family: var(--display); font-size: 20px; font-weight: 600; color: var(--title); }
+/* titles: Unbounded, wide and geometric; an orange word where a highlight is needed (<em>) */
+h1, .page-head h1 { font-family: var(--display); font-weight: 600; letter-spacing: -.02em; color: var(--title); }
+.page-head h1, .page > h1, .page header h1 { font-size: clamp(24px, 2.6vw, 34px); line-height: 1.15; }
+h1 em, h2 em { font-style: normal; color: var(--signal); font-weight: inherit; }
+.panel-title { font-family: var(--display); font-size: 16px; font-weight: 600; letter-spacing: -.01em; color: var(--title); }
 .page-head p { color: var(--ink-soft); }
 
 /* labels read like coordinates on a chart */
 .step-label, .label { font-family: var(--mono); font-weight: 500; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
 .step-label { display: inline-flex; align-items: center; gap: 8px; padding: 0; color: var(--signal-text); background: none; border: 0; }
-.step-label::before { content: '✦'; font-size: 14px; color: var(--signal); animation: spin-in .8s cubic-bezier(.22, 1, .36, 1) both; }
+.step-label::before { content: ''; width: 7px; height: 7px; border: 2px solid var(--signal); border-radius: 50%; box-sizing: content-box; animation: spin-in .8s cubic-bezier(.22, 1, .36, 1) both; }
 @keyframes spin-in { from { transform: rotate(-180deg) scale(0); } }
 
 /* cards: a sheet of paper on the chart */

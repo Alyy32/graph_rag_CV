@@ -690,6 +690,33 @@ def resume_chat(request: ResumeChat, user: Me):
                       owner=str(user["_id"]))
 
 
+class ResumeReview(BaseModel):
+    data: dict
+    target_job: str = Field("", max_length=200)
+
+
+class ReviewAccept(BaseModel):
+    data: dict
+    operations: list[dict] = Field(..., max_length=30)
+
+
+@app.post("/api/resumes/review")
+def resume_review(request: ResumeReview, user: Me):
+    """The CV read line by line: suggestions (each one checked) and questions, nothing applied."""
+    accounts.log("resume", user, kind="review", target_job=request.target_job)
+    return jobs.start("resume_review", services.resume_review, _resume_data(request.data), request.target_job,
+                      owner=str(user["_id"]))
+
+
+@app.post("/api/resumes/review/accept")
+def resume_review_accept(request: ReviewAccept, user: Me):
+    """The suggestions the student kept, applied together on the CV they were written for."""
+    from src.cv_pipeline.resume import check
+    from src.cv_pipeline.resume_review import accept
+    data = accept(_resume_data(request.data), request.operations)
+    return {"data": data, "issues": check(data)}
+
+
 @app.post("/api/resumes/render")
 def render_resume(request: ResumeData, user: Me):
     """The PDF of what is on screen (saved or not) and the format controller's report."""
@@ -761,6 +788,10 @@ if FRONTEND.exists():
         if path.startswith("api/"):
             raise HTTPException(404)
         candidate = (FRONTEND / path).resolve()
-        if path and candidate.is_file() and FRONTEND in candidate.parents:
-            return FileResponse(candidate)
-        return FileResponse(FRONTEND / "index.html")       # Angular routes
+        if path and candidate.is_file() and FRONTEND in candidate.parents and candidate.name != "index.html":
+            # build files carry a hash in their name (main-2AEL7KR2.js): a new build has new names
+            immutable = any(ch.isdigit() for ch in candidate.stem) and "-" in candidate.stem
+            headers = {"Cache-Control": "public, max-age=31536000, immutable"} if immutable else None
+            return FileResponse(candidate, headers=headers)
+        # the page itself is checked at every visit, so a new build is picked up at once
+        return FileResponse(FRONTEND / "index.html", headers={"Cache-Control": "no-cache"})   # Angular routes

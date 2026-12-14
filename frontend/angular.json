@@ -53,8 +53,7 @@
             ],
             "allowedCommonJsDependencies": ["leaflet"],
             "styles": [
-              "node_modules/@fontsource-variable/fraunces/full.css",
-              "node_modules/@fontsource-variable/fraunces/full-italic.css",
+              "node_modules/@fontsource-variable/unbounded/index.css",
               "node_modules/@fontsource/ibm-plex-sans/400.css",
               "node_modules/@fontsource/ibm-plex-sans/500.css",
               "node_modules/@fontsource/ibm-plex-sans/600.css",
@@ -75,8 +74,8 @@
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "12kB",
-                  "maximumError": "16kB"
+                  "maximumWarning": "20kB",
+                  "maximumError": "32kB"
                 }
               ],
               "outputHashing": "all"

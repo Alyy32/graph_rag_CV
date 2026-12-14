@@ -12,7 +12,7 @@
   background: var(--ink); color: var(--paper); box-shadow: 3px 3px 0 var(--signal); }
 .logo mat-icon { transition: transform .9s cubic-bezier(.34, 1.56, .64, 1); }
 .brand:hover .logo mat-icon { transform: rotate(200deg); }        /* the compass needle looks for north */
-.brand-name { display: block; font-family: var(--display); font-size: 21px; font-weight: 600; letter-spacing: -.01em; line-height: 1.1; }
+.brand-name { display: block; font-family: var(--display); font-size: 17px; font-weight: 600; letter-spacing: -.01em; line-height: 1.1; }
 .brand-sub { display: block; font-family: var(--mono); font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-soft); }
 
 nav { padding: 6px 12px; display: flex; flex-direction: column; gap: 2px; }
@@ -46,7 +46,7 @@ nav { padding: 6px 12px; display: flex; flex-direction: column; gap: 2px; }
   display: flex; flex-direction: column; gap: 8px; font-size: 12px; color: var(--ink-soft); }
 .account { display: flex; align-items: center; gap: 10px; padding-bottom: 8px; margin-bottom: 4px; border-bottom: 1px dashed var(--rule); }
 .avatar { width: 34px; height: 34px; border-radius: 6px; display: grid; place-items: center; flex: none;
-  font-family: var(--display); font-size: 17px; font-weight: 600;
+  font-family: var(--display); font-size: 14px; font-weight: 600;
   background: color-mix(in srgb, var(--signal) 15%, transparent); color: var(--signal-text); }
 .who { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 .who-name { font-weight: 600; font-size: 13px; color: var(--ink); }
@@ -69,7 +69,7 @@ nav { padding: 6px 12px; display: flex; flex-direction: column; gap: 2px; }
 .content { background: transparent; }
 .topbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 8px; padding: 6px 8px;
   background: var(--glass); border-bottom: 1px solid var(--rule); }
-.topbar .brand-name { font-size: 19px; }
+.topbar .brand-name { font-size: 16px; }
 .banner { display: flex; align-items: center; gap: 10px; padding: 10px 24px; border-bottom: 1px solid var(--rule);
   background: var(--card-bg); }
 .banner.warn { background: var(--warn-bg); color: var(--warn); }
