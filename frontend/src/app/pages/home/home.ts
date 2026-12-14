@@ -157,7 +157,7 @@ export class HomePage {
     if (!section) return;
     // the film transition: the page is destroyed, the scroll happens under the light, the section is rebuilt
     section.querySelectorAll('[data-reveal]').forEach(el => el.classList.add('seen'));
-    this.cinema.play(() => section.scrollIntoView({ behavior: 'auto', block: 'start' }));
+    this.cinema.play('aurora', () => section.scrollIntoView({ behavior: 'auto', block: 'start' }));
   }
 
   protected format(n: number) { return n.toLocaleString('fr-FR'); }
