@@ -19,6 +19,7 @@ import { AUTH_BACK, AUTH_BRAND } from './login';
       ${AUTH_BRAND}
       <div class="form-side">
         <form class="card" (submit)="$event.preventDefault(); submit()">
+          <p class="boarding">Nouvel équipage</p>
           <h2>Créer ton compte</h2>
           <p class="lead">Ton profil et tes candidatures te suivent d'un ordinateur à l'autre.</p>
           @if (error()) { <div class="notice bad"><mat-icon>error</mat-icon>{{ error() }}</div> }

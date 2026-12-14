@@ -30,7 +30,7 @@ export class Theme {
       try { localStorage.setItem(KEY, next); } catch { /* private window: not remembered */ }
       this.appRef.tick();                       // the new picture must show the new icon too
     };
-    const doc = document as Document & { startViewTransition?: (update: () => void) => { ready: Promise<void> } };
+    const doc = document as Document & { startViewTransition?: (update: () => void) => { ready: Promise<void>; finished: Promise<void> } };
     if (!doc.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) { apply(); return; }
 
     // the circle starts at the button (or the top-right corner from the keyboard)
@@ -38,7 +38,10 @@ export class Theme {
     const x = event?.clientX || (box ? box.left + box.width / 2 : innerWidth - 40);
     const y = event?.clientY || (box ? box.top + box.height / 2 : 40);
     const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    // the page's own transition (styles.scss) is off while the circle reveals the new theme
+    document.documentElement.classList.add('theme-switching');
     const transition = doc.startViewTransition(apply);
+    transition.finished.finally(() => document.documentElement.classList.remove('theme-switching'));
     transition.ready.then(() => document.documentElement.animate(
       { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
       { duration: 650, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', pseudoElement: '::view-transition-new(root)' },

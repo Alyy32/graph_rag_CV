@@ -14,14 +14,16 @@ import { Theme } from '../core/theme';
       <mat-icon [class.sun]="theme.dark">{{ theme.icon }}</mat-icon>
     </button>`,
   styles: `
-    .toggle { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
-      border: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface); color: var(--mat-sys-on-surface-variant);
-      transition: transform .2s, box-shadow .2s; }
-    .toggle:hover { transform: rotate(-15deg); box-shadow: var(--mat-sys-level2); }
-    .toggle:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; }
-    .floating { position: fixed; top: 16px; right: 16px; z-index: 20; width: 44px; height: 44px; border-radius: 14px;
-      box-shadow: var(--mat-sys-level2); }
-    mat-icon.sun { color: #f59e0b; }
+    .toggle { width: 40px; height: 40px; border-radius: 8px; display: grid; place-items: center; cursor: pointer;
+      border: 1.5px solid var(--ink); background: var(--card-bg); color: var(--ink);
+      box-shadow: 3px 3px 0 var(--signal); transition: transform .12s, box-shadow .12s; }
+    .toggle:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--signal); }
+    .toggle:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--signal); }
+    .toggle:hover mat-icon { transform: rotate(-25deg); }
+    .toggle:focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }
+    mat-icon { transition: transform .5s cubic-bezier(.34, 1.56, .64, 1); }
+    .floating { position: fixed; top: 16px; right: 16px; z-index: 20; width: 44px; height: 44px; }
+    mat-icon.sun { color: var(--signal); }
   `,
 })
 export class ThemeToggle {

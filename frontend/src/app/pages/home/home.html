@@ -1,11 +1,13 @@
+<div class="parallax" aria-hidden="true"><div class="far"></div><div class="near"></div></div>
+
 <header class="top">
   <a class="brand" routerLink="/">
     <span class="logo"><mat-icon>explore</mat-icon></span>
-    <span class="brand-text"><span class="brand-name">Orientation</span><span class="brand-sub">Stages et emplois</span></span>
+    <span class="brand-name">Orientation</span>
   </a>
   <nav class="links">
-    <a href="#etapes">Comment ça marche</a>
-    <a href="#confiance">Rien d'inventé</a>
+    <a href="#etapes"><span>01</span> Le plan de vol</a>
+    <a href="#confiance"><span>02</span> Rien d'inventé</a>
   </nav>
   <span class="grow"></span>
   <a mat-stroked-button routerLink="/connexion">Se connecter</a>
@@ -13,82 +15,138 @@
 </header>
 
 <main>
+  <!-- the hero: the promise on the left, the four steps drawn as a constellation on the right -->
   <section class="hero">
-    <div class="hero-text rise">
-      <span class="pill"><mat-icon>auto_awesome</mat-icon> Stages, alternances et premiers emplois</span>
-      <h1>De ton CV à ta candidature, <span class="grad">en quatre étapes</span></h1>
+    <div class="hero-text">
+      <p class="coords">Carnet de bord · mission stage, alternance, premier emploi</p>
+      <h1 aria-label="De ton CV à ta candidature, en quatre étapes.">
+        @for (w of title; track $index) { <span class="word" [style.--i]="$index">{{ w }}</span> }
+        <em class="word" [style.--i]="title.length">quatre</em>
+        <em class="word" [style.--i]="title.length + 1">étapes.</em>
+      </h1>
       <p class="lead">La plateforme lit ton CV, te montre ce que tu sais faire et ce qui manque pour le métier que tu vises,
         puis les entreprises où postuler — et suit tes candidatures jusqu'à la réponse.</p>
       <div class="cta">
-        <a mat-flat-button routerLink="/inscription" class="big">Commencer <mat-icon iconPositionEnd>arrow_forward</mat-icon></a>
+        <a mat-flat-button routerLink="/inscription" class="big launch">Décoller <mat-icon iconPositionEnd>rocket_launch</mat-icon></a>
         <a mat-stroked-button routerLink="/connexion" class="big">J'ai déjà un compte</a>
       </div>
-      <p class="promise"><mat-icon>verified</mat-icon> Rien d'inventé : chaque résultat dit d'où il vient.</p>
+      <p class="promise"><span class="tick">✦</span> Rien d'inventé : chaque résultat dit d'où il vient.</p>
     </div>
 
-    <div class="hero-visual rise late" aria-hidden="true">
-      <div class="preview night">
-        <div class="preview-head"><span class="dot"></span><span class="dot"></span><span class="dot"></span> Ton parcours</div>
-        <ol class="preview-steps">
-          @for (s of steps; track s.title; let i = $index) {
-            <li [style.animation-delay.ms]="500 + i * 150">
-              <span class="num">{{ i + 1 }}</span>
-              <span class="preview-title">{{ s.title }}</span>
-              <span class="bar"><span [style.width.%]="[100, 70, 45, 20][i]"></span></span>
-            </li>
-          }
-        </ol>
-      </div>
-      <div class="float one"><mat-icon>check_circle</mat-icon><span><strong>CV lu</strong><small>expériences et compétences</small></span></div>
-      <div class="float two"><mat-icon>location_on</mat-icon><span><strong>Près de chez toi</strong><small>les plus proches d'abord</small></span></div>
-    </div>
+    <figure class="sky" aria-label="Les quatre étapes, reliées comme une constellation">
+      <svg viewBox="0 0 480 420" role="img">
+        <g class="compass" transform="translate(420 360)">
+          <circle r="34" class="ring" />
+          <circle r="26" class="ring thin" />
+          <g class="spin">
+            <path d="M0 -40 L5 0 L0 40 L-5 0 Z" class="needle" />
+            <path d="M-40 0 L0 4 L40 0 L0 -4 Z" class="needle soft" />
+          </g>
+          <text y="-46" text-anchor="middle">N</text>
+        </g>
+        @for (d of dust; track $index) {
+          <circle [attr.cx]="d.x" [attr.cy]="d.y" [attr.r]="d.r" class="dust" [style.animation-delay.s]="d.d" />
+        }
+        <g class="planet" transform="translate(92 92)">
+          <circle r="26" class="planet-body" />
+          <path d="M-26 -4 A26 26 0 0 1 26 -4" class="planet-band" />
+          <ellipse rx="46" ry="11" class="planet-ring" transform="rotate(-18)" />
+        </g>
+        <path [attr.d]="route" class="route" pathLength="1" />
+        @for (s of steps; track s.title; let i = $index; let last = $last) {
+          <g class="star" [class.goal]="last" [style.--i]="i" [attr.transform]="'translate(' + s.x + ' ' + s.y + ')'">
+            @if (last) {
+              <circle r="22" class="halo" />
+              <circle r="36" class="orbit" />
+              <g class="moon-path"><circle cx="36" cy="0" r="4.5" class="moon" /></g>
+            }
+            <path d="M0 -13 L3.2 -3.2 L13 0 L3.2 3.2 L0 13 L-3.2 3.2 L-13 0 L-3.2 -3.2 Z" class="spark" />
+            <text [attr.x]="s.lx" [attr.y]="s.ly" class="num">0{{ i + 1 }}</text>
+            <text [attr.x]="s.lx" [attr.y]="s.ly + 19" class="name">{{ s.title }}</text>
+          </g>
+        }
+        <g class="ship">
+          <g transform="scale(1.1)">
+            <path d="M-12 -4 L-18 -9 L-15 0 L-18 9 L-12 4 Z" class="flame" />
+            <path d="M-12 -6 Q6 -8 16 0 Q6 8 -12 6 Z" class="hull" />
+            <circle cx="4" cy="0" r="2.4" class="window" />
+            <path d="M-8 -6 L-12 -12 L-3 -6 Z M-8 6 L-12 12 L-3 6 Z" class="fin" />
+          </g>
+          <animateMotion [attr.path]="route" dur="2.4s" begin="0.5s" fill="freeze" rotate="auto"
+                         calcMode="spline" keyTimes="0;1" keySplines="0.65 0 0.35 1" />
+          <animateMotion [attr.path]="route" dur="11s" begin="5s" repeatCount="indefinite" rotate="auto"
+                         calcMode="spline" keyTimes="0;1" keySplines="0.45 0 0.55 1" />
+          <!-- each new trip fades in at the start and out at the destination, instead of jumping back -->
+          <animate attributeName="opacity" values="1;0;0;1;1;0" keyTimes="0;.04;.06;.12;.9;1" dur="11s" begin="5s"
+                   repeatCount="indefinite" />
+        </g>
+      </svg>
+    </figure>
   </section>
 
-  @if (health()?.graph; as g) {
-    <section class="stats rise">
-      <div><strong>{{ g.occupations | number:'1.0-0' }}</strong><span>métiers du référentiel ESCO</span></div>
-      <div><strong>{{ g.skills | number:'1.0-0' }}</strong><span>compétences reconnues</span></div>
-      <div><strong>{{ g.relations | number:'1.0-0' }}</strong><span>liens métier ↔ compétence</span></div>
-      <div><strong>4</strong><span>étapes, du CV à l'entretien</span></div>
+  @if (health()?.graph) {
+    <section class="stats" data-reveal="stats">
+      <div><strong>{{ format(shown()[0]) }}</strong><span>métiers du référentiel ESCO</span></div>
+      <div><strong>{{ format(shown()[1]) }}</strong><span>compétences reconnues</span></div>
+      <div><strong>{{ format(shown()[2]) }}</strong><span>liens métier ↔ compétence</span></div>
     </section>
   }
 
-  <section id="etapes" class="block">
-    <span class="kicker">Comment ça marche</span>
-    <h2>Quatre étapes, dans l'ordre</h2>
-    <div class="steps">
+  <!-- the four steps, as a numbered list -->
+  <section id="etapes" class="chapter">
+    <div class="chapter-head" data-reveal>
+      <p class="coords">01 — Le plan de vol</p>
+      <h2>Quatre étapes, <em>dans l'ordre.</em></h2>
+      <p>Chacune prépare la suivante : ton CV sert à mesurer tes atouts, tes atouts à choisir les entreprises,
+        les entreprises à écrire tes lettres.</p>
+    </div>
+    <ol class="steps">
       @for (s of steps; track s.title; let i = $index) {
-        <article class="step">
-          <span class="step-num">{{ i + 1 }}</span>
-          <mat-icon class="step-icon">{{ s.icon }}</mat-icon>
-          <h3>{{ s.title }}</h3>
-          <p>{{ s.text }}</p>
-        </article>
+        <li data-reveal [style.--i]="i">
+          <span class="big-num">0{{ i + 1 }}</span>
+          <div><span class="stage">{{ s.stage }}</span><h3>{{ s.title }}</h3><p>{{ s.text }}</p></div>
+        </li>
       }
-    </div>
+    </ol>
   </section>
 
-  <section id="confiance" class="block">
-    <span class="kicker">Rien d'inventé</span>
-    <h2>Chaque résultat dit d'où il vient</h2>
+  <!-- where every result comes from, as stamped seals -->
+  <section id="confiance" class="chapter">
+    <div class="chapter-head" data-reveal>
+      <p class="coords">02 — Rien d'inventé</p>
+      <h2>Chaque résultat dit <em>d'où il vient.</em></h2>
+    </div>
     <div class="proofs">
-      @for (p of proofs; track p.title) {
-        <article class="proof">
-          <span class="proof-icon"><mat-icon>{{ p.icon }}</mat-icon></span>
-          <div><h3>{{ p.title }}</h3><p>{{ p.text }}</p></div>
+      @for (p of proofs; track p.title; let i = $index) {
+        <article class="proof" data-reveal [style.--i]="i">
+          <div class="seal" aria-hidden="true">
+            <svg viewBox="0 0 100 100">
+              <defs><path [attr.id]="'arc' + i" d="M50 50 m-37 0 a37 37 0 1 1 74 0 a37 37 0 1 1 -74 0" /></defs>
+              <circle cx="50" cy="50" r="46" class="seal-ring" />
+              <text class="seal-text"><textPath [attr.href]="'#arc' + i" textLength="226" lengthAdjust="spacing">{{ p.seal }} ✦ source ✦</textPath></text>
+            </svg>
+            <span class="seal-core">{{ p.source }}</span>
+          </div>
+          <h3>{{ p.title }}</h3>
+          <p>{{ p.text }}</p>
         </article>
       }
     </div>
   </section>
 
-  <section class="final night">
-    <h2>Prêt à trouver ton stage ?</h2>
+  <section class="final night" data-reveal>
+    <span class="streak" aria-hidden="true"></span>
+    <svg class="mini-planet" viewBox="0 0 120 120" aria-hidden="true">
+      <circle cx="60" cy="60" r="30" /><ellipse cx="60" cy="60" rx="54" ry="13" transform="rotate(-20 60 60)" />
+    </svg>
+    <p class="coords light-coords">T − 10 · 9 · 8 …</p>
+    <h2>Prêt pour <em>le décollage ?</em></h2>
     <p>Crée ton compte, dépose ton CV : les entreprises de ton domaine t'attendent à l'étape 3.</p>
-    <a mat-flat-button routerLink="/inscription" class="big">Créer mon compte <mat-icon iconPositionEnd>arrow_forward</mat-icon></a>
+    <a mat-flat-button routerLink="/inscription" class="big light launch">Lancer ma mission <mat-icon iconPositionEnd>rocket_launch</mat-icon></a>
   </section>
 </main>
 
 <footer class="foot">
-  <span>Orientation · stages et emplois</span>
+  <span class="coords">47°19′ N · 5°02′ E — Dijon</span>
   <a routerLink="/confidentialite">Confidentialité et sources</a>
 </footer>

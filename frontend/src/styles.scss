@@ -6,12 +6,12 @@ html {
   color-scheme: light dark;
   @include mat.theme((
     color: (
-      primary: mat.$azure-palette,
-      tertiary: mat.$violet-palette,
+      primary: mat.$orange-palette,
+      tertiary: mat.$blue-palette,
     ),
     typography: (
-      plain-family: "'Plus Jakarta Sans Variable', 'Segoe UI', Roboto, system-ui, sans-serif",
-      brand-family: "'Plus Jakarta Sans Variable', 'Segoe UI', Roboto, system-ui, sans-serif",
+      plain-family: "'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif",
+      brand-family: "'Fraunces Variable', Georgia, serif",
     ),
     density: 0,
   ));
@@ -36,45 +36,97 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* ------------------------------------------------- the page background
-   Light: warm beige with orange stars. Dark: night blue with white and gold stars.
-   Two star layers: the big ones on the page, the small ones twinkle in a fixed layer above it. */
+/* ------------------------------------------------- the page: a navigator's chart
+   Light: beige paper with orange stars. Dark: ink-blue night with cream and gold stars.
+   Under the stars, the faint grid of a chart; now and then a shooting star crosses it. */
 :root {
-  --page-bg: #f6eddc;
-  --page-glow: radial-gradient(1100px 700px at 12% -10%, rgba(253, 186, 116, .38), transparent 60%),
-               radial-gradient(900px 600px at 100% 110%, rgba(251, 146, 60, .22), transparent 60%),
-               linear-gradient(160deg, #faf3e6 0%, #f4e8d2 55%, #efe0c4 100%);
+  --paper: #f3e9d6;
+  --card-bg: #fbf6ec;
+  --field-bg: #fffdf8;
+  --ink: #1c2333;
+  --ink-soft: #4d566a;
+  --rule: rgba(28, 35, 51, .16);
+  --signal: #e2580b;              /* the one accent: stars, the active step, the button's shadow */
+  --signal-text: #b5430a;         /* the same orange, dark enough to be read as text */
+  --grid-line: rgba(28, 35, 51, .045);
+  --btn-bg: var(--ink); --btn-fg: #fbf6ec; --btn-shadow: var(--signal);
+  --card-shadow: 3px 3px 0 rgba(28, 35, 51, .08);
+  --title: var(--ink);
+  --glass: #f7efdf;               /* sidebar and bars: a slightly lighter sheet */
   --stars-big: #{$stars-light-big};
   --stars-small: #{$stars-light-small};
-  --glass: color-mix(in srgb, #fffaf1 78%, transparent);     /* sidebar and bars over the stars */
-  --stars-dark: #{$stars-dark-big};                          /* night panels, in both themes */
+  --stars-dark: #{$stars-dark-big};
+  --display: 'Fraunces Variable', Georgia, serif;
+  --mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
+  --radius: 8px;
+  /* older names some pages still use */
+  --brand-grad: var(--signal);
+  --brand-glow: 2px 2px 0 var(--ink);
+  --accent-line: var(--signal);
+  --card-border: var(--rule);
 }
 :root[data-theme=dark] {
-  --page-bg: #09111f;
-  --page-glow: radial-gradient(1000px 700px at 15% -10%, rgba(56, 189, 248, .16), transparent 60%),
-               radial-gradient(900px 650px at 100% 110%, rgba(99, 102, 241, .16), transparent 60%),
-               linear-gradient(160deg, #09111f 0%, #0f2237 50%, #1e293b 100%);
+  --paper: #0c1322;
+  --card-bg: #131c2e;
+  --field-bg: #0f1828;
+  --ink: #efe5d2;
+  --ink-soft: #a9b2c3;
+  --rule: rgba(239, 229, 210, .14);
+  --signal: #ff8a3d;
+  --signal-text: #ff9d5c;
+  --grid-line: rgba(239, 229, 210, .035);
+  --btn-bg: var(--signal); --btn-fg: #1a1206; --btn-shadow: #efe5d2;
+  --card-shadow: 3px 3px 0 rgba(0, 0, 0, .35);
+  --glass: #0f1729;
   --stars-big: #{$stars-dark-big};
   --stars-small: #{$stars-dark-small};
-  --glass: color-mix(in srgb, #0d1828 80%, transparent);
+  --brand-glow: 2px 2px 0 #000;
 }
-html { background: var(--page-bg); }
-body { background: var(--stars-big) 0 0 / 420px 420px, var(--page-glow); background-attachment: fixed; }
+html { background: var(--paper); }
+body {
+  background: var(--stars-big) 0 0 / 420px 420px,
+              linear-gradient(var(--grid-line) 1px, transparent 1px) 0 0 / 96px 96px,
+              linear-gradient(90deg, var(--grid-line) 1px, transparent 1px) 0 0 / 96px 96px,
+              var(--paper);
+  background-attachment: fixed;
+}
 body::before {
   content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background: var(--stars-small) 70px 40px / 260px 260px;
   animation: twinkle 5s ease-in-out infinite alternate;
 }
 @keyframes twinkle { from { opacity: .25; } to { opacity: 1; } }
+body::after {                                   /* the shooting star */
+  content: ''; position: fixed; top: 9%; left: -12%; width: 180px; height: 2px; z-index: -1; pointer-events: none;
+  border-radius: 2px; background: linear-gradient(90deg, transparent, var(--signal));
+  opacity: 0; animation: shoot 14s linear 3s infinite;
+}
+@keyframes shoot {
+  0%   { opacity: 0; transform: translate3d(0, 0, 0) rotate(16deg); }
+  1.5% { opacity: 1; }
+  8%   { opacity: 0; transform: translate3d(75vw, 22vw, 0) rotate(16deg); }
+  100% { opacity: 0; transform: translate3d(75vw, 22vw, 0) rotate(16deg); }
+}
 
 /* the theme switch: the new theme grows in a circle from the button (core/theme.ts animates it) */
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 ::view-transition-old(root) { z-index: 1; }
 ::view-transition-new(root) { z-index: 9999; }
 
+/* changing page: the old page sinks, the new one rises (router view transitions, app.config.ts).
+   During a theme switch the page is not named, so the circle reveals it with the rest. */
+.page { view-transition-name: page; }
+html.theme-switching .page { view-transition-name: none; }
+::view-transition-old(page) { animation: page-out .25s cubic-bezier(.55, 0, 1, .45) both; }
+::view-transition-new(page) { animation: page-in .55s cubic-bezier(.22, 1, .36, 1) .08s both; }
+/* a small hyperspace jump: the old page rushes past, the new one arrives from the distance */
+@keyframes page-out { to { opacity: 0; transform: scale(1.06); filter: blur(6px); } }
+@keyframes page-in { from { opacity: 0; transform: scale(.94); filter: blur(8px); } }
+
 @media (prefers-reduced-motion: reduce) {
   body::before { animation: none; opacity: .7; }
-  ::view-transition-group(*), ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; }
+  body::after { display: none; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
 
 a { color: var(--mat-sys-primary); }
@@ -159,84 +211,85 @@ table.simple tr.highlight td { font-weight: 600; color: var(--mat-sys-primary); 
   text-transform: uppercase; color: var(--mat-sys-primary); }
 
 /* =====================================================================
-   The look: glass cards over the stars, gradient buttons that glow,
-   rounded fields with a soft focus ring, bold titles, pill labels.
+   The look: printed on paper. Ink, one orange, serif titles, mono labels,
+   thin rules, hard offset shadows; buttons press down like a stamp.
    ===================================================================== */
-:root {
-  --radius: 18px;
-  --brand-grad: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
-  --brand-glow: 0 6px 18px -6px rgba(37, 99, 235, .55);
-  --accent-line: linear-gradient(90deg, #0ea5e9, #2563eb 50%, #f59e0b);
-  --card-bg: color-mix(in srgb, #ffffff 82%, transparent);
-  --card-border: rgba(180, 140, 90, .22);
-  --card-shadow: 0 1px 2px rgba(120, 72, 20, .05), 0 14px 34px -16px rgba(120, 72, 20, .25);
-  --field-bg: rgba(255, 255, 255, .85);
-  --title: #1e293b;
-}
-:root[data-theme=dark] {
-  --card-bg: color-mix(in srgb, #12203a 74%, transparent);
-  --card-border: rgba(148, 163, 184, .16);
-  --card-shadow: 0 14px 34px -16px rgba(0, 0, 0, .7);
-  --field-bg: rgba(15, 30, 52, .7);
-  --title: #f1f5f9;
-}
 html {
-  @include mat.button-overrides((filled-container-shape: 12px, outlined-container-shape: 12px,
-    protected-container-shape: 12px, text-container-shape: 10px, tonal-container-shape: 12px));
-  @include mat.form-field-overrides((outlined-container-shape: 12px, filled-container-shape: 12px,
+  @include mat.button-overrides((filled-container-shape: 6px, outlined-container-shape: 6px,
+    protected-container-shape: 6px, text-container-shape: 6px, tonal-container-shape: 6px));
+  @include mat.form-field-overrides((outlined-container-shape: 6px, filled-container-shape: 6px,
     filled-container-color: var(--field-bg), filled-active-indicator-color: transparent,
-    filled-hover-active-indicator-color: transparent));
-  @include mat.dialog-overrides((container-shape: 22px));
+    filled-hover-active-indicator-color: transparent, outlined-focus-outline-color: var(--signal)));
+  @include mat.dialog-overrides((container-shape: 10px, container-color: var(--card-bg)));
 }
+body { color: var(--ink); }
+a { color: var(--signal-text); text-underline-offset: 3px; text-decoration-thickness: 1px; }
 
-/* cards */
-.panel, .kpi { background: var(--card-bg); border: 1px solid var(--card-border); box-shadow: var(--card-shadow);
-  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
-.kpi { transition: transform .25s, box-shadow .25s; }
-.kpi:hover { transform: translateY(-2px); box-shadow: var(--card-shadow), 0 18px 40px -22px rgba(37, 99, 235, .45); }
+/* titles: Fraunces, an italic orange word where a highlight is needed (<em>) */
+h1, .page-head h1 { font-family: var(--display); font-weight: 600; letter-spacing: -.015em; color: var(--title);
+  font-variation-settings: 'SOFT' 50, 'WONK' 1; }
+.page-head h1, .page > h1, .page header h1 { font-size: clamp(30px, 3.4vw, 42px); line-height: 1.1; }
+h1 em, h2 em { font-style: italic; color: var(--signal); font-weight: 500; }
+.panel-title { font-family: var(--display); font-size: 20px; font-weight: 600; color: var(--title); }
+.page-head p { color: var(--ink-soft); }
 
-/* titles */
-.page-head h1, h1 { color: var(--title); font-weight: 700; letter-spacing: -.02em; }
-.panel-title { font-weight: 700; color: var(--title); }
-.step-label { padding: 4px 12px; border-radius: 999px; letter-spacing: .08em;
-  background: color-mix(in srgb, var(--mat-sys-primary) 10%, transparent);
-  border: 1px solid color-mix(in srgb, var(--mat-sys-primary) 22%, transparent); }
+/* labels read like coordinates on a chart */
+.step-label, .label { font-family: var(--mono); font-weight: 500; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
+.step-label { display: inline-flex; align-items: center; gap: 8px; padding: 0; color: var(--signal-text); background: none; border: 0; }
+.step-label::before { content: '✦'; font-size: 14px; color: var(--signal); animation: spin-in .8s cubic-bezier(.22, 1, .36, 1) both; }
+@keyframes spin-in { from { transform: rotate(-180deg) scale(0); } }
 
-/* buttons: the main action is a glowing gradient, every button reacts to the pointer */
+/* cards: a sheet of paper on the chart */
+.panel, .kpi { background: var(--card-bg); border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: var(--card-shadow); }
+.kpi { transition: transform .2s, box-shadow .2s; }
+.kpi:hover { transform: translate(-2px, -2px); box-shadow: 5px 5px 0 color-mix(in srgb, var(--signal) 45%, transparent); }
+.kpi .value { font-family: var(--display); color: var(--signal-text); }
+.meter > div { background: var(--signal); }
+
+/* buttons: ink with an orange shadow, pressed down when clicked */
 .mat-mdc-unelevated-button:not(:disabled):not(.mat-warn) {
-  background-image: var(--brand-grad); color: #fff; box-shadow: var(--brand-glow); }
+  background: var(--btn-bg); color: var(--btn-fg); box-shadow: 3px 3px 0 var(--btn-shadow); }
 .mat-mdc-unelevated-button, .mat-mdc-outlined-button, .mat-mdc-raised-button {
-  font-weight: 600; transition: transform .2s ease, box-shadow .2s ease, background-color .2s; }
-.mat-mdc-unelevated-button:not(:disabled):hover { transform: translateY(-1px) scale(1.02);
-  box-shadow: 0 12px 26px -8px rgba(37, 99, 235, .6); }
-.mat-mdc-unelevated-button:not(:disabled):active { transform: scale(.99); }
-.mat-mdc-outlined-button:not(:disabled) { background: var(--field-bg); }
-.mat-mdc-outlined-button:not(:disabled):hover { transform: translateY(-1px);
-  border-color: color-mix(in srgb, var(--mat-sys-primary) 55%, transparent); }
+  font-weight: 600; letter-spacing: .01em; transition: transform .12s ease, box-shadow .12s ease, background-color .2s; }
+.mat-mdc-unelevated-button:not(:disabled):not(.mat-warn):hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 var(--btn-shadow); }
+.mat-mdc-unelevated-button:not(:disabled):not(.mat-warn):active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--btn-shadow); }
+.mat-mdc-outlined-button:not(:disabled) { border: 1.5px solid var(--ink); color: var(--ink); background: transparent; }
+.mat-mdc-outlined-button:not(:disabled):hover { background: color-mix(in srgb, var(--signal) 10%, transparent); }
+.mat-mdc-outlined-button:not(:disabled):active { transform: translate(1px, 1px); }
+.mat-mdc-button:not(:disabled) { color: var(--signal-text); }
 
-/* fields: light background, blue ring on focus */
-.mat-mdc-form-field .mdc-text-field--outlined { background: var(--field-bg); border-radius: 12px;
-  transition: box-shadow .2s; }
-.mat-mdc-form-field .mdc-text-field--filled { border: 1px solid var(--card-border); border-radius: 12px; transition: box-shadow .2s; }
+/* fields: white paper, orange outline and a hard shadow when focused */
+.mat-mdc-form-field .mdc-text-field--outlined, .mat-mdc-form-field .mdc-text-field--filled {
+  background: var(--field-bg); border-radius: 6px; transition: box-shadow .15s; }
+.mat-mdc-form-field .mdc-text-field--filled { border: 1px solid var(--rule); }
 .mat-mdc-form-field.mat-focused .mdc-text-field--filled,
-.mat-mdc-form-field.mat-focused .mdc-text-field--outlined {
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--mat-sys-primary) 14%, transparent); }
+.mat-mdc-form-field.mat-focused .mdc-text-field--outlined { box-shadow: 3px 3px 0 color-mix(in srgb, var(--signal) 35%, transparent); }
 
 /* small things */
-.chip { backdrop-filter: blur(6px); }
-.notice { border-radius: 14px; }
-.mat-mdc-dialog-surface { box-shadow: 0 30px 80px -20px rgba(15, 23, 42, .45) !important; }
-.mat-mdc-dialog-surface { background-image: var(--accent-line); background-size: 100% 4px; background-repeat: no-repeat; }
-.mat-mdc-snack-bar-container .mdc-snackbar__surface { border-radius: 14px !important; }
-::selection { background: color-mix(in srgb, #f59e0b 35%, transparent); }
+.chip { border-radius: 4px; border-color: var(--rule); background: color-mix(in srgb, var(--card-bg) 70%, transparent); }
+.notice { border-radius: 6px; }
+.mat-mdc-dialog-surface { border: 1px solid var(--rule); box-shadow: 8px 8px 0 rgba(0, 0, 0, .14) !important;
+  background-image: linear-gradient(var(--signal), var(--signal)); background-size: 100% 3px; background-repeat: no-repeat; }
+.mat-mdc-dialog-title { font-family: var(--display) !important; }
+.mat-mdc-snack-bar-container .mdc-snackbar__surface { border-radius: 6px !important; }
+::selection { background: color-mix(in srgb, var(--signal) 30%, transparent); }
 
-/* a night panel with stars (hero of a page, sign-in side) */
-.night { position: relative; overflow: hidden; color: #f8fafc;
-  background: radial-gradient(700px 500px at 0% 0%, rgba(56, 189, 248, .28), transparent 60%),
-              radial-gradient(600px 500px at 100% 100%, rgba(249, 115, 22, .22), transparent 60%),
-              linear-gradient(160deg, #09111f 0%, #0f2237 55%, #1e293b 100%); }
-.night::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .8;
+/* a night panel with stars (the banner of the first page) */
+.night { position: relative; overflow: hidden; color: #efe5d2; background: #131b2c; }
+.night::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .9;
   background: var(--stars-dark) 0 0 / 420px 420px; }
 .night > * { position: relative; }
-.night h1 { color: #fff; }
-.night .step-label { color: #7dd3fc; background: rgba(255, 255, 255, .08); border-color: rgba(125, 211, 252, .35); }
+.night h1 { color: #f7efdf; }
+.night .step-label { color: #ff9d5c; }
+
+/* entrances: titles are inked from left to right, sheets rise one after the other */
+.page h1 { animation: ink-in .9s cubic-bezier(.65, 0, .35, 1) both; }
+@keyframes ink-in { from { clip-path: inset(-20% 100% -20% 0); } to { clip-path: inset(-20% -10% -20% 0); } }
+.page .panel, .page .kpi { animation: sheet-in .5s cubic-bezier(.22, 1, .36, 1) both; }
+.page .panel:nth-of-type(2), .page .kpi:nth-of-type(2) { animation-delay: .06s; }
+.page .panel:nth-of-type(3), .page .kpi:nth-of-type(3) { animation-delay: .12s; }
+.page .panel:nth-of-type(n+4), .page .kpi:nth-of-type(n+4) { animation-delay: .18s; }
+@keyframes sheet-in { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) {
+  .page h1, .page .panel, .page .kpi, .step-label::before { animation: none; }
+}

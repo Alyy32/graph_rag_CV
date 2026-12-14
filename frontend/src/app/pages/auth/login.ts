@@ -26,6 +26,7 @@ export const AUTH_BACK = `<a class="back" routerLink="/"><mat-icon>arrow_back</m
       ${AUTH_BRAND}
       <div class="form-side">
         <form class="card" (submit)="$event.preventDefault(); submit()">
+          <p class="boarding">Embarquement</p>
           <h2>Connexion</h2>
           <p class="lead">Content de te revoir.</p>
           @if (error()) { <div class="notice bad"><mat-icon>error</mat-icon>{{ error() }}</div> }
