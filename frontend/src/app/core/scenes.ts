@@ -1,4 +1,4 @@
-import type { Block, Stage } from './cinema';
+import type { Block, Motion, Stage } from './cinema';
 import { ease, rgba } from './cinema';
 
 /**
@@ -16,20 +16,21 @@ export interface Scene {
   arriveMs: number;
   coverColor(s: Stage): string;
   start?(s: Stage): void;
+  /** draws the actors on s.top and releases blocks (their motion runs on the GPU) */
   leave(s: Stage, t: number, dt: number): void;
-  move?(s: Stage, i: number, t: number, dt: number): void;
-  after?(s: Stage, t: number, dt: number): void;
   arriveStart?(s: Stage): void;
-  /** where speck i of block b starts when the new page is built: [x, y, delay ms, duration ms] */
-  origin(s: Stage, i: number, b: Block): [number, number, number, number];
-  path?(s: Stage, i: number, k: number): void;
+  /** where speck i of block b starts when the new page is built (its target is s.x[i], s.y[i]):
+   *  [x, y, delay ms, duration ms, z (towards the camera), spin (radians), arc (px)] */
+  origin(s: Stage, i: number, b: Block): [number, number, number, number, number?, number?, number?];
   arrive(s: Stage, t: number, dt: number): void;
+  /** slow motion: how fast the scene's clock runs at t (1 = normal) */
+  rate?(s: Stage, t: number, arriving: boolean): number;
 }
 
 export function sceneFor(url: string): SceneName {
   const page = url.split(/[?#]/)[0].split('/')[1] ?? '';
   const map: Record<string, SceneName> = {
-    '': 'galaxy', connexion: 'blackhole', inscription: 'supernova', profil: 'meteors', cv: 'comet',
+    '': 'galaxy', connexion: 'blackhole', inscription: 'supernova', 'mot-de-passe-oublie': 'aurora', reinitialiser: 'aurora', messagerie: 'comet', profil: 'meteors', cv: 'comet',
     competences: 'constellation', metiers: 'constellation', entreprises: 'warp', offres: 'warp',
     candidatures: 'ufo', conseiller: 'aurora',
   };
@@ -73,15 +74,9 @@ function streak(s: Stage, x: number, y: number, vx: number, vy: number, len: num
 
 /** embers left on the trail canvas (they fade with the trails) */
 function embers(s: Stage, x: number, y: number, n: number, spread: number, color: string) {
-  const c = s.fx;
+  const c = s.top;
   c.fillStyle = color;
   for (let k = 0; k < n; k++) c.fillRect(x + (R() - .5) * spread, y + (R() - .5) * spread, 1.6, 1.6);
-}
-
-/** default motion of a free speck: drag, a little gravity, a slow fade */
-function drift(s: Stage, i: number, dt: number, gravity = 0, fade = 1300) {
-  s.vy[i] += gravity * dt; s.vx[i] *= Math.pow(0.996, dt); s.vy[i] *= Math.pow(0.996, dt);
-  s.x[i] += s.vx[i] * dt; s.y[i] += s.vy[i] * dt; s.life[i] -= dt / fade;
 }
 
 // ================================================================== 1. meteor shower (Mon CV)
@@ -116,12 +111,13 @@ const meteors: Scene = {
       if (t >= m.hit) {
         m.done = true;
         impacts.push({ x, y, t, big: m.size > 5 });
-        const kick = (i: number): [number, number] => {
-          const dx = s.x[i] - x, dy = s.y[i] - y, d = Math.hypot(dx, dy) || 1, f = 0.18 + R() * 0.5;
-          return [dx / d * f, dy / d * f - 0.28];
+        const kick = (i: number): Motion => {
+          const dx = s.x[i] - x, dy = s.y[i] - y, d = Math.hypot(dx, dy) || 1, f = 0.2 + R() * 0.55;
+          return { vx: dx / d * f, vy: dy / d * f - 0.3, vz: 0.15 + R() * 0.6, ay: 0.0011, k: 0.0012 };
         };
         if (m.target) s.release(m.target, kick);
-        if (m.size > 5) s.releaseAll(kick);
+        s.shake(m.size > 5 ? 18 : 5, m.size > 5 ? 650 : 200);
+        if (m.size > 5) { s.releaseAll(kick); s.memo['bigT'] = t; }
         continue;
       }
       streak(s, x, y, m.vx, m.vy, 120 + m.size * 30, m.size, p.core, p.accent);
@@ -137,14 +133,13 @@ const meteors: Scene = {
     const big = impacts.find(i => i.big);
     if (big) s.burst(s.top, big.x, big.y, ease.in(clamp((t - big.t) / 190)));
   },
-  move(s, i, t, dt) { drift(s, i, dt, 0.0011, 1400); },
   origin(s, i, b) {
     const fall = 80 + R() * 260;
-    return [s.tx[i] + 0.42 / 0.9 * (s.ty[i] + fall), -fall, Math.min(520, b.order * 14) + R() * 160, 430 + R() * 220];
+    return [s.x[i] + 0.42 / 0.9 * (s.y[i] + fall), -fall, Math.min(520, b.order * 14) + R() * 160, 430 + R() * 220, 260, 0, 0];
   },
-  path(s, i, k) {
-    const e = ease.inOut(k);
-    s.x[i] = s.sx[i] + (s.tx[i] - s.sx[i]) * e; s.y[i] = s.sy[i] + (s.ty[i] - s.sy[i]) * e;
+  rate(s, t, arriving) {
+    const big = s.memo['bigT'] as number | undefined;
+    return !arriving && big !== undefined && t > big && t < big + 140 ? 0.3 : 1;
   },
   arrive(s, t) {
     lift(s, t);
@@ -172,8 +167,8 @@ const galaxy: Scene = {
     const fall = ease.out(clamp(t / 760)), collapse = ease.in(clamp((t - 760) / 180));
     const gx = s.w / 2 + Math.sin(t / 280) * 24 * (1 - fall), gy = -s.h * 0.25 + fall * s.h * 0.75;
     const scale = (0.35 + fall * 1.15) * (1 - collapse * 0.97), spin = t / 360;
-    s.memo['g'] = [gx, gy, scale];
-    for (const b of s.blocks) if (!b.released && (gy + 160 * scale > b.cy || t > 720)) s.release(b, () => [(R() - .5) * 0.25, (R() - .5) * 0.25]);
+    s.center = [gx, gy];
+    for (const b of s.blocks) if (!b.released && (gy + 160 * scale > b.cy || t > 720)) s.release(b, () => ({ mode: 1, spin: 3 + R() * 1.6, k: 0.0019 + R() * 0.0008 }));
     const c = s.top;
     s.glow(c, gx, gy, 260 * scale, T(s).accent, 0.35);
     for (const st of s.memo['stars'] as Star[]) {
@@ -186,22 +181,9 @@ const galaxy: Scene = {
     sparkle(c, gx, gy, 18 * scale + 4, T(s).core, 0.9);
     s.burst(c, gx, gy, ease.in(clamp((t - 930) / 220)));
   },
-  move(s, i, t, dt) {
-    const [gx, gy, scale] = (s.memo['g'] as number[]) ?? [s.w / 2, s.h / 2, 1];
-    const dx = gx - s.x[i], dy = gy - s.y[i], d = Math.hypot(dx, dy) || 1;
-    s.vx[i] += (dx / d * 0.0011 - dy / d * 0.0014) * dt; s.vy[i] += (dy / d * 0.0011 + dx / d * 0.0014) * dt;
-    s.vx[i] *= Math.pow(0.992, dt); s.vy[i] *= Math.pow(0.992, dt);
-    s.x[i] += s.vx[i] * dt; s.y[i] += s.vy[i] * dt;
-    if (d < 26 * scale + 6) s.life[i] -= dt / 90;
-  },
   origin(s, i, b) {
     const a = R() * Math.PI * 2, r = R() * 30;
-    return [s.w / 2 + Math.cos(a) * r, s.h / 2 + Math.sin(a) * r * 0.45, 80 + Math.min(480, b.order * 12) + R() * 160, 560 + R() * 260];
-  },
-  path(s, i, k) {
-    const e = ease.out(k), th = (1 - e) * 2.6;
-    const dx = (s.sx[i] - s.tx[i]) * (1 - e), dy = (s.sy[i] - s.ty[i]) * (1 - e);
-    s.x[i] = s.tx[i] + dx * Math.cos(th) - dy * Math.sin(th); s.y[i] = s.ty[i] + dx * Math.sin(th) + dy * Math.cos(th);
+    return [s.w / 2 + Math.cos(a) * r, s.h / 2 + Math.sin(a) * r * 0.45, 80 + Math.min(480, b.order * 12) + R() * 160, 560 + R() * 260, -260, 2.6, 0];
   },
   arrive(s, t) {
     lift(s, t, 380);
@@ -235,15 +217,10 @@ const comet: Scene = {
     const u = ease.inOut(clamp(t / 880)), [hx, hy] = cometAt(s, u);
     s.memo['h'] = [hx, hy];
     for (const b of s.blocks) if (!b.released && (hx > b.x - 30 || t > 860)) {
-      s.release(b, () => [0.55 + R() * 0.5, 0.12 + (R() - .5) * 0.5]);
+      s.release(b, () => ({ vx: 0.55 + R() * 0.55, vy: 0.12 + (R() - .5) * 0.55, vz: 0.15 + R() * 0.55, k: 0.001 }));
     }
     if (u < 1) drawComet(s, u, false);
     s.burst(s.top, Math.min(hx, s.w - 40), Math.min(hy, s.h - 40), ease.in(clamp((t - 900) / 210)));
-  },
-  move(s, i, t, dt) {
-    const [hx, hy] = (s.memo['h'] as number[]) ?? [s.w, s.h / 2];
-    s.vx[i] += (hx - s.x[i]) * 0.0000045 * dt; s.vy[i] += (hy - s.y[i]) * 0.0000045 * dt;
-    drift(s, i, dt, 0, 1200);
   },
   arriveStart(s) {
     // when the comet, coming back, passes over each x
@@ -254,13 +231,9 @@ const comet: Scene = {
   origin(s, i) {
     const table = s.memo['table'] as number[];
     let k = 0;
-    while (k < 100 && table[k] > s.tx[i]) k++;
+    while (k < 100 && table[k] > s.x[i]) k++;
     const u = ease.inOut(k / 100), [x, y] = cometAt(s, u, true);
-    return [x + (R() - .5) * 18, y + (R() - .5) * 18, (k / 100) * 850 + R() * 60, 380 + R() * 220];
-  },
-  path(s, i, k) {
-    const e = ease.out(k);
-    s.x[i] = s.sx[i] + (s.tx[i] - s.sx[i]) * e; s.y[i] = s.sy[i] + (s.ty[i] - s.sy[i]) * e + Math.sin(k * Math.PI) * 26;
+    return [x + (R() - .5) * 18, y + (R() - .5) * 18, (k / 100) * 850 + R() * 60, 380 + R() * 220, 0, 0, 26];
   },
   arrive(s, t) {
     lift(s, t, 280);
@@ -288,7 +261,6 @@ const warp: Scene = {
   leaveMs: 1050, arriveMs: 1000,
   coverColor: s => s.light,
   start(s) {
-    s.streaks = true;
     const p = T(s);
     s.memo['rays'] = Array.from({ length: 360 }, () => ({ a: R() * Math.PI * 2, r: 20 + R() * Math.hypot(s.w, s.h) * 0.5, v: 0.4 + R() * 0.8,
       color: [p.ink, p.accent, p.gold, p.violet][Math.floor(R() * 4)] }) as Ray);
@@ -296,26 +268,16 @@ const warp: Scene = {
   leave(s, t, dt) {
     const max = Math.hypot(s.w, s.h) / 2, speedUp = 1 + ease.in(clamp(t / 900)) * 9;
     for (const b of s.blocks) if (!b.released && t > 80 + dist(s, b) / max * 380) {
-      s.release(b, i => { const dx = s.x[i] - s.w / 2, dy = s.y[i] - s.h / 2, d = Math.hypot(dx, dy) || 1; return [dx / d * 0.08, dy / d * 0.08]; });
+      s.release(b, i => { const dx = s.x[i] - s.w / 2, dy = s.y[i] - s.h / 2, d = Math.hypot(dx, dy) || 1;
+        return { vx: dx / d * 0.05, vy: dy / d * 0.05, ax: dx / d * 0.0026, ay: dy / d * 0.0026, az: 0.0032 }; });
     }
     drawRays(s, dt, speedUp, 1);
     s.glow(s.top, s.w / 2, s.h / 2, 40 + t * 0.12, T(s).core, clamp(t / 700));
     s.burst(s.top, s.w / 2, s.h / 2, ease.in(clamp((t - 820) / 230)));
   },
-  move(s, i, t, dt) {
-    const dx = s.x[i] - s.w / 2, dy = s.y[i] - s.h / 2, d = Math.hypot(dx, dy) || 1, a = 0.0009 + d * 0.0000075;
-    s.vx[i] += dx / d * a * dt; s.vy[i] += dy / d * a * dt;
-    s.x[i] += s.vx[i] * dt; s.y[i] += s.vy[i] * dt;
-    if (s.x[i] < -40 || s.x[i] > s.w + 40 || s.y[i] < -40 || s.y[i] > s.h + 40) s.life[i] = 0;
-  },
-  arriveStart(s) { s.streaks = true; },
   origin(s, i) {
-    const max = Math.hypot(s.w, s.h) / 2, dx = s.tx[i] - s.w / 2, dy = s.ty[i] - s.h / 2, d = Math.hypot(dx, dy);
-    return [s.w / 2 + dx * 0.06, s.h / 2 + dy * 0.06, R() * 140 + d / max * 160, 520 + R() * 200];
-  },
-  path(s, i, k) {
-    const e = 1 - Math.pow(2, -10 * k);
-    s.x[i] = s.sx[i] + (s.tx[i] - s.sx[i]) * e; s.y[i] = s.sy[i] + (s.ty[i] - s.sy[i]) * e;
+    const max = Math.hypot(s.w, s.h) / 2, dx = s.x[i] - s.w / 2, dy = s.y[i] - s.h / 2, d = Math.hypot(dx, dy);
+    return [s.w / 2 + dx * 0.06, s.h / 2 + dy * 0.06, R() * 140 + d / max * 160, 520 + R() * 200, -900, 0, 0];
   },
   arrive(s, t, dt) {
     lift(s, t, 260);
@@ -351,7 +313,6 @@ const blackhole: Scene = {
   leaveMs: 1200, arriveMs: 1150,
   coverColor: holeColor,
   start(s) {
-    s.streaks = true;
     const p = T(s);
     s.memo['disk'] = Array.from({ length: 520 }, () => ({ r: 1.4 + Math.pow(R(), 1.6) * 2.2, a: R() * Math.PI * 2, v: 0.6 + R(),
       color: [p.core, p.gold, p.accent][Math.floor(R() * 3)], size: 1 + R() * 1.6 }) as DiskBit);
@@ -360,30 +321,18 @@ const blackhole: Scene = {
   leave(s, t) {
     const max = Math.hypot(s.w, s.h) / 2;
     for (const b of s.blocks) if (!b.released && t > 60 + dist(s, b) / max * 420) {
-      s.release(b, i => { const dx = s.x[i] - s.w / 2, dy = s.y[i] - s.h / 2, d = Math.hypot(dx, dy) || 1; return [-dy / d * 0.22, dx / d * 0.22]; });
+      s.release(b, () => ({ mode: 1, spin: 4.5 + R() * 2, k: 0.0015 + R() * 0.0008 }));
     }
+    s.center = [s.w / 2, s.h / 2];
+    if (t > 860 && !s.memo['shook']) { s.shake(9, 340); s.memo['shook'] = true; }
     const grow = ease.in(clamp((t - 860) / 340));
     const R0 = 26 + Math.min(40, (s.memo['mass'] as number) * 0.01) + grow * max * 1.3;
     s.memo['R'] = R0;
     drawHole(s, s.w / 2, s.h / 2, R0, t);
   },
-  move(s, i, t, dt) {
-    const dx = s.w / 2 - s.x[i], dy = s.h / 2 - s.y[i], d = Math.hypot(dx, dy) || 1, R0 = (s.memo['R'] as number) ?? 30;
-    const pull = 0.00065 + 90 / (d * d + 2000);
-    s.vx[i] += (dx / d * pull + -dy / d * pull * 0.9) * dt; s.vy[i] += (dy / d * pull + dx / d * pull * 0.9) * dt;
-    s.vx[i] *= Math.pow(0.996, dt); s.vy[i] *= Math.pow(0.996, dt);
-    s.x[i] += s.vx[i] * dt; s.y[i] += s.vy[i] * dt;
-    if (d < R0 * 1.1) { s.life[i] = 0; s.memo['mass'] = (s.memo['mass'] as number) + 1; }
-  },
-  arriveStart(s) { s.streaks = true; },
   origin(s, i, b) {
     const a = R() * Math.PI * 2;
-    return [s.w / 2 + Math.cos(a) * 6, s.h / 2 + Math.sin(a) * 6, 160 + Math.min(420, b.order * 10) + R() * 140, 600 + R() * 260];
-  },
-  path(s, i, k) {
-    const e = ease.out(k), th = (1 - e) * 3.2;
-    const dx = (s.sx[i] - s.tx[i]) * (1 - e), dy = (s.sy[i] - s.ty[i]) * (1 - e);
-    s.x[i] = s.tx[i] + dx * Math.cos(th) - dy * Math.sin(th); s.y[i] = s.ty[i] + dx * Math.sin(th) + dy * Math.cos(th);
+    return [s.w / 2 + Math.cos(a) * 6, s.h / 2 + Math.sin(a) * 6, 160 + Math.min(420, b.order * 10) + R() * 140, 600 + R() * 260, 180, 3.2, 0];
   },
   arrive(s, t) {
     // the white hole: the darkness tears open from the centre in a flash of light
@@ -410,10 +359,12 @@ const supernova: Scene = {
       s.glow(c, x, y, swell * 6, p.accent, 0.5); s.glow(c, x, y, swell * 2.2, p.gold, 0.9);
       sparkle(c, x, y, swell * 1.4, p.core, 1);
     }
+    if (t >= 720 && !s.memo['boom']) { s.shake(16, 600); s.memo['boom'] = true; }
     if (t >= 720) {
       const rw = (t - 720) * 1.7, k = clamp((t - 720) / 460);
       for (const b of s.blocks) if (!b.released && rw >= dist(s, b)) {
-        s.release(b, i => { const dx = s.x[i] - x, dy = s.y[i] - y, d = Math.hypot(dx, dy) || 1, f = 0.55 + R() * 0.5; return [dx / d * f, dy / d * f]; });
+        s.release(b, i => { const dx = s.x[i] - x, dy = s.y[i] - y, d = Math.hypot(dx, dy) || 1, f = 0.55 + R() * 0.55;
+          return { vx: dx / d * f, vy: dy / d * f, vz: 0.3 + R() * 0.7, k: 0.0016 }; });
       }
       c.save(); if (s.dark) c.globalCompositeOperation = 'lighter';
       for (const [w, col, a] of [[14, p.accent, 0.35], [6, p.gold, 0.7], [2, p.core, 1]] as [number, string, number][]) {
@@ -422,14 +373,14 @@ const supernova: Scene = {
       c.restore();
       s.glow(c, x, y, 180 * (1 - k) + 20, p.core, 1 - k);
     }
-    if (t > 1000) s.releaseAll(() => [(R() - .5), (R() - .5)]);
+    if (t > 1000) s.releaseAll(() => ({ vx: (R() - .5), vy: (R() - .5), vz: 0.4, k: 0.0016 }));
     s.burst(c, x, y, ease.in(clamp((t - 960) / 220)));
   },
-  move(s, i, t, dt) { drift(s, i, dt, 0, 900); },
   origin(s, i, b) {
-    const dx = s.tx[i] - s.w / 2, dy = s.ty[i] - s.h / 2, d = Math.hypot(dx, dy) || 1, far = Math.max(s.w, s.h) * 0.62 + R() * 220;
-    return [s.tx[i] + dx / d * far, s.ty[i] + dy / d * far, Math.min(380, b.order * 8) + R() * 200, 520 + R() * 220];
+    const dx = s.x[i] - s.w / 2, dy = s.y[i] - s.h / 2, d = Math.hypot(dx, dy) || 1, far = Math.max(s.w, s.h) * 0.62 + R() * 220;
+    return [s.x[i] + dx / d * far, s.y[i] + dy / d * far, Math.min(380, b.order * 8) + R() * 200, 520 + R() * 220, 380, 0.3, 0];
   },
+  rate(s, t, arriving) { return !arriving && t > 720 && t < 860 ? 0.32 : 1; },
   arrive(s, t) {
     lift(s, t, 300);
     const k = clamp(t / 700), rw = (1 - ease.out(k)) * Math.hypot(s.w, s.h) * 0.6;
@@ -469,24 +420,17 @@ const constellation: Scene = {
     s.memo['nodes'] = nodes;
   },
   leave(s, t) {
-    for (const b of s.blocks) if (!b.released && t > b.order * 10) s.release(b, () => [(R() - .5) * 0.3, -0.1 - R() * 0.2]);
+    const nodes = s.memo['nodes'] as Node[];
+    for (const b of s.blocks) if (!b.released && t > b.order * 10) s.release(b, i => {
+      const n = nodes[i % nodes.length];
+      return { mode: 2, nx: n.x + (R() - .5) * 10, ny: n.y + (R() - .5) * 10, nz: 0, dur: 420 + R() * 420 };
+    });
     drawSky(s, clamp((t - 200) / 600), clamp((t - 380) / 480), clamp(t / 300));
     s.burst(s.top, s.w / 2, s.h / 2, ease.in(clamp((t - 940) / 240)));
   },
-  move(s, i, t, dt) {
-    const n = (s.memo['nodes'] as Node[])[i % 30];
-    const k = Math.min(1, dt * (0.002 + clamp(t / 700) * 0.008));
-    s.vx[i] *= 0.9; s.vy[i] *= 0.9;
-    s.x[i] += (n.x - s.x[i]) * k + s.vx[i] * dt; s.y[i] += (n.y - s.y[i]) * k + s.vy[i] * dt;
-  },
   origin(s, i, b) {
     const n = (s.memo['nodes'] as Node[])[i % 30];
-    return [n.x + (R() - .5) * 8, n.y + (R() - .5) * 8, 160 + Math.min(420, b.order * 12) + R() * 160, 480 + R() * 240];
-  },
-  path(s, i, k) {
-    const e = ease.inOut(k), mx = (s.sx[i] + s.tx[i]) / 2 + (s.ty[i] - s.sy[i]) * 0.2, my = (s.sy[i] + s.ty[i]) / 2 - (s.tx[i] - s.sx[i]) * 0.2;
-    s.x[i] = (1 - e) * (1 - e) * s.sx[i] + 2 * (1 - e) * e * mx + e * e * s.tx[i];
-    s.y[i] = (1 - e) * (1 - e) * s.sy[i] + 2 * (1 - e) * e * my + e * e * s.ty[i];
+    return [n.x + (R() - .5) * 8, n.y + (R() - .5) * 8, 160 + Math.min(420, b.order * 12) + R() * 160, 480 + R() * 240, 0, 0, 40];
   },
   arrive(s, t) {
     lift(s, t, 280);
@@ -549,24 +493,13 @@ const ufo: Scene = {
     for (const b of s.blocks) {
       if (b.released) continue;
       const half = 26 + (beam * s.w * 0.42 - 26) * Math.max(0, (b.cy - y) / (s.h - y));
-      if ((beam > 0.2 && Math.abs(b.cx - x) < half + b.w / 2) || t > 800) s.release(b, () => [(R() - .5) * 0.1, -0.05 - R() * 0.1]);
+      if ((beam > 0.2 && Math.abs(b.cx - x) < half + b.w / 2) || t > 800) s.release(b, () => ({ mode: 2, nx: x + (R() - .5) * 30, ny: y + 14, nz: 0, dur: 520 + R() * 480 }));
     }
     saucer(s, x, y, t, beam);
     s.burst(s.top, x, y + 30, ease.in(clamp((t - 880) / 260)));
   },
-  move(s, i, t, dt) {
-    const [x, y] = (s.memo['u'] as number[]) ?? [s.w / 2, s.h * 0.2];
-    s.vy[i] -= 0.0011 * dt; s.vx[i] += (x - s.x[i]) * 0.0000075 * dt;
-    s.vx[i] *= Math.pow(0.994, dt);
-    s.x[i] += s.vx[i] * dt + Math.sin(s.y[i] / 22 + t / 120) * 0.5; s.y[i] += s.vy[i] * dt;
-    if (s.y[i] < y + 20) s.life[i] -= dt / 80;
-  },
   origin(s, i, b) {
-    return [s.w / 2 + (R() - .5) * 40, s.h * 0.2 + 20, 120 + Math.min(500, b.order * 14) + R() * 160, 460 + R() * 240];
-  },
-  path(s, i, k) {
-    const e = ease.out(k);
-    s.x[i] = s.sx[i] + (s.tx[i] - s.sx[i]) * e + Math.sin(k * 9) * 6 * (1 - k); s.y[i] = s.sy[i] + (s.ty[i] - s.sy[i]) * e;
+    return [s.w / 2 + (R() - .5) * 40, s.h * 0.2 + 20, 120 + Math.min(500, b.order * 14) + R() * 160, 460 + R() * 240, 0, 0, 10];
   },
   arrive(s, t) {
     lift(s, t, 300);
@@ -603,20 +536,16 @@ const aurora: Scene = {
   leave(s, t) {
     const x0 = -60 + ease.inOut(clamp(t / 950)) * (s.w + 360);
     s.memo['x0'] = x0;
-    for (const b of s.blocks) if (!b.released && front(s, b.cy, t, x0) > b.x) s.release(b, () => [0.25 + R() * 0.25, -0.2 - R() * 0.3]);
+    for (const b of s.blocks) if (!b.released && front(s, b.cy, t, x0) > b.x)
+      s.release(b, () => ({ vx: 0.3 + R() * 0.3, vy: -0.2 - R() * 0.35, vz: 0.1 + R() * 0.25, ay: -0.0002, k: 0.0012 }));
     curtain(s, t, x0, 1);
-  },
-  move(s, i, t, dt) {
-    const x0 = (s.memo['x0'] as number) ?? 0;
-    s.vx[i] += (front(s, s.y[i], t, x0) - 20 - s.x[i]) * 0.0000045 * dt;
-    drift(s, i, dt, -0.0002, 800);
   },
   origin(s, i) {
     // the wave comes back from the right: the speck leaves it as it passes over its letter
-    const span = s.w + 420, u = clamp((s.w + 300 - s.tx[i]) / span);
+    const span = s.w + 420, u = clamp((s.w + 300 - s.x[i]) / span);
     let lo = 0, hi = 1;
     for (let k = 0; k < 14; k++) { const m = (lo + hi) / 2; if (ease.inOut(m) < u) lo = m; else hi = m; }
-    return [s.tx[i] + 30 + R() * 40, s.ty[i] + (R() - .5) * 50, lo * 950, 260 + R() * 160];
+    return [s.x[i] + 30 + R() * 40, s.y[i] + (R() - .5) * 50, lo * 950, 260 + R() * 160];
   },
   arrive(s, t) {
     const x0 = s.w + 300 - ease.inOut(clamp(t / 950)) * (s.w + 420);

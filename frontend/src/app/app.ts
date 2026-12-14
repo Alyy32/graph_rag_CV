@@ -1,10 +1,8 @@
-import { BreakpointObserver } from '@angular/cdk/layout';
 import { DecimalPipe } from '@angular/common';
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
@@ -21,7 +19,7 @@ import { ThemeToggle } from './shared/theme-toggle';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatSidenavModule, MatIconModule,
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatIconModule,
     MatButtonModule, MatTooltipModule, CopilotBar, SiteHelp, ThemeToggle],
   templateUrl: './app.html',
   styleUrl: './app.scss',
@@ -54,9 +52,17 @@ export class App {
       this.router.navigate(['/connexion']);
     } });
   }
-  protected readonly mobile = toSignal(
-    inject(BreakpointObserver).observe('(max-width: 900px)').pipe(map(state => state.matches)),
-    { initialValue: false });
+  /** The rail opens (labels, account) while the pointer or the keyboard is on it. */
+  protected readonly railOpen = signal(false);
+  /** The orbit the four planets sit on (88 x 330 box), and where the rocket stops for each step (% of the path). */
+  protected readonly planets: [number, number][] = [[44, 28], [60, 118], [30, 208], [50, 298]];
+  protected readonly orbitPath = 'M44 28 C 64 58, 72 92, 60 118 S 22 176, 30 208 S 62 266, 50 298';
+  protected readonly orbitStops = [0, 33, 67, 100];
+  protected readonly orbitCss = `path('${this.orbitPath}')`;
+  protected readonly activeStep = computed(() => {
+    this.url();
+    return this.steps.findIndex(item => this.isActive(item));
+  });
 
   protected readonly graphOk = computed(() => this.status.health()?.graph.backend === 'neo4j');
   protected readonly modelOk = computed(() => !!this.status.health()?.model.available);

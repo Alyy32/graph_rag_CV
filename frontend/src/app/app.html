@@ -1,72 +1,62 @@
 @if (auth.user()) {
-<mat-sidenav-container class="shell">
-  <mat-sidenav #drawer [mode]="mobile() ? 'over' : 'side'" [opened]="!mobile()" class="side">
-    <a class="brand" routerLink="/profil" (click)="mobile() && drawer.close()">
-      <span class="logo"><mat-icon>explore</mat-icon></span>
-      <span>
-        <span class="brand-name">Orientation</span>
-        <span class="brand-sub">Stages et emplois</span>
-      </span>
+<div class="shell" [class.open]="railOpen()">
+  <!-- the rail: the four steps are planets on an orbit, a rocket sits by the one you are on -->
+  <nav class="rail" aria-label="Ton parcours" (mouseenter)="railOpen.set(true)" (mouseleave)="railOpen.set(false)"
+       (focusin)="railOpen.set(true)" (focusout)="railOpen.set(false)">
+    <a class="logo" routerLink="/profil" aria-label="Orientation, accueil de ton parcours">
+      <mat-icon>explore</mat-icon>
+      <span class="rl brand"><strong>Orientation</strong><small>Stages et emplois</small></span>
     </a>
 
-    <nav aria-label="Ton parcours">
+    <div class="orbit">
+      <svg class="path" viewBox="0 0 88 330" aria-hidden="true"><path [attr.d]="orbitPath" /></svg>
       @for (item of steps; track item.path; let i = $index) {
-        <a class="nav-item step" [routerLink]="'/' + item.path" [class.active]="isActive(item)"
-           (click)="mobile() && drawer.close()">
-          <span class="num" [class.done]="done(i)">
-            @if (done(i)) { <mat-icon>check</mat-icon> } @else { {{ i + 1 }} }
-          </span>
-          <span class="nav-text">
-            <span class="nav-label">{{ item.label }}</span>
-            <span class="nav-hint">{{ item.hint }}</span>
-          </span>
+        <a class="planet" [class]="'planet p' + (i + 1)" [class.active]="isActive(item)" [class.done]="done(i)"
+           [routerLink]="'/' + item.path" [style.--x.px]="planets[i][0]" [style.--y.px]="planets[i][1]"
+           [attr.aria-current]="isActive(item) ? 'step' : null">
+          <span class="body"><span class="num">{{ i + 1 }}</span></span>
+          @if (done(i)) { <span class="badge"><mat-icon>check</mat-icon></span> }
+          <span class="rl"><strong>{{ item.label }}</strong><small>{{ item.hint }}</small></span>
         </a>
       }
-      <a class="nav-item advisor" routerLink="/conseiller" routerLinkActive="active" (click)="mobile() && drawer.close()">
-        <mat-icon>forum</mat-icon>
-        <span class="nav-text"><span class="nav-label">Conseiller</span><span class="nav-hint">Pose tes questions</span></span>
-      </a>
-    </nav>
+      <span class="rocket" [class.parked]="activeStep() < 0" [style.offset-path]="orbitCss"
+            [style.offset-distance.%]="activeStep() < 0 ? 0 : orbitStops[activeStep()]" aria-hidden="true">
+        <span class="orbiter"><mat-icon>rocket_launch</mat-icon></span>
+      </span>
+    </div>
 
+    <a class="satellite" routerLink="/conseiller" routerLinkActive="active">
+      <mat-icon>satellite_alt</mat-icon>
+      <span class="rl"><strong>Conseiller</strong><small>Pose tes questions</small></span>
+    </a>
     @if (auth.isAdmin()) {
-      <nav class="admin-nav">
-        <a class="nav-item" routerLink="/admin" routerLinkActive="active" (click)="mobile() && drawer.close()">
-          <mat-icon>admin_panel_settings</mat-icon>
-          <span class="nav-text"><span class="nav-label">Administration</span><span class="nav-hint">Utilisateurs et activité</span></span>
-        </a>
-      </nav>
+      <a class="satellite" routerLink="/admin" routerLinkActive="active">
+        <mat-icon>admin_panel_settings</mat-icon>
+        <span class="rl"><strong>Administration</strong><small>Utilisateurs et activité</small></span>
+      </a>
     }
 
-    <div class="side-foot">
-      <div class="account">
+    <div class="capsule">
+      <div class="who">
         <span class="avatar">{{ (auth.user()?.name || auth.user()?.email || '?')[0].toUpperCase() }}</span>
-        <span class="who">
-          <span class="who-name">{{ auth.user()?.name || 'Mon compte' }}</span>
-          <span class="who-mail">{{ auth.user()?.email }}</span>
-        </span>
-        <app-theme-toggle />
-        <button mat-icon-button (click)="logout()" matTooltip="Se déconnecter" aria-label="Se déconnecter"><mat-icon>logout</mat-icon></button>
+        <span class="rl"><strong>{{ auth.user()?.name || 'Mon compte' }}</strong><small>{{ auth.user()?.email }}</small></span>
       </div>
       @if (profile.hasCv()) {
-        <div class="profile-pill">
-          <mat-icon>description</mat-icon>
-          <span>{{ profile.fileName() || 'CV collé' }}@if (profile.targetJob()) { · {{ profile.targetJob() }} }</span>
-        </div>
+        <div class="cv-pill rl"><mat-icon>description</mat-icon>
+          <span>{{ profile.fileName() || 'CV collé' }}@if (profile.targetJob()) { · {{ profile.targetJob() }} }</span></div>
       }
-      <div class="foot-links">
-        <a routerLink="/performances" (click)="mobile() && drawer.close()">Pour le jury : chiffres et fonctionnement</a>
-        <a routerLink="/confidentialite" (click)="mobile() && drawer.close()">Sources et confidentialité</a>
+      <div class="tools">
+        <app-theme-toggle />
+        <button class="out" (click)="logout()" matTooltip="Se déconnecter" aria-label="Se déconnecter"><mat-icon>logout</mat-icon></button>
+      </div>
+      <div class="links rl">
+        <a routerLink="/performances">Pour le jury : chiffres et fonctionnement</a>
+        <a routerLink="/confidentialite">Sources et confidentialité</a>
       </div>
     </div>
-  </mat-sidenav>
+  </nav>
 
-  <mat-sidenav-content class="content">
-    @if (mobile()) {
-      <header class="topbar">
-        <button mat-icon-button (click)="drawer.toggle()" aria-label="Menu"><mat-icon>menu</mat-icon></button>
-        <span class="brand-name">Orientation</span>
-      </header>
-    }
+  <main class="content">
     @if (status.offline()) {
       <div class="banner bad"><mat-icon>cloud_off</mat-icon>
         L'API ne répond pas. Lance-la avec <code>python -m backend</code>, puis recharge la page.</div>
@@ -80,8 +70,8 @@
     <app-copilot-bar />
     <router-outlet />
     <app-site-help />
-  </mat-sidenav-content>
-</mat-sidenav-container>
+  </main>
+</div>
 } @else {
   <app-theme-toggle [floating]="true" />
   <router-outlet />

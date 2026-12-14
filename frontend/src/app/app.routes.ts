@@ -20,6 +20,8 @@ export const NAV: NavItem[] = [
 const pages: Routes = [
   { path: '', pathMatch: 'full', title: 'Orientation · stages et emplois', canActivate: [guestGuard], loadComponent: () => import('./pages/home/home').then(m => m.HomePage) },
   { path: 'connexion', title: 'Connexion', canActivate: [guestGuard], loadComponent: () => import('./pages/auth/login').then(m => m.LoginPage) },
+  { path: 'mot-de-passe-oublie', title: 'Mot de passe oublié', canActivate: [guestGuard], loadComponent: () => import('./pages/auth/forgot').then(m => m.ForgotPage) },
+  { path: 'reinitialiser', title: 'Nouveau mot de passe', loadComponent: () => import('./pages/auth/reset').then(m => m.ResetPage) },
   { path: 'inscription', title: 'Inscription', canActivate: [guestGuard], loadComponent: () => import('./pages/auth/register').then(m => m.RegisterPage) },
   { path: 'confidentialite', title: 'Confidentialité', loadComponent: () => import('./pages/legal/privacy').then(m => m.PrivacyPage) },
   { path: 'admin', title: 'Administration', canActivate: [authGuard, adminGuard], loadComponent: () => import('./pages/admin/admin').then(m => m.AdminPage) },

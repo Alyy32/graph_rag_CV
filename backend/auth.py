@@ -93,6 +93,25 @@ def register(email: str, password: str, name: str = "", keep_cv: bool = False) -
     return user
 
 
+def google_account(email: str, name: str, subject: str) -> dict:
+    """The account of a Google sign-in: the one with this verified address, or a new one (no password:
+    the student signs in with Google, or sets a password later through "mot de passe oublié")."""
+    email = (email or "").strip().lower()
+    if not EMAIL.match(email):
+        raise AuthError("Google n'a pas donné d'adresse e-mail valide.")
+    users = database().users
+    now = datetime.now(timezone.utc)
+    user = users.find_one({"email": email})
+    if user:
+        users.update_one({"_id": user["_id"]}, {"$set": {"google_sub": subject, "last_login": now}})
+        return user
+    user = {"email": email, "name": (name or "").strip()[:80], "password": "", "google_sub": subject,
+            "role": "admin" if email in admin_emails() else "student", "keep_cv": False,
+            "created_at": now, "last_login": now}
+    user["_id"] = users.insert_one(user).inserted_id
+    return user
+
+
 def authenticate(email: str, password: str) -> dict:
     email = (email or "").strip().lower()
     recent = _failures[email]
@@ -110,6 +129,49 @@ def authenticate(email: str, password: str) -> dict:
         raise AuthError("Adresse ou mot de passe incorrect.", 401)
     recent.clear()
     database().users.update_one({"_id": user["_id"]}, {"$set": {"last_login": datetime.now(timezone.utc)}})
+    return user
+
+
+# ------------------------------------------------------------------- password reset
+RESET_MINUTES = 30
+
+
+def start_reset(email: str, site: str) -> None:
+    """If an account has this address, mail it a single-use link valid RESET_MINUTES. Says nothing
+    either way: the answer must not tell which addresses have an account."""
+    from backend import mailer
+    email = (email or "").strip().lower()
+    user = database().users.find_one({"email": email}) if EMAIL.match(email) else None
+    if not user:
+        return
+    token = secrets.token_urlsafe(32)
+    resets = database().password_resets
+    resets.delete_many({"user_id": user["_id"]})          # only the latest link works
+    resets.insert_one({"token_hash": _digest(token), "user_id": user["_id"],
+                       "expires_at": datetime.now(timezone.utc) + timedelta(minutes=RESET_MINUTES)})
+    link = f"{site.rstrip('/')}/reinitialiser?jeton={token}"
+    mailer.send(email, "Ton nouveau mot de passe — Orientation",
+                f"Bonjour{(' ' + user['name']) if user.get('name') else ''},\n\n"
+                f"Pour choisir un nouveau mot de passe, ouvre ce lien (valable {RESET_MINUTES} minutes, une seule fois) :\n\n"
+                f"{link}\n\nSi tu n'as rien demandé, ignore ce message : ton mot de passe ne change pas.\n\n— Orientation")
+
+
+def finish_reset(token: str, password: str) -> dict:
+    """Set the new password of the link's account, end every session it had, spend the link."""
+    if len(password or "") < MIN_PASSWORD:
+        raise AuthError(f"Le mot de passe doit faire au moins {MIN_PASSWORD} caractères.")
+    resets = database().password_resets
+    entry = resets.find_one({"token_hash": _digest(token or "")})
+    if not entry or entry["expires_at"].replace(tzinfo=entry["expires_at"].tzinfo or timezone.utc) < datetime.now(timezone.utc):
+        raise AuthError("Ce lien n'est plus valable : demande-en un nouveau.", 400)
+    user = database().users.find_one({"_id": entry["user_id"]})
+    if not user:
+        raise AuthError("Ce lien n'est plus valable : demande-en un nouveau.", 400)
+    if password.lower() == user["email"]:
+        raise AuthError("Ce mot de passe est trop facile à deviner.")
+    database().users.update_one({"_id": user["_id"]}, {"$set": {"password": hash_password(password)}})
+    database().sessions.delete_many({"user_id": user["_id"]})
+    resets.delete_many({"user_id": user["_id"]})
     return user
 
 

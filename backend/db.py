@@ -53,6 +53,8 @@ def ensure_indexes(db):
     db.users.create_index([("email", ASCENDING)], unique=True)
     db.sessions.create_index([("token_hash", ASCENDING)], unique=True)
     db.sessions.create_index([("expires_at", ASCENDING)], expireAfterSeconds=0)
+    db.password_resets.create_index([("token_hash", ASCENDING)], unique=True)
+    db.password_resets.create_index([("expires_at", ASCENDING)], expireAfterSeconds=0)
     db.events.create_index([("at", DESCENDING)])
     db.events.create_index([("user_id", ASCENDING), ("at", DESCENDING)])
     db.events.create_index([("type", ASCENDING), ("at", DESCENDING)])

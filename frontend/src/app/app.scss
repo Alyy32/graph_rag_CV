@@ -1,81 +1,133 @@
-.shell { height: 100vh; background: transparent; }
+/* =====================================================================
+   The orbital rail: a night band floating on the left, the four steps as planets
+   on an orbit, a rocket by the step you are on. It opens (labels, account) under
+   the pointer; on a phone it is a dock at the bottom.
+   ===================================================================== */
+.shell { min-height: 100vh; }
 
-/* ------------------------------------------------------------ the sidebar: a sheet beside the chart */
-.side {
-  width: 272px; border-right: 1px solid var(--rule); background: var(--glass);
-  display: flex; flex-direction: column; border-radius: 0;
+.rail {
+  position: fixed; z-index: 30; top: 14px; bottom: 14px; left: 14px; width: 84px;
+  display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 14px 0 12px;
+  border-radius: 26px; overflow: hidden; color: #efe5d2;
+  background: radial-gradient(160px 220px at 30% 0%, rgba(56, 189, 248, .16), transparent 70%),
+              radial-gradient(200px 260px at 80% 100%, rgba(255, 138, 61, .18), transparent 70%), #0f1729;
+  box-shadow: 0 18px 50px -18px rgba(9, 17, 31, .7), 5px 5px 0 color-mix(in srgb, var(--signal) 45%, transparent);
+  border: 1px solid rgba(239, 229, 210, .1);
+  transition: width .45s cubic-bezier(.22, 1.2, .36, 1), box-shadow .3s;
 }
-:host ::ng-deep .side .mat-drawer-inner-container { display: flex; flex-direction: column; }
+.rail::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .55;
+  background: var(--stars-dark) 0 0 / 420px 420px; }
+.rail > * { position: relative; }
+.open .rail { width: 330px; box-shadow: 0 24px 60px -16px rgba(9, 17, 31, .8), 6px 6px 0 color-mix(in srgb, var(--signal) 55%, transparent); }
+:root[data-theme=dark] .rail { background-color: #0a1120; border-color: rgba(239, 229, 210, .14); }
 
-.brand { display: flex; align-items: center; gap: 12px; padding: 22px 20px 20px; text-decoration: none; color: var(--ink); }
-.logo { width: 40px; height: 40px; border-radius: 8px; display: grid; place-items: center; flex: none;
-  background: var(--ink); color: var(--paper); box-shadow: 3px 3px 0 var(--signal); }
-.logo mat-icon { transition: transform .9s cubic-bezier(.34, 1.56, .64, 1); }
-.brand:hover .logo mat-icon { transform: rotate(200deg); }        /* the compass needle looks for north */
-.brand-name { display: block; font-family: var(--display); font-size: 17px; font-weight: 600; letter-spacing: -.01em; line-height: 1.1; }
-.brand-sub { display: block; font-family: var(--mono); font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-soft); }
+/* labels slide in when the rail opens */
+.rl { display: flex; flex-direction: column; min-width: 0; white-space: nowrap; opacity: 0; transform: translateX(-10px);
+  transition: opacity .25s ease, transform .35s cubic-bezier(.22, 1, .36, 1); pointer-events: none; }
+.open .rl { opacity: 1; transform: none; pointer-events: auto; transition-delay: .08s; }
+.rl strong { font-size: 14px; font-weight: 600; color: #f7efdf; }
+.rl small { font-size: 11.5px; color: rgba(239, 229, 210, .62); overflow: hidden; text-overflow: ellipsis; }
 
-nav { padding: 6px 12px; display: flex; flex-direction: column; gap: 2px; }
-.nav-item { position: relative; display: flex; align-items: center; gap: 14px; padding: 10px 12px; border-radius: 6px;
-  text-decoration: none; color: var(--ink-soft); border: 1px solid transparent; transition: background .2s, border-color .2s; }
-.nav-item:hover { background: color-mix(in srgb, var(--signal) 8%, transparent); }
-.nav-item.active { background: var(--card-bg); border-color: var(--rule); box-shadow: 3px 3px 0 color-mix(in srgb, var(--signal) 35%, transparent); }
-.nav-item.active mat-icon { font-variation-settings: 'FILL' 1; color: var(--signal); }
-.nav-text { display: flex; flex-direction: column; min-width: 0; }
-.nav-label { font-weight: 600; font-size: 14px; color: var(--ink); }
-.nav-hint { font-size: 12px; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* the logo */
+.logo { display: flex; align-items: center; gap: 14px; padding: 0 20px; height: 48px; text-decoration: none; color: inherit; }
+.logo > mat-icon { flex: none; width: 44px; height: 44px; font-size: 24px; display: grid; place-items: center; border-radius: 14px;
+  background: var(--signal); color: #fff; box-shadow: 0 0 22px color-mix(in srgb, var(--signal) 55%, transparent);
+  transition: transform .9s cubic-bezier(.34, 1.56, .64, 1); margin-left: -2px; }
+.logo:hover > mat-icon { transform: rotate(200deg); }
+.brand strong { font-family: var(--display); font-size: 16px; letter-spacing: -.01em; }
+.brand small { font-family: var(--mono); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; }
 
-/* the route: four stars joined by a dotted line, which turns solid once a step is done */
-.step .num { position: relative; width: 28px; height: 28px; flex: none; border-radius: 50%; display: grid; place-items: center;
-  font-family: var(--mono); font-size: 13px; font-weight: 500; border: 1.5px solid var(--ink-soft); color: var(--ink-soft);
-  background: var(--glass); transition: background .3s, color .3s, border-color .3s; }
-.step:has(+ .step) .num::after { content: ''; position: absolute; left: 50%; top: calc(100% + 1.5px); height: 30px;
-  border-left: 1.5px dashed var(--rule); transform: translateX(-50%); }
-.step .num.done::after { border-left-style: solid !important; border-color: var(--signal) !important; }
-.step .num.done { background: var(--ink); border-color: var(--ink); color: var(--paper); }
-.step .num mat-icon { font-size: 17px; width: 17px; height: 17px; }
-.step.active .num:not(.done) { background: var(--signal); border-color: var(--signal); color: #fff; animation: beacon 2.4s ease-out infinite; }
-@keyframes beacon {
-  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--signal) 55%, transparent); }
-  70%, 100% { box-shadow: 0 0 0 10px transparent; }
-}
-.advisor { margin-top: 12px; padding-top: 14px; border-top: 1px dashed var(--rule); border-radius: 0 0 6px 6px; }
+/* the orbit and its planets */
+.orbit { position: relative; height: 330px; margin: 8px 0 4px; flex: none; }
+.orbit .path { position: absolute; left: 0; top: 0; width: 88px; height: 330px; overflow: visible; }
+.orbit .path path { fill: none; stroke: rgba(239, 229, 210, .28); stroke-width: 1.4; stroke-dasharray: 2 5; }
+.planet { position: absolute; left: calc(var(--x) - 20px); top: calc(var(--y) - 20px); display: flex; align-items: center; gap: 18px;
+  text-decoration: none; color: inherit; outline: none; }
+.planet .body { position: relative; width: 40px; height: 40px; flex: none; border-radius: 50%; display: grid; place-items: center;
+  box-shadow: inset -7px -7px 14px rgba(0, 0, 0, .5), inset 3px 3px 8px rgba(255, 255, 255, .25);
+  transition: transform .4s cubic-bezier(.34, 1.56, .64, 1), box-shadow .4s; }
+.p1 .body { background: radial-gradient(circle at 34% 30%, #ffc79a, #e2580b 48%, #5a1d04 100%); }
+.p2 .body { background: radial-gradient(circle at 34% 30%, #e0e4ff, #7b68e0 50%, #1f1655 100%); }
+.p3 .body { background: radial-gradient(circle at 34% 30%, #bdf0ff, #2f8fd8 50%, #0a2a52 100%); }
+.p4 .body { background: radial-gradient(circle at 34% 30%, #fff0bf, #f2b012 50%, #5c3f02 100%); }
+.p3 .body::after { content: ''; position: absolute; left: -9px; right: -9px; top: 15px; height: 9px; border-radius: 50%;
+  border: 2px solid rgba(189, 240, 255, .75); transform: rotate(-14deg); }
+.planet .num { font-family: var(--mono); font-size: 13px; font-weight: 500; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
+.planet:hover .body, .planet:focus-visible .body { transform: scale(1.12); }
+.planet.active .body { transform: scale(1.18);
+  box-shadow: inset -7px -7px 14px rgba(0, 0, 0, .45), inset 3px 3px 8px rgba(255, 255, 255, .3), 0 0 0 3px rgba(255, 210, 170, .35), 0 0 26px rgba(255, 150, 80, .7); }
+.planet.active .body::before { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid rgba(255, 190, 130, .6);
+  animation: beacon 2.4s ease-out infinite; }
+@keyframes beacon { from { transform: scale(.85); opacity: 1; } to { transform: scale(1.7); opacity: 0; } }
+.planet .badge { position: absolute; left: 26px; top: -6px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center;
+  background: #12b76a; color: #fff; box-shadow: 0 0 0 2px #0f1729; }
+.planet .badge mat-icon { font-size: 13px; width: 13px; height: 13px; }
+.planet.active .rl strong { color: #ffb37a; }
 
-/* ------------------------------------------------------------ the foot of the sidebar */
-.side-foot { margin-top: auto; padding: 16px 20px 20px; border-top: 1px solid var(--rule);
-  display: flex; flex-direction: column; gap: 8px; font-size: 12px; color: var(--ink-soft); }
-.account { display: flex; align-items: center; gap: 10px; padding-bottom: 8px; margin-bottom: 4px; border-bottom: 1px dashed var(--rule); }
-.avatar { width: 34px; height: 34px; border-radius: 6px; display: grid; place-items: center; flex: none;
-  font-family: var(--display); font-size: 14px; font-weight: 600;
-  background: color-mix(in srgb, var(--signal) 15%, transparent); color: var(--signal-text); }
-.who { display: flex; flex-direction: column; min-width: 0; flex: 1; }
-.who-name { font-weight: 600; font-size: 13px; color: var(--ink); }
-.who-mail { font-family: var(--mono); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.profile-pill { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 6px;
-  border: 1px dashed var(--rule); color: var(--ink); }
-.profile-pill mat-icon { font-size: 18px; width: 18px; height: 18px; color: var(--signal); }
-.profile-pill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.foot-links { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
-.foot-links a { font-size: 12px; color: var(--ink-soft); text-decoration: none; }
-.foot-links a:hover { color: var(--signal-text); text-decoration: underline; }
-.admin-nav { padding: 6px 12px 0; margin-top: 6px; border-top: 1px dashed var(--rule); }
-.health { display: flex; align-items: center; gap: 8px; }
-.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-soft); }
-.dot.on { background: #12b76a; }
-.dot.off { background: #f04438; }
-.figures { opacity: .8; }
+/* the rocket: it travels along the orbit to your step, then circles it */
+.rocket { position: absolute; left: 0; top: 0; width: 0; height: 0; offset-rotate: 0deg;
+  transition: offset-distance .9s cubic-bezier(.65, 0, .35, 1), opacity .4s; }
+.rocket.parked { opacity: .35; }
+.orbiter { position: absolute; left: 0; top: 0; animation: circle 5s linear infinite; }
+.orbiter mat-icon { position: absolute; left: 30px; top: -13px; font-size: 24px; width: 24px; height: 24px; color: #fff1e2;
+  filter: drop-shadow(0 0 4px #ff8a3d) drop-shadow(0 0 10px rgba(255, 150, 80, .9)); animation: counter 5s linear infinite; }
+@keyframes circle { to { transform: rotate(360deg); } }
+@keyframes counter { to { transform: rotate(-360deg); } }
 
-/* ------------------------------------------------------------ content */
-.content { background: transparent; }
-.topbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 8px; padding: 6px 8px;
-  background: var(--glass); border-bottom: 1px solid var(--rule); }
-.topbar .brand-name { font-size: 16px; }
-.banner { display: flex; align-items: center; gap: 10px; padding: 10px 24px; border-bottom: 1px solid var(--rule);
-  background: var(--card-bg); }
+/* satellites: the advisor, the admin */
+.satellite { display: flex; align-items: center; gap: 18px; padding: 8px 22px; text-decoration: none; color: inherit; border-radius: 14px; margin: 0 10px; }
+.satellite > mat-icon { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; font-size: 21px;
+  margin-left: -12px; background: rgba(239, 229, 210, .08); border: 1px dashed rgba(239, 229, 210, .3); transition: transform .3s, background .3s; }
+.satellite:hover > mat-icon { transform: rotate(-20deg); }
+.satellite.active > mat-icon { background: var(--signal); border-color: transparent; color: #fff; box-shadow: 0 0 20px rgba(255, 138, 61, .55); }
+
+/* the capsule: account, theme, sign-out (and links when open) */
+.capsule { margin-top: auto; display: flex; flex-direction: column; gap: 10px; padding: 12px 14px 0; border-top: 1px dashed rgba(239, 229, 210, .16); }
+.who { display: flex; align-items: center; gap: 14px; padding-left: 7px; }
+.avatar { flex: none; width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center;
+  font-family: var(--display); font-size: 14px; font-weight: 600; background: rgba(255, 138, 61, .2); color: #ffb37a; }
+.tools { display: flex; gap: 8px; padding-left: 4px; }
+.open .tools { padding-left: 7px; }
+.out { width: 40px; height: 40px; border-radius: 8px; display: grid; place-items: center; cursor: pointer; color: #efe5d2;
+  background: rgba(239, 229, 210, .06); border: 1px solid rgba(239, 229, 210, .18); transition: background .2s; }
+.out:hover { background: rgba(255, 138, 61, .2); }
+.tools { flex-direction: column; align-items: flex-start; }
+.open .tools { flex-direction: row; }
+.cv-pill { flex-direction: row; align-items: center; gap: 8px; font-size: 12px; padding: 7px 10px; border-radius: 10px;
+  border: 1px dashed rgba(239, 229, 210, .25); }
+.cv-pill span { overflow: hidden; text-overflow: ellipsis; }
+.cv-pill mat-icon { font-size: 16px; width: 16px; height: 16px; color: #ffb37a; flex: none; }
+.links { gap: 3px; }
+.links a { font-size: 11.5px; color: rgba(239, 229, 210, .62); text-decoration: none; }
+.links a:hover { color: #ffb37a; text-decoration: underline; }
+:host ::ng-deep .rail app-theme-toggle .toggle { width: 40px; height: 40px; background: rgba(239, 229, 210, .06);
+  border-color: rgba(239, 229, 210, .18); color: #efe5d2; box-shadow: none; }
+.cv-pill:not(.rl), .links:not(.rl) { display: none; }
+.rail:not(:hover) .cv-pill, .rail:not(:hover) .links { max-height: 0; overflow: hidden; }
+.open .cv-pill, .open .links { max-height: 200px; }
+
+/* the page, beside the rail */
+.content { margin-left: 112px; min-height: 100vh; }
+.banner { display: flex; align-items: center; gap: 10px; padding: 10px 24px; margin: 14px 24px 0; border-radius: 10px;
+  border: 1px solid var(--rule); background: var(--card-bg); }
 .banner.warn { background: var(--warn-bg); color: var(--warn); }
 .banner.bad { background: var(--bad-bg); color: var(--bad); }
 
+/* ---------------------------------------------------------------- phone: a dock at the bottom */
+@media (max-width: 900px) {
+  .rail { top: auto; left: 10px; right: 10px; bottom: 10px; width: auto; height: 72px; flex-direction: row; align-items: center;
+    padding: 0 10px; border-radius: 22px; overflow: visible; }
+  .open .rail { width: auto; }
+  .logo, .orbit .path, .rocket, .rl, .capsule .who, .badge { display: none; }
+  .orbit { display: flex; flex: 1; justify-content: space-around; height: auto; margin: 0; }
+  .planet { position: static; }
+  .satellite { padding: 0; margin: 0; }
+  .satellite > mat-icon { margin: 0; }
+  .capsule { margin: 0; padding: 0; border: 0; flex-direction: row; }
+  .tools { flex-direction: row; padding: 0; }
+  .content { margin-left: 0; padding-bottom: 96px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .step.active .num:not(.done) { animation: none; }
-  .logo mat-icon { transition: none; }
+  .rail, .rl, .rocket, .orbiter, .orbiter mat-icon, .planet .body::before { transition: none; animation: none; }
 }

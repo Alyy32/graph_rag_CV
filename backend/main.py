@@ -19,16 +19,18 @@ events never contain a CV or a letter.
 """
 from __future__ import annotations
 
+import logging
 import os
+import secrets
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated, Literal
 
 from bson import ObjectId
 from bson.errors import InvalidId
-from fastapi import Cookie, Depends, FastAPI, File, Form, HTTPException, Response, UploadFile
+from fastapi import Cookie, Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
 from backend import accounts, auth, runtime, services
@@ -229,6 +231,103 @@ def logout(response: Response, og_session: Annotated[str | None, Cookie()] = Non
 
 
 # ------------------------------------------------------------ the account
+class Forgot(BaseModel):
+    email: str = Field(..., max_length=120)
+
+
+class Reset(BaseModel):
+    token: str = Field(..., max_length=200)
+    password: str = Field(..., max_length=200)
+
+
+@app.post("/api/auth/forgot")
+def forgot(request: Forgot, http: Request):
+    """Always the same answer: whether an account exists stays private."""
+    site = os.environ.get("PUBLIC_URL") or str(http.base_url).rstrip("/")
+    try:
+        auth.start_reset(request.email, site)
+    except Exception:                                  # noqa: BLE001 - a mail failure must not reveal the account either
+        logging.exception("password reset mail failed")
+    return {"ok": True}
+
+
+@app.post("/api/auth/reset")
+def reset(request: Reset, response: Response):
+    try:
+        user = auth.finish_reset(request.token, request.password)
+    except auth.AuthError as e:
+        raise HTTPException(e.status, str(e)) from None
+    accounts.log("auth", user, kind="password reset")
+    response.set_cookie(value=auth.open_session(user), **auth.cookie_settings())
+    return auth.public(user)
+
+
+# ------------------------------------------------------------- sign in with Google
+# OAuth 2.0 / OpenID Connect, authorisation-code flow: Google sends back a one-time code, the server
+# trades it (with the client secret, never sent to the browser) for the student's verified address.
+GOOGLE_AUTH = "https://accounts.google.com/o/oauth2/v2/auth"
+GOOGLE_TOKEN = "https://oauth2.googleapis.com/token"
+GOOGLE_USERINFO = "https://openidconnect.googleapis.com/v1/userinfo"
+OAUTH_COOKIE = "og_oauth"
+
+
+def _google_redirect(request: Request) -> str:
+    return os.environ.get("GOOGLE_REDIRECT_URI") or str(request.base_url).rstrip("/") + "/api/auth/google/callback"
+
+
+def _safe_next(path: str | None) -> str:
+    """Only a page of this site (no //host, no scheme): the sign-in cannot send anyone elsewhere."""
+    path = path or "/profil"
+    return path if path.startswith("/") and not path.startswith("//") and "\\" not in path else "/profil"
+
+
+@app.get("/api/auth/google/enabled")
+def google_enabled():
+    return {"enabled": bool(os.environ.get("GOOGLE_CLIENT_ID") and os.environ.get("GOOGLE_CLIENT_SECRET"))}
+
+
+@app.get("/api/auth/google/start")
+def google_start(request: Request, suite: str = "/profil"):
+    from urllib.parse import urlencode
+    client = os.environ.get("GOOGLE_CLIENT_ID")
+    if not client:
+        raise HTTPException(503, "La connexion avec Google n'est pas configurée.")
+    state = secrets.token_urlsafe(24)
+    url = GOOGLE_AUTH + "?" + urlencode({"client_id": client, "redirect_uri": _google_redirect(request), "response_type": "code",
+                                         "scope": "openid email profile", "state": state, "prompt": "select_account"})
+    response = RedirectResponse(url, status_code=302)
+    response.set_cookie(OAUTH_COOKIE, f"{state}|{_safe_next(suite)}", max_age=600, httponly=True, samesite="lax", path="/api/auth/google",
+                        secure=os.environ.get("COOKIE_SECURE", "0") in ("1", "true", "yes"))
+    return response
+
+
+@app.get("/api/auth/google/callback")
+def google_callback(request: Request, code: str = "", state: str = "", error: str = ""):
+    import httpx
+    saved = request.cookies.get(OAUTH_COOKIE, "")
+    expected, _, next_page = saved.partition("|")
+    fail = RedirectResponse("/connexion?google=echec", status_code=302)
+    fail.delete_cookie(OAUTH_COOKIE, path="/api/auth/google")
+    if error or not code or not expected or not secrets.compare_digest(state, expected):
+        return fail                                    # refused on Google's side, or a forged / replayed request
+    try:
+        token = httpx.post(GOOGLE_TOKEN, timeout=15, data={
+            "code": code, "client_id": os.environ["GOOGLE_CLIENT_ID"], "client_secret": os.environ["GOOGLE_CLIENT_SECRET"],
+            "redirect_uri": _google_redirect(request), "grant_type": "authorization_code"}).json()
+        info = httpx.get(GOOGLE_USERINFO, timeout=15, headers={"Authorization": f"Bearer {token['access_token']}"}).json()
+    except Exception:                                  # noqa: BLE001 - network or refused code: back to sign-in
+        logging.exception("Google sign-in failed")
+        return fail
+    if not info.get("email") or not info.get("email_verified"):
+        return fail
+    user = auth.google_account(info["email"], info.get("name", ""), info.get("sub", ""))
+    accounts.log("auth", user, kind="google")
+    response = RedirectResponse(_safe_next(next_page), status_code=302)
+    response.set_cookie(value=auth.open_session(user), **auth.cookie_settings())
+    response.delete_cookie(OAUTH_COOKIE, path="/api/auth/google")
+    return response
+
+
 @app.get("/api/me")
 def me(user: Me):
     return auth.public(user)

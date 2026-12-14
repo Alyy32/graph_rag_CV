@@ -30,3 +30,14 @@
 .notice { margin-bottom: 16px; }
 
 @media (prefers-reduced-motion: reduce) { .card { animation: none; } .logo mat-icon { transition: none; } }
+
+/* Sign in with Google: white button, Google's own "G" */
+.google { display: flex; align-items: center; justify-content: center; gap: 12px; height: 46px; border-radius: 8px; text-decoration: none;
+  background: #fff; color: #1f1f1f; border: 1px solid #dadce0; font-weight: 600; font-size: 14.5px;
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--signal) 35%, transparent); transition: transform .12s, box-shadow .12s; }
+.google:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 color-mix(in srgb, var(--signal) 45%, transparent); }
+.google .g { width: 20px; height: 20px; }
+.or { display: flex; align-items: center; gap: 10px; margin: 16px 0 14px; color: var(--ink-soft); font-size: 12px; }
+.or::before, .or::after { content: ''; flex: 1; border-top: 1px dashed var(--rule); }
+.forgot { display: block; text-align: right; margin: -4px 0 6px; font-size: 13px; }
+.notice.ok { margin-bottom: 8px; }

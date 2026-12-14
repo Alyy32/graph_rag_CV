@@ -115,7 +115,10 @@ body::after {                                   /* the shooting star */
 
 /* changing page: the film transition (core/cinema.ts) draws on this canvas and hides/shows the words */
 canvas.cinema { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 2000; pointer-events: none; }
+canvas.cinema-gl { z-index: 2000; }
 canvas.cinema-top { z-index: 2001; }
+/* bloom: a half-size copy of the dust and the actors, blurred and brightened, under them */
+canvas.cinema-bloom { z-index: 1999; filter: blur(9px) brightness(1.35) saturate(1.35); }
 /* the words become dust in their own shape: the real text goes at once, and comes back under the dust */
 .cin-gone { opacity: 0 !important; transition: none !important; }
 .cin-hidden { opacity: 0 !important; transition: none !important; }
