@@ -68,3 +68,7 @@ def test_source_numbers_are_removed_and_advice_naming_unknown_products_is_droppe
     assert out.ask_them == ["Comment intégrez-vous les alternants ?"]
     assert any("Pennylane" in d["why"] for d in out.dropped)
     assert out.tips == ["Relis la page sur les TPE."]
+
+
+def test_a_language_level_is_not_mistaken_for_a_source_number():
+    assert interview._clean("Mets en avant ton anglais C1 (S2).") == "Mets en avant ton anglais C1."
