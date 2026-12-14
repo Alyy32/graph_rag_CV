@@ -118,6 +118,19 @@ def evaluate(tok, model, labels, sentences, gold, candidates, args):
     return top1 / len(sentences), top5 / len(sentences)
 
 
+@torch.no_grad()
+def evaluate_any(tok, model, labels, sentences, gold_sets, candidates, args):
+    """Top-1 when several skills are acceptable (the hand-written exam): gold_sets
+    is (n, m) with -1 padding."""
+    model.eval()
+    hits = 0
+    for i, sentence in enumerate(sentences):
+        scores = score(tok, model, [sentence] * len(candidates[i]),
+                       [PASSAGE_PREFIX + labels[j] for j in candidates[i]], args).cpu().numpy()
+        hits += int(candidates[i][int(np.argmax(scores))]) in {int(g) for g in gold_sets[i] if g >= 0}
+    return hits / max(1, len(sentences))
+
+
 def main() -> int:
     args = parse_args()
     args.device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -137,6 +150,15 @@ def main() -> int:
     val_sentences = list(blob["val_sentences"])
     val_gold = blob["val_gold"]
     val_candidates = blob["val_candidates"]
+    # CV-style lines of the validation skills, and the hand-written exam (never trained on)
+    has_cv = "valcv_sentences" in blob.files
+    if has_cv:
+        valcv_sentences, valcv_gold, valcv_candidates = (list(blob["valcv_sentences"]), blob["valcv_gold"],
+                                                         blob["valcv_candidates"])
+    has_exam = "exam_sentences" in blob.files
+    if has_exam:
+        exam_sentences, exam_gold, exam_candidates = (list(blob["exam_sentences"]), blob["exam_gold"],
+                                                      blob["exam_candidates"])
 
     run = Path(args.out) / args.name
     run.mkdir(parents=True, exist_ok=True)
@@ -204,6 +226,15 @@ def main() -> int:
         row = {"epoch": epoch, "train_loss": running / max(1, seen),
                "val_top1": top1, "val_top5": top5,
                "epoch_minutes": round((time.time() - started) / 60, 1)}
+        if has_cv:
+            row["cv_top1"], row["cv_top5"] = evaluate(tok, model, labels, valcv_sentences, valcv_gold,
+                                                      valcv_candidates, args)
+        if has_exam:
+            row["exam_top1"] = evaluate_any(tok, model, labels, exam_sentences, exam_gold, exam_candidates, args)
+        print(f"[{args.name}]   CV-style top-1 {row.get('cv_top1', float('nan')):.3f}  "
+              f"exam (30 hand-written) {row.get('exam_top1', float('nan')):.3f}", flush=True)
+        # kept on both: the definitions (do not forget them) and the CV-style lines (the goal)
+        top1 = (top1 + row["cv_top1"]) / 2 if has_cv else top1
         history.append(row)
         print(f"[{args.name}] epoch {epoch}: loss {row['train_loss']:.4f}  "
               f"top-1 {top1:.3f} (base {baseline['bi_encoder_top1']:.3f})  "
