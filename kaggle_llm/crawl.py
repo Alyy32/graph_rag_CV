@@ -30,9 +30,9 @@ import os
 HOURS = float(os.environ.get("CRAWL_HOURS", 11))     # Kaggle stops a version at 12 h: 11 leaves time to write
 WORKERS = int(os.environ.get("CRAWL_WORKERS", 200))  # sites checked at once: the time is spent waiting for them
 CHUNK = int(os.environ.get("CRAWL_CHUNK", 2000))    # companies per batch (results saved after each)
-# Divisions NAF des métiers d'ingénieurs visés à Polytech, examinées en premier ; le reste ensuite.
-PRIORITY = ["62", "63", "58", "61", "71", "72", "26", "27", "28", "29", "30", "33", "20", "21", "22",
-            "23", "24", "25", "35", "36", "38", "70", "73", "74", "82", "86", "41", "42", "43"]
+# Tous les secteurs avancent au même rythme (informatique, commerce, santé, mécanique, restauration…) :
+# à tout moment, chaque secteur d'activité a la même part de ses entreprises vérifiée, pour que chaque
+# métier ait des entreprises même si la session s'arrête tôt.
 
 # %%
 import base64, glob, json, os, subprocess, sys, time
@@ -105,22 +105,24 @@ print("base :", BASE, "| déjà vérifiées :", len(done))
 # %%
 base = CompanyBase(BASE)
 con = base.con
-priority = ", ".join(f"'{d}'" for d in PRIORITY)
-con.execute(f"""
+con.execute("""
 CREATE TABLE queue AS
-SELECT siren, min(CASE WHEN substr(naf, 1, 2) IN ({priority}) THEN 0 ELSE 1 END) AS tier,
-       max(company_headcount_code) AS size
-FROM sirene GROUP BY siren""")
+SELECT siren, min(substr(naf, 1, 2)) AS division FROM sirene GROUP BY siren""")
 if done:
     import pyarrow as pa
     con.register("done_df", pa.table({"siren": sorted(done)}))
     con.execute("DELETE FROM queue WHERE siren IN (SELECT siren FROM done_df)")
-# all sizes mixed (a fixed shuffle): small firms publish an address more often than large groups
-queue = [r[0] for r in con.execute("SELECT siren FROM queue ORDER BY tier, hash(siren)").fetchall()]
+# every sector at the same pace: a company's place is its rank within its sector divided by the
+# sector's size, so at any moment each sector has the same share done (retail as much as chemistry)
+queue = [r[0] for r in con.execute("""
+    SELECT siren FROM (SELECT siren, division,
+                              row_number() OVER (PARTITION BY division ORDER BY hash(siren)) AS turn,
+                              count(*) OVER (PARTITION BY division) AS size FROM queue)
+    ORDER BY turn::DOUBLE / size, division""").fetchall()]
 if os.environ.get("CRAWL_LIMIT"):                       # a short trial run
     queue = queue[:int(os.environ["CRAWL_LIMIT"])]
-print(len(queue), "entreprises à vérifier ;",
-      con.execute("SELECT count(*) FROM queue WHERE tier = 0").fetchone()[0], "dans les secteurs prioritaires")
+print(len(queue), "entreprises à vérifier, dans",
+      con.execute("SELECT count(DISTINCT division) FROM queue").fetchone()[0], "secteurs d'activité, qui avancent au même rythme")
 
 # %% [markdown]
 # ## La vérification
