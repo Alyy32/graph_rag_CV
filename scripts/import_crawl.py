@@ -41,14 +41,20 @@ def read(path: Path):
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("results", type=Path)
+    parser.add_argument("results", type=Path, nargs="+", help="one or several crawl_results*.jsonl")
     args = parser.parse_args(argv)
     from dotenv import load_dotenv
     load_dotenv(ROOT / ".env")
     from src.cv_pipeline.companies import CompanyLead, Ledger
     from src.cv_pipeline.graph import EscoGraph
 
-    leads, examined, counts = read(args.results)
+    leads, examined, counts = [], [], {"1": 0, "2": 0, "3": 0, "timeout": 0}
+    for path in args.results:
+        more_leads, more_examined, more_counts = read(path)
+        leads += more_leads
+        examined += more_examined
+        for key in counts:
+            counts[key] += more_counts[key]
     print(f"{len(examined)} entreprises examinées : {counts['1']} avec adresse (niveau 1), "
           f"{counts['2']} avec site seul (niveau 2), {counts['3']} sans site vérifié ; "
           f"{counts['timeout']} à revoir (délai dépassé)")

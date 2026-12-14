@@ -29,6 +29,10 @@
 import os
 HOURS = float(os.environ.get("CRAWL_HOURS", 11))     # Kaggle stops a version at 12 h: 11 leaves time to write
 WORKERS = int(os.environ.get("CRAWL_WORKERS", 200))  # sites checked at once: the time is spent waiting for them
+# Several notebooks at once: each takes the companies whose SIREN falls in its part
+# (crawl_part1/2/3.ipynb set these); one notebook alone checks everything.
+PART = int(os.environ.get("CRAWL_PART", 1))
+PARTS = int(os.environ.get("CRAWL_PARTS", 1))
 CHUNK = int(os.environ.get("CRAWL_CHUNK", 2000))    # companies per batch (results saved after each)
 # Tous les secteurs avancent au même rythme (informatique, commerce, santé, mécanique, restauration…) :
 # à tout moment, chaque secteur d'activité a la même part de ses entreprises vérifiée, pour que chaque
@@ -85,13 +89,13 @@ else:
     shutil.rmtree(os.environ["SIRENE_WORK"], ignore_errors=True)    # the 4 GB of raw files
     shutil.rmtree("kaggle_llm", ignore_errors=True)                  # keep Output to the results
 assert os.path.exists(BASE), "La base SIRENE n'a pas pu être construite : voir les messages ci-dessus."
-OUT = "crawl_results.jsonl"
+OUT = f"crawl_results_part{PART}.jsonl" if PARTS > 1 else "crawl_results.jsonl"
 done = set()
 def finished(row):
     """A company cut off by the time limit is tried again next session."""
     return bool(row.get("lead")) or not row.get("timeout")
 
-for previous in glob.glob(f"{INPUT}/**/crawl_results.jsonl", recursive=True):
+for previous in glob.glob(f"{INPUT}/**/crawl_results*.jsonl", recursive=True):
     with open(previous, encoding="utf-8") as source, open(OUT, "a", encoding="utf-8") as target:
         for line in source:
             row = json.loads(line)
@@ -112,6 +116,9 @@ if done:
     import pyarrow as pa
     con.register("done_df", pa.table({"siren": sorted(done)}))
     con.execute("DELETE FROM queue WHERE siren IN (SELECT siren FROM done_df)")
+if PARTS > 1:                                            # this notebook's part only
+    con.execute(f"DELETE FROM queue WHERE CAST(siren AS BIGINT) % {PARTS} <> {PART - 1}")
+    print(f"partie {PART} sur {PARTS}")
 # every sector at the same pace: a company's place is its rank within its sector divided by the
 # sector's size, so at any moment each sector has the same share done (retail as much as chemistry)
 queue = [r[0] for r in con.execute("""
