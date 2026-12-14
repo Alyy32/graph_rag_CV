@@ -28,3 +28,6 @@ mat-icon.tiny { font-size: 15px; width: 15px; height: 15px; vertical-align: -2px
   .layout.with-detail { grid-template-columns: 1fr; }
   .detail { position: static; }
 }
+
+.prep { margin: 10px 0 4px; }
+.prep:not(.urgent) { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }

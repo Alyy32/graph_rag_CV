@@ -458,6 +458,17 @@ def add_application(request: NewApplication, user: Me):
     return services.application_view(item, tracker)
 
 
+@app.post("/api/applications/{key}/interview")
+def prepare_interview(key: str, request: CvText, user: Me):
+    """Prepare the interview for one of the student's applications (from their CV and the company's site)."""
+    _need_cv(request.cv_text)
+    item = next((i for i in tracker_of(user).all() if i["id"] == key), None)
+    if item is None:
+        raise HTTPException(404, "Candidature inconnue.")
+    accounts.log("advisor", user, kind="entretien", company=item.get("name", "")[:80])
+    return jobs.start("interview", services.prepare_interview, item, request.cv_text, owner=str(user["_id"]))
+
+
 @app.patch("/api/applications/{key}")
 def change_application(key: str, request: StatusChange, user: Me):
     tracker = tracker_of(user)

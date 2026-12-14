@@ -68,3 +68,10 @@ mat-icon.tiny { font-size: 15px; width: 15px; height: 15px; vertical-align: -2px
   .line .chevron { grid-area: chev; } .line .chip { display: none; }
   .details { padding: 4px 16px 16px; }
 }
+
+.views { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--mat-sys-surface-container); }
+.views button { display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border: 0; border-radius: 8px;
+  background: transparent; color: var(--mat-sys-on-surface-variant); cursor: pointer; font: var(--mat-sys-label-large); }
+.views button.on { background: var(--mat-sys-surface); color: var(--mat-sys-primary); box-shadow: var(--mat-sys-level1); }
+.views mat-icon { font-size: 18px; width: 18px; height: 18px; }
+app-company-map + .companies, app-company-map ~ .companies { margin-top: 10px; }

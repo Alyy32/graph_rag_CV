@@ -99,16 +99,23 @@ export interface Freshness {
   base_date: string | null; updated_until: string | null; last_run: string | null; last_error: string;
   verified: { email?: number; site?: number; last_checked?: string | null };
 }
+export interface InterviewPrep {
+  company: string[]; questions: { question: string; why: string; hint?: string; from_cv?: string }[];
+  ask_them: string[]; tips: string[]; dropped: { question: string; hint: string; why: string }[];
+  site_read: boolean; company_name: string; target_job: string;
+}
 export interface CatalogueRow {
   siren: string; name: string; town: string; departement: string; address?: string; distance_km: number | null;
   headcount: string; naf: string; level: 1 | 2 | 3; band: number; related: boolean; occupation: string;
   email: string; email_kind: string; website: string; apply_page: string; official_page: string; mailto: string;
   suggested_sector?: string | null; naf_label?: string;
+  lat?: number | null; lon?: number | null;
 }
 export interface Catalogue {
   total: number; shown?: number; page: number; per_page: number; pages: number; levels: Record<string, number>;
   bands: Record<string, number>; related_jobs: string[]; companies: CatalogueRow[];
   suggested_sectors?: { code: string; label: string }[];
+  centre?: [number, number] | null;
   occupation: { uri: string; title: string }; seconds: number;
 }
 

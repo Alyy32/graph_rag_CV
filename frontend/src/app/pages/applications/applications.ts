@@ -2,6 +2,7 @@ import { DatePipe, PercentPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -13,6 +14,8 @@ import { RouterLink } from '@angular/router';
 
 import { Api, errorText, openMail } from '../../core/api';
 import { Application, ApplicationsView, AppStatus, STATUSES } from '../../core/models';
+import { Profile } from '../../core/profile';
+import { InterviewDialog } from './interview-dialog';
 
 const TONE: Record<AppStatus, string> = {
   'envoyée': '', 'relancée': 'primary', 'entretien': 'ok', 'offre': 'ok', 'refus': 'bad', 'abandonnée': '',
@@ -20,7 +23,7 @@ const TONE: Record<AppStatus, string> = {
 
 @Component({
   selector: 'app-applications',
-  imports: [FormsModule, DatePipe, PercentPipe, RouterLink, MatButtonModule, MatFormFieldModule,
+  imports: [FormsModule, DatePipe, PercentPipe, RouterLink, MatButtonModule, MatDialogModule, MatFormFieldModule,
     MatIconModule, MatInputModule, MatSelectModule, MatTableModule, MatTooltipModule],
   templateUrl: './applications.html',
   styleUrl: './applications.scss',
@@ -28,6 +31,20 @@ const TONE: Record<AppStatus, string> = {
 export class ApplicationsPage {
   private api = inject(Api);
   private snack = inject(MatSnackBar);
+  private dialog = inject(MatDialog);
+  private profile = inject(Profile);
+
+  /** Questions likely at the interview, answers drawn from the CV, the company from its site. */
+  protected prepare(a: Application) {
+    if (!this.profile.hasCv()) {
+      this.snack.open('La préparation part de ton CV : ajoute-le à l’étape 1.', 'OK', { duration: 5000 });
+      return;
+    }
+    this.dialog.open(InterviewDialog, {
+      data: { id: a.id, name: a.display_name, targetJob: a.target_job, cvText: this.profile.cvText() },
+      width: '820px', maxWidth: '96vw', autoFocus: false,
+    });
+  }
 
   protected readonly statuses = STATUSES;
   protected readonly view = signal<ApplicationsView | null>(null);

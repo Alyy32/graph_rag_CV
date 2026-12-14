@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -17,6 +18,7 @@ import { Catalogue, CatalogueRow, CompanyRow, Freshness } from '../../core/model
 import { Profile } from '../../core/profile';
 import { Feedback } from '../../shared/feedback';
 import { TargetJob } from '../../shared/target-job';
+import { CompanyMap } from './company-map';
 import { LetterDialog } from './letter-dialog';
 
 const KINDS: Record<string, string> = {
@@ -32,7 +34,8 @@ const LEVELS: Record<number, string> = { 1: 'Par e-mail', 2: 'Sur leur site', 3:
 @Component({
   selector: 'app-companies',
   imports: [FormsModule, RouterLink, MatButtonModule, MatDialogModule, MatFormFieldModule, MatIconModule,
-    MatInputModule, MatProgressBarModule, MatSelectModule, MatTooltipModule, Feedback, TargetJob],
+    MatInputModule, MatProgressBarModule, MatSelectModule, MatTooltipModule, Feedback, TargetJob, NgTemplateOutlet,
+    CompanyMap],
   templateUrl: './companies.html',
   styleUrl: './companies.scss',
 })
@@ -64,6 +67,9 @@ export class CompaniesPage {
   protected levelName(level: number) { return LEVELS[level]; }
   protected kind(k: string) { return KINDS[k] ?? 'adresse'; }
   protected bandNames(c: Catalogue) { return Object.keys(c.bands).filter(b => c.bands[b]); }
+  /** The list, or the same companies on a map (the page's 50 nearest, with the same filters). */
+  protected readonly view = signal<'list' | 'map'>('list');
+  protected readonly selectedRow = computed(() => this.rows().find(r => r.siren === this.open()) ?? null);
   protected toggle(siren: string) { this.open.set(this.open() === siren ? null : siren); }
 
   protected load(page = 1) {

@@ -84,6 +84,10 @@
               <a [href]="s.official_page" target="_blank" rel="noopener"><mat-icon class="tiny">account_balance</mat-icon> fiche officielle</a>
             </div>
 
+            <button mat-flat-button class="full prep" [class.urgent]="s.status === 'entretien'" (click)="prepare(s)">
+              <mat-icon>psychology_alt</mat-icon>
+              {{ s.status === 'entretien' ? 'Préparer mon entretien' : 'Préparer un éventuel entretien' }}</button>
+
             <div class="label">Historique</div>
             <ol class="timeline">
               @for (h of s.history; track $index) {

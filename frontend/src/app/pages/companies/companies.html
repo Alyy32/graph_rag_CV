@@ -53,6 +53,10 @@
         <mat-icon matPrefix>search</mat-icon>
         <input matInput [ngModel]="query()" (ngModelChange)="setQuery($event)" placeholder="nom, ville, activité">
       </mat-form-field>
+      <div class="views" role="group" aria-label="Affichage">
+        <button [class.on]="view() === 'list'" (click)="view.set('list')"><mat-icon>list</mat-icon> Liste</button>
+        <button [class.on]="view() === 'map'" (click)="view.set('map')"><mat-icon>map</mat-icon> Carte</button>
+      </div>
       <span class="spacer"></span>
       <button mat-stroked-button (click)="checkMore()" [disabled]="checking()"
               matTooltip="La plateforme visite les sites des entreprises proches pas encore vérifiées">
@@ -88,85 +92,22 @@
       </section>
     }
 
+    @if (view() === 'map') {
+      <app-company-map [rows]="rows()" [centre]="c.centre ?? null" [selected]="open()" (pick)="open.set($event)" />
+      @if (selectedRow(); as r) {
+        <ul class="companies"><ng-container *ngTemplateOutlet="item; context: { $implicit: r }" /></ul>
+      } @else {
+        <p class="small muted">Clique sur un point pour voir l'entreprise et postuler.</p>
+      }
+    } @else {
     <ul class="companies">
       @for (r of rows(); track r.siren) {
-        <li class="company" [class.open]="open() === r.siren">
-          <button class="line" (click)="toggle(r.siren)" [attr.aria-expanded]="open() === r.siren">
-            <span class="lvl" [class]="'lvl l' + r.level">{{ levelName(r.level) }}</span>
-            <span class="who">
-              <strong>{{ r.name }}</strong>
-              <span class="small muted">{{ r.naf_label || ('NAF ' + r.naf) }}</span>
-            </span>
-            <span class="where small">
-              {{ r.town }}@if (r.departement) { ({{ r.departement }}) }
-              @if (r.distance_km !== null) { <span class="muted"> · {{ r.distance_km }} km</span> }
-            </span>
-            @if (applied().has(r.siren)) {
-              <span class="chip ok"><mat-icon class="tiny">check</mat-icon> Postulé</span>
-            }
-            <mat-icon class="chevron">{{ open() === r.siren ? 'expand_less' : 'expand_more' }}</mat-icon>
-          </button>
-
-          @if (open() === r.siren) {
-            <div class="details">
-              <dl class="facts">
-                @if (r.email) {
-                  <div><dt><mat-icon>mail</mat-icon></dt><dd>{{ r.email }} <span class="muted small">· {{ kind(r.email_kind) }},
-                    publiée sur <a [href]="r.apply_page" target="_blank" rel="noopener">cette page</a></span></dd></div>
-                }
-                @if (r.website) {
-                  <div><dt><mat-icon>language</mat-icon></dt><dd><a [href]="r.website" target="_blank" rel="noopener">{{ r.website.replace('https://', '') }}</a>
-                    @if (r.level === 2 && r.apply_page && r.apply_page !== r.website) {
-                      · <a [href]="r.apply_page" target="_blank" rel="noopener">page carrières / contact</a> }</dd></div>
-                }
-                @if (r.address) { <div><dt><mat-icon>home_pin</mat-icon></dt><dd>{{ r.address }}</dd></div> }
-                <div><dt><mat-icon>groups</mat-icon></dt><dd>{{ r.headcount || 'effectif non publié' }} ·
-                  <a [href]="r.official_page" target="_blank" rel="noopener">fiche officielle</a></dd></div>
-              </dl>
-
-              <div class="why small">
-                <span class="label">Pourquoi cette entreprise</span>
-                <div class="path">
-                  <span class="node">{{ r.occupation }}</span>
-                  @if (r.related) { <span class="muted">(métier proche)</span> }
-                  <mat-icon>arrow_forward</mat-icon>
-                  <span class="node">{{ r.naf_label || r.naf }}</span>
-                  @if (r.suggested_sector) {
-                    <span class="muted" matTooltip="Ce secteur ne vient pas de la table officielle ESCO–NACE : le modèle de recherche le juge proche du métier.">
-                      (secteur proposé par le modèle)</span>
-                  }
-                  @if (r.distance_km !== null) { <mat-icon>arrow_forward</mat-icon><span class="node">{{ r.distance_km }} km</span> }
-                </div>
-              </div>
-
-              <div class="actions">
-                @if (r.level === 1) {
-                  <button mat-flat-button (click)="write(r)"><mat-icon>edit_note</mat-icon> Rédiger ma lettre</button>
-                  <a mat-stroked-button [href]="r.mailto"><mat-icon>mail</mat-icon> Lettre standard</a>
-                } @else if (r.level === 2) {
-                  <a mat-flat-button [href]="r.apply_page || r.website" target="_blank" rel="noopener">
-                    <mat-icon>open_in_new</mat-icon> Postuler sur leur site</a>
-                } @else {
-                  <a mat-stroked-button [href]="r.official_page" target="_blank" rel="noopener"><mat-icon>badge</mat-icon> Voir la fiche officielle</a>
-                }
-                <span class="spacer"></span>
-                @if (!applied().has(r.siren)) {
-                  <button mat-button (click)="markSent(r)"><mat-icon>task_alt</mat-icon> J'ai postulé</button>
-                } @else {
-                  <a mat-button routerLink="/candidatures"><mat-icon>outgoing_mail</mat-icon> Voir le suivi</a>
-                }
-                @if (r.level === 1) {
-                  <button mat-icon-button (click)="reportInvalid(r.siren)" [disabled]="reported().has(r.siren)"
-                          matTooltip="Mon e-mail est revenu : adresse invalide"><mat-icon>unsubscribe</mat-icon></button>
-                }
-              </div>
-            </div>
-          }
-        </li>
+        <ng-container *ngTemplateOutlet="item; context: { $implicit: r }" />
       } @empty {
         <li class="empty muted">Aucune entreprise ne correspond à ce filtre.</li>
       }
     </ul>
+    }
 
     <div class="pages">
       <button mat-icon-button (click)="load(c.page - 1)" [disabled]="c.page <= 1 || loading()" aria-label="Page précédente"><mat-icon>chevron_left</mat-icon></button>
@@ -197,3 +138,79 @@
                   [context]="{ target_job: profile.targetJob(), departement: profile.departement() }" />
   }
 </div>
+
+<ng-template #item let-r>
+<li class="company" [class.open]="open() === r.siren">
+  <button class="line" (click)="toggle(r.siren)" [attr.aria-expanded]="open() === r.siren">
+    <span class="lvl" [class]="'lvl l' + r.level">{{ levelName(r.level) }}</span>
+    <span class="who">
+      <strong>{{ r.name }}</strong>
+      <span class="small muted">{{ r.naf_label || ('NAF ' + r.naf) }}</span>
+    </span>
+    <span class="where small">
+      {{ r.town }}@if (r.departement) { ({{ r.departement }}) }
+      @if (r.distance_km !== null) { <span class="muted"> · {{ r.distance_km }} km</span> }
+    </span>
+    @if (applied().has(r.siren)) {
+      <span class="chip ok"><mat-icon class="tiny">check</mat-icon> Postulé</span>
+    }
+    <mat-icon class="chevron">{{ open() === r.siren ? 'expand_less' : 'expand_more' }}</mat-icon>
+  </button>
+
+  @if (open() === r.siren) {
+    <div class="details">
+      <dl class="facts">
+        @if (r.email) {
+          <div><dt><mat-icon>mail</mat-icon></dt><dd>{{ r.email }} <span class="muted small">· {{ kind(r.email_kind) }},
+            publiée sur <a [href]="r.apply_page" target="_blank" rel="noopener">cette page</a></span></dd></div>
+        }
+        @if (r.website) {
+          <div><dt><mat-icon>language</mat-icon></dt><dd><a [href]="r.website" target="_blank" rel="noopener">{{ r.website.replace('https://', '') }}</a>
+            @if (r.level === 2 && r.apply_page && r.apply_page !== r.website) {
+              · <a [href]="r.apply_page" target="_blank" rel="noopener">page carrières / contact</a> }</dd></div>
+        }
+        @if (r.address) { <div><dt><mat-icon>home_pin</mat-icon></dt><dd>{{ r.address }}</dd></div> }
+        <div><dt><mat-icon>groups</mat-icon></dt><dd>{{ r.headcount || 'effectif non publié' }} ·
+          <a [href]="r.official_page" target="_blank" rel="noopener">fiche officielle</a></dd></div>
+      </dl>
+
+      <div class="why small">
+        <span class="label">Pourquoi cette entreprise</span>
+        <div class="path">
+          <span class="node">{{ r.occupation }}</span>
+          @if (r.related) { <span class="muted">(métier proche)</span> }
+          <mat-icon>arrow_forward</mat-icon>
+          <span class="node">{{ r.naf_label || r.naf }}</span>
+          @if (r.suggested_sector) {
+            <span class="muted" matTooltip="Ce secteur ne vient pas de la table officielle ESCO–NACE : le modèle de recherche le juge proche du métier.">
+              (secteur proposé par le modèle)</span>
+          }
+          @if (r.distance_km !== null) { <mat-icon>arrow_forward</mat-icon><span class="node">{{ r.distance_km }} km</span> }
+        </div>
+      </div>
+
+      <div class="actions">
+        @if (r.level === 1) {
+          <button mat-flat-button (click)="write(r)"><mat-icon>edit_note</mat-icon> Rédiger ma lettre</button>
+          <a mat-stroked-button [href]="r.mailto"><mat-icon>mail</mat-icon> Lettre standard</a>
+        } @else if (r.level === 2) {
+          <a mat-flat-button [href]="r.apply_page || r.website" target="_blank" rel="noopener">
+            <mat-icon>open_in_new</mat-icon> Postuler sur leur site</a>
+        } @else {
+          <a mat-stroked-button [href]="r.official_page" target="_blank" rel="noopener"><mat-icon>badge</mat-icon> Voir la fiche officielle</a>
+        }
+        <span class="spacer"></span>
+        @if (!applied().has(r.siren)) {
+          <button mat-button (click)="markSent(r)"><mat-icon>task_alt</mat-icon> J'ai postulé</button>
+        } @else {
+          <a mat-button routerLink="/candidatures"><mat-icon>outgoing_mail</mat-icon> Voir le suivi</a>
+        }
+        @if (r.level === 1) {
+          <button mat-icon-button (click)="reportInvalid(r.siren)" [disabled]="reported().has(r.siren)"
+                  matTooltip="Mon e-mail est revenu : adresse invalide"><mat-icon>unsubscribe</mat-icon></button>
+        }
+      </div>
+    </div>
+  }
+</li>
+</ng-template>

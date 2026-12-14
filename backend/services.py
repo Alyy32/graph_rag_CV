@@ -386,6 +386,19 @@ def write_letter(report, company: dict, path: dict, target_job: str, cv_text: st
     return letter.as_dict() | {"mailto": link, "mailto_too_long": len(link) > MAILTO_SAFE_LENGTH}
 
 
+def prepare_interview(report, item: dict, cv_text: str) -> dict:
+    """Likely questions, answers drawn from the CV, the company in a few facts (interview.py)."""
+    from src.cv_pipeline.interview import prepare
+    reasoner = runtime.reasoner()
+    if reasoner is None:
+        raise RuntimeError("le modèle de langage n'est pas joignable (clé, réseau ou Ollama)")
+    report({"step": f"Lecture du site {item.get('website') or ''} et préparation des questions"})
+    company = {"name": item.get("name", ""), "city": item.get("city", ""), "website": item.get("website", "")}
+    out = prepare(reasoner, company, item.get("target_job", ""), cv_text,
+                  fetcher=runtime.recommender().finder.fetcher)
+    return out.as_dict() | {"company_name": item.get("name", ""), "target_job": item.get("target_job", "")}
+
+
 # -------------------------------------------------------------- applications
 def application_view(item: dict, tracker=None) -> dict:
     from datetime import date

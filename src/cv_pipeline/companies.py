@@ -1184,6 +1184,7 @@ def catalogue_row(job: dict, firm: dict, known: dict | None, departement: str | 
            "level": level, "band": band_of(firm, departement), "related": job["related"], "occupation": job["title"],
            "tier": job.get("tier", 0),
            "suggested_sector": (job.get("suggested") or {}).get(office.get("activite_principale") or ""),
+           "lat": office.get("latitude"), "lon": office.get("longitude"),
            "email": email, "email_kind": known.get("email_kind", ""), "website": known.get("website", ""),
            "apply_page": known.get("source_page", ""), "official_page": official_page(firm["siren"]), "mailto": ""}
     if email:

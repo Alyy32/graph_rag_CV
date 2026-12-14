@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, switchMap, takeWhile, timer } from 'rxjs';
 
 import {
-  AdvisorAnswer, Application, Catalogue, Company, Freshness, HelpAnswer, ApplicationsView, AppStatus, CompanyBatch, CompanyPartial,
+  AdvisorAnswer, Application, Catalogue, Company, Freshness, HelpAnswer, InterviewPrep, ApplicationsView, AppStatus, CompanyBatch, CompanyPartial,
   CompanyRow, ExperienceResult, Health, InternshipOffer, Job, Letter, Metrics, Objective, OfferSearch, PdfResult,
   Resume, ResumeData, ResumeGraphContext, ResumeImport, ResumeList, ResumeProposal, ResumeRender, SkillsReport,
   TargetOptions,
@@ -87,6 +87,9 @@ export class Api {
   }
 
   applications() { return this.http.get<ApplicationsView>(`${API}/applications`); }
+  prepareInterview(id: string, cvText: string) {
+    return this.poll(this.http.post<Job<InterviewPrep>>(`${API}/applications/${encodeURIComponent(id)}/interview`, { cv_text: cvText }));
+  }
 
   addApplication(row: CompanyRow, targetJob: string, letter = '', personalised = false) {
     return this.http.post<Application>(`${API}/applications`,
