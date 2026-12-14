@@ -9,27 +9,21 @@ import { Router, RouterLink } from '@angular/router';
 import { errorText } from '../../core/api';
 import { Auth } from '../../core/auth';
 
-export const AUTH_SIDE = `
-  <div class="side">
-    <div class="brand"><span class="logo"><mat-icon>explore</mat-icon></span> Orientation · stages et emplois</div>
-    <h1>De ton CV à ta candidature, en quatre étapes</h1>
-    <p>La plateforme lit ton CV, te montre ce que tu sais faire et ce qui manque pour le métier que tu vises,
-      puis les entreprises où postuler — et suit tes candidatures jusqu'à la réponse.</p>
-    <ol class="points">
-      <li><span class="n">1</span> <span><strong>Ton CV</strong> — déposé une fois, mis en forme si tu veux</span></li>
-      <li><span class="n">2</span> <span><strong>Tes atouts</strong> — ce que ton expérience prouve, ce qui manque</span></li>
-      <li><span class="n">3</span> <span><strong>Où postuler</strong> — les entreprises de ton domaine, les plus proches d'abord</span></li>
-      <li><span class="n">4</span> <span><strong>Tes candidatures</strong> — la lettre, l'envoi, les relances</span></li>
-    </ol>
-    <p class="promise"><mat-icon>verified</mat-icon> Rien d'inventé : chaque résultat dit d'où il vient.</p>
-  </div>`;
+/** Above the sign-in and sign-up forms: the logo, back to the home page. */
+export const AUTH_BRAND = `
+  <a class="brand" routerLink="/" aria-label="Accueil">
+    <span class="logo"><mat-icon>explore</mat-icon></span>
+    <span class="brand-text"><span class="brand-name">Orientation</span><span class="brand-sub">Stages et emplois</span></span>
+  </a>`;
+
+export const AUTH_BACK = `<a class="back" routerLink="/"><mat-icon>arrow_back</mat-icon> Découvrir la plateforme</a>`;
 
 @Component({
   selector: 'app-login',
   imports: [FormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule],
   template: `
     <div class="screen">
-      ${AUTH_SIDE}
+      ${AUTH_BRAND}
       <div class="form-side">
         <form class="card" (submit)="$event.preventDefault(); submit()">
           <h2>Connexion</h2>
@@ -51,6 +45,7 @@ export const AUTH_SIDE = `
           <p class="switch">Pas encore de compte ? <a [routerLink]="['/inscription']" [queryParams]="{ suite: suite() }">Créer un compte</a></p>
         </form>
       </div>
+      ${AUTH_BACK}
     </div>`,
   styleUrl: './auth.scss',
 })

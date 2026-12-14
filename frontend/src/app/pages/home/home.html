@@ -1,0 +1,94 @@
+<header class="top">
+  <a class="brand" routerLink="/">
+    <span class="logo"><mat-icon>explore</mat-icon></span>
+    <span class="brand-text"><span class="brand-name">Orientation</span><span class="brand-sub">Stages et emplois</span></span>
+  </a>
+  <nav class="links">
+    <a href="#etapes">Comment ça marche</a>
+    <a href="#confiance">Rien d'inventé</a>
+  </nav>
+  <span class="grow"></span>
+  <a mat-stroked-button routerLink="/connexion">Se connecter</a>
+  <a mat-flat-button routerLink="/inscription" class="hide-small">Créer un compte</a>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="hero-text rise">
+      <span class="pill"><mat-icon>auto_awesome</mat-icon> Stages, alternances et premiers emplois</span>
+      <h1>De ton CV à ta candidature, <span class="grad">en quatre étapes</span></h1>
+      <p class="lead">La plateforme lit ton CV, te montre ce que tu sais faire et ce qui manque pour le métier que tu vises,
+        puis les entreprises où postuler — et suit tes candidatures jusqu'à la réponse.</p>
+      <div class="cta">
+        <a mat-flat-button routerLink="/inscription" class="big">Commencer <mat-icon iconPositionEnd>arrow_forward</mat-icon></a>
+        <a mat-stroked-button routerLink="/connexion" class="big">J'ai déjà un compte</a>
+      </div>
+      <p class="promise"><mat-icon>verified</mat-icon> Rien d'inventé : chaque résultat dit d'où il vient.</p>
+    </div>
+
+    <div class="hero-visual rise late" aria-hidden="true">
+      <div class="preview night">
+        <div class="preview-head"><span class="dot"></span><span class="dot"></span><span class="dot"></span> Ton parcours</div>
+        <ol class="preview-steps">
+          @for (s of steps; track s.title; let i = $index) {
+            <li [style.animation-delay.ms]="500 + i * 150">
+              <span class="num">{{ i + 1 }}</span>
+              <span class="preview-title">{{ s.title }}</span>
+              <span class="bar"><span [style.width.%]="[100, 70, 45, 20][i]"></span></span>
+            </li>
+          }
+        </ol>
+      </div>
+      <div class="float one"><mat-icon>check_circle</mat-icon><span><strong>CV lu</strong><small>expériences et compétences</small></span></div>
+      <div class="float two"><mat-icon>location_on</mat-icon><span><strong>Près de chez toi</strong><small>les plus proches d'abord</small></span></div>
+    </div>
+  </section>
+
+  @if (health()?.graph; as g) {
+    <section class="stats rise">
+      <div><strong>{{ g.occupations | number:'1.0-0' }}</strong><span>métiers du référentiel ESCO</span></div>
+      <div><strong>{{ g.skills | number:'1.0-0' }}</strong><span>compétences reconnues</span></div>
+      <div><strong>{{ g.relations | number:'1.0-0' }}</strong><span>liens métier ↔ compétence</span></div>
+      <div><strong>4</strong><span>étapes, du CV à l'entretien</span></div>
+    </section>
+  }
+
+  <section id="etapes" class="block">
+    <span class="kicker">Comment ça marche</span>
+    <h2>Quatre étapes, dans l'ordre</h2>
+    <div class="steps">
+      @for (s of steps; track s.title; let i = $index) {
+        <article class="step">
+          <span class="step-num">{{ i + 1 }}</span>
+          <mat-icon class="step-icon">{{ s.icon }}</mat-icon>
+          <h3>{{ s.title }}</h3>
+          <p>{{ s.text }}</p>
+        </article>
+      }
+    </div>
+  </section>
+
+  <section id="confiance" class="block">
+    <span class="kicker">Rien d'inventé</span>
+    <h2>Chaque résultat dit d'où il vient</h2>
+    <div class="proofs">
+      @for (p of proofs; track p.title) {
+        <article class="proof">
+          <span class="proof-icon"><mat-icon>{{ p.icon }}</mat-icon></span>
+          <div><h3>{{ p.title }}</h3><p>{{ p.text }}</p></div>
+        </article>
+      }
+    </div>
+  </section>
+
+  <section class="final night">
+    <h2>Prêt à trouver ton stage ?</h2>
+    <p>Crée ton compte, dépose ton CV : les entreprises de ton domaine t'attendent à l'étape 3.</p>
+    <a mat-flat-button routerLink="/inscription" class="big">Créer mon compte <mat-icon iconPositionEnd>arrow_forward</mat-icon></a>
+  </section>
+</main>
+
+<footer class="foot">
+  <span>Orientation · stages et emplois</span>
+  <a routerLink="/confidentialite">Confidentialité et sources</a>
+</footer>

@@ -17,7 +17,7 @@ export const NAV: NavItem[] = [
 ];
 
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'profil' },
+  { path: '', pathMatch: 'full', title: 'Orientation · stages et emplois', canActivate: [guestGuard], loadComponent: () => import('./pages/home/home').then(m => m.HomePage) },
   { path: 'connexion', title: 'Connexion', canActivate: [guestGuard], loadComponent: () => import('./pages/auth/login').then(m => m.LoginPage) },
   { path: 'inscription', title: 'Inscription', canActivate: [guestGuard], loadComponent: () => import('./pages/auth/register').then(m => m.RegisterPage) },
   { path: 'confidentialite', title: 'Confidentialité', loadComponent: () => import('./pages/legal/privacy').then(m => m.PrivacyPage) },
@@ -32,5 +32,5 @@ export const routes: Routes = [
   { path: 'offres', title: 'Offres de stage', canActivate: [authGuard], loadComponent: () => import('./pages/offers/offers').then(m => m.OffersPage) },
   { path: 'candidatures', title: 'Candidatures', canActivate: [authGuard], loadComponent: () => import('./pages/applications/applications').then(m => m.ApplicationsPage) },
   { path: 'performances', title: 'Pour le jury', canActivate: [authGuard], loadComponent: () => import('./pages/performance/performance').then(m => m.PerformancePage) },
-  { path: '**', redirectTo: 'profil' },
+  { path: '**', redirectTo: '' },
 ];

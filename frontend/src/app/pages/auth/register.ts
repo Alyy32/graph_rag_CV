@@ -9,14 +9,14 @@ import { Router, RouterLink } from '@angular/router';
 
 import { errorText } from '../../core/api';
 import { Auth } from '../../core/auth';
-import { AUTH_SIDE } from './login';
+import { AUTH_BACK, AUTH_BRAND } from './login';
 
 @Component({
   selector: 'app-register',
   imports: [FormsModule, RouterLink, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule],
   template: `
     <div class="screen">
-      ${AUTH_SIDE}
+      ${AUTH_BRAND}
       <div class="form-side">
         <form class="card" (submit)="$event.preventDefault(); submit()">
           <h2>Créer ton compte</h2>
@@ -51,6 +51,7 @@ import { AUTH_SIDE } from './login';
           <p class="switch">Déjà un compte ? <a [routerLink]="['/connexion']" [queryParams]="{ suite: suite() }">Se connecter</a></p>
         </form>
       </div>
+      ${AUTH_BACK}
     </div>`,
   styleUrl: './auth.scss',
   styles: [`mat-hint.ok { color: var(--ok); } .notice-text { color: var(--mat-sys-on-surface-variant); margin: 4px 0 10px; }`],
