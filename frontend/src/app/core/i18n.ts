@@ -42,6 +42,8 @@ export class I18n {
   /** bumped when a table is loaded: what reads t() in a computed() follows the language */
   readonly loaded = signal(0);
   private exact = new Map<string, string>();
+  /** French ESCO name -> its official name in this language (scripts/make_esco_labels.py) */
+  private esco = new Map<string, string>();
   private patterns: Pattern[] = [];
   /** text node -> its French text, and the text we wrote in it (to tell our writes from Angular's) */
   private french = new WeakMap<Node, string>();
@@ -70,9 +72,15 @@ export class I18n {
     this.observer?.disconnect();
     if (lang === 'fr') { this.restore(document.body); this.restoreTitle(); return; }
     try {
-      const table: Record<string, string> = await fetch(`/i18n/${lang}.json`, { cache: 'no-cache' }).then(r => r.json());
+      const [table, esco] = await Promise.all([
+        fetch(`/i18n/${lang}.json`, { cache: 'no-cache' }).then(r => r.json()) as Promise<Record<string, string>>,
+        // the official ESCO names of jobs and skills, where ESCO has this language (English: yes, Arabic: no)
+        lang === 'en' ? fetch('/i18n/esco_en.json').then(r => r.json()).catch(() => ({})) as Promise<Record<string, string>>
+                      : Promise.resolve({} as Record<string, string>),
+      ]);
       if (this.lang() !== lang) return;                 // another choice was made meanwhile
       this.load(table);
+      this.esco = new Map(Object.entries(esco));
       this.loaded.update(n => n + 1);
     } catch { return; }
     this.restore(document.body);                         // from the French, not from the previous language
@@ -109,7 +117,7 @@ export class I18n {
   private lookup(text: string): string | null {
     const key = text.replace(/\s+/g, ' ').trim();
     if (!key || !/[A-Za-zÀ-ÿ]/.test(key)) return null;
-    const hit = this.exact.get(key);
+    const hit = this.exact.get(key) ?? this.esco.get(key);
     if (hit !== undefined) return hit;
     if (key.length > 600) return null;
     for (const p of this.patterns) {
@@ -118,9 +126,16 @@ export class I18n {
       let out = p.to[0];
       for (let i = 1; i < p.to.length; i++) {
         const value = m[i] ?? '';
-        out += value + p.to[i];                         // values (names, numbers, the student's words) stay as they are
+        // values (names, numbers, the student's words) stay as they are -- an official ESCO name excepted
+        out += (this.esco.get(value.trim()) ?? value) + p.to[i];
       }
       return out;
+    }
+    // "web developer · 58 %": a label made of pieces, where only an ESCO name is translated
+    if (this.esco.size && key.includes(' · ')) {
+      const parts = key.split(' · ');
+      const mapped = parts.map(part => this.esco.get(part.trim()) ?? part);
+      if (mapped.some((m, i) => m !== parts[i])) return mapped.join(' · ');
     }
     return null;
   }
