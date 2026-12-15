@@ -78,7 +78,7 @@ jobs:
           --junitxml=reports/junit.xml
           --cov=backend --cov=src --cov-report=xml:reports/coverage.xml --cov-report=term
       - name: Résumé
-        if: always()
+        if: always() && hashFiles('reports/junit.xml') != ''
         run: |
           python - <<'EOF' >> "$GITHUB_STEP_SUMMARY"
           import xml.etree.ElementTree as ET

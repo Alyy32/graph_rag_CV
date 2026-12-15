@@ -11,7 +11,7 @@ transformers==5.20.2
 sentence-transformers==6.2.0
 numpy==2.5.2
 gradio==5.50.0
-pdfplumber==0.11.10
+pdfplumber==0.11.9          # 0.11.10 wants Pillow>=12.2, gradio 5.50 wants Pillow<12
 pypdf==6.21.2
 
 # Objectif 4 (onglet Entreprises) : tables officielles ESCO-NACE et INSEE (xlsx),
