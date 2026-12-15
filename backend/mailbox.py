@@ -142,9 +142,21 @@ def oauth_url(provider: str, redirect: str, state: str, hint: str = "") -> str:
               "scope": cfg["scopes"], "state": state, "prompt": "consent"}
     if provider == "gmail":
         params.update(access_type="offline", include_granted_scopes="true")
-    if hint:
+    if hint and _hint_fits(provider, hint):
         params["login_hint"] = hint
     return cfg["auth"] + "?" + urlencode(params)
+
+
+# the account's address is offered to the provider's sign-in only when it can be one of its mailboxes:
+# a Gmail address typed into Microsoft's box would only be in the way
+MICROSOFT_DOMAINS = ("outlook.", "hotmail.", "live.", "msn.com")
+
+
+def _hint_fits(provider: str, address: str) -> bool:
+    domain = address.rsplit("@", 1)[-1].lower()
+    if provider == "outlook":
+        return domain.startswith(MICROSOFT_DOMAINS)
+    return True                                       # Google accounts can use any address
 
 
 def oauth_finish(user_id, provider: str, code: str, redirect: str) -> str:
