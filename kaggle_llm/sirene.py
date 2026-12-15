@@ -42,8 +42,16 @@ EMPLOYING = ("03", "11", "12", "21", "22", "31", "32", "41", "42", "51", "52", "
 
 # %%
 def resources(slug):
-    data = requests.get(f"https://www.data.gouv.fr/api/1/datasets/{slug}/", timeout=60).json()
-    return data["resources"]
+    for attempt in range(1, 7):
+        try:
+            response = requests.get(f"https://www.data.gouv.fr/api/1/datasets/{slug}/", timeout=60)
+            response.raise_for_status()
+            return response.json()["resources"]
+        except (requests.RequestException, ValueError) as problem:
+            if attempt == 6:
+                raise
+            print(f"data.gouv.fr ne répond pas ({type(problem).__name__}) : nouvel essai dans {20 * attempt} s")
+            time.sleep(20 * attempt)
 
 def pick(items, must, avoid=("historique", "succession", "doublons")):
     for r in items:
@@ -64,18 +72,35 @@ for key, r in FILES.items():
 # ## 2. Télécharger (4 Go environ)
 
 # %%
-def download(url, path):
+def download(url, path, tries=12):
+    """A 4 GB download often gets cut on Kaggle: on a network error it waits and resumes where it stopped
+    (HTTP Range), instead of stopping the whole notebook."""
     if os.path.exists(path) and os.path.getsize(path) > 0:
         return path
-    started, size = time.time(), 0
-    with requests.get(url, stream=True, timeout=120) as response:
-        response.raise_for_status()
-        with open(path + ".part", "wb") as out:
-            for chunk in response.iter_content(1 << 22):
-                out.write(chunk)
-                size += len(chunk)
-    os.replace(path + ".part", path)
-    print(f"{os.path.basename(path)} : {size / 1e9:.2f} Go en {time.time() - started:.0f} s")
+    started, part = time.time(), path + ".part"
+    for attempt in range(1, tries + 1):
+        have = os.path.getsize(part) if os.path.exists(part) else 0
+        try:
+            headers = {"Range": f"bytes={have}-"} if have else {}
+            with requests.get(url, stream=True, timeout=(30, 120), headers=headers) as response:
+                if response.status_code == 416:           # already complete
+                    break
+                response.raise_for_status()
+                if have and response.status_code != 206:  # the server ignored Range: start over
+                    have = 0
+                with open(part, "ab" if have else "wb") as out:
+                    for chunk in response.iter_content(1 << 22):
+                        out.write(chunk)
+            break
+        except (requests.RequestException, OSError) as problem:
+            wait = min(300, 15 * attempt)
+            print(f"{os.path.basename(path)} : coupure ({type(problem).__name__}), reprise dans {wait} s "
+                  f"[essai {attempt}/{tries}, {os.path.getsize(part) / 1e9 if os.path.exists(part) else 0:.2f} Go déjà là]")
+            if attempt == tries:
+                raise
+            time.sleep(wait)
+    os.replace(part, path)
+    print(f"{os.path.basename(path)} : {os.path.getsize(path) / 1e9:.2f} Go en {time.time() - started:.0f} s")
     return path
 
 PATHS = {key: download(r["url"], f"{WORK}/{key}.parquet") for key, r in FILES.items()}

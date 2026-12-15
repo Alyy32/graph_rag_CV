@@ -31,7 +31,7 @@
 /* the logo */
 .logo { display: flex; align-items: center; gap: 14px; padding: 0 20px; height: 48px; text-decoration: none; color: inherit; }
 .logo > mat-icon { flex: none; width: 44px; height: 44px; font-size: 24px; display: grid; place-items: center; border-radius: 14px;
-  background: var(--signal); color: #fff; box-shadow: 0 0 22px color-mix(in srgb, var(--signal) 55%, transparent);
+  background: var(--signal); color: #fff; box-shadow: 3px 3px 0 rgba(0, 0, 0, .35);
   transition: transform .9s cubic-bezier(.34, 1.56, .64, 1); margin-left: -2px; }
 .logo:hover > mat-icon { transform: rotate(200deg); }
 .brand strong { font-family: var(--display); font-size: 16px; letter-spacing: -.01em; }
@@ -44,25 +44,28 @@
 .planet { position: absolute; left: calc(var(--x) - 20px); top: calc(var(--y) - 20px); display: flex; align-items: center; gap: 18px;
   text-decoration: none; color: inherit; outline: none; }
 .planet .body { position: relative; width: 40px; height: 40px; flex: none; border-radius: 50%; display: grid; place-items: center;
-  box-shadow: inset -7px -7px 14px rgba(0, 0, 0, .5), inset 3px 3px 8px rgba(255, 255, 255, .25);
+  box-shadow: inset -5px -5px 0 rgba(0, 0, 0, .14), 2px 2px 0 rgba(0, 0, 0, .35);
   transition: transform .4s cubic-bezier(.34, 1.56, .64, 1), box-shadow .4s; }
-.p1 .body { background: radial-gradient(circle at 34% 30%, #ffc79a, #e2580b 48%, #5a1d04 100%); }
-.p2 .body { background: radial-gradient(circle at 34% 30%, #e0e4ff, #7b68e0 50%, #1f1655 100%); }
-.p3 .body { background: radial-gradient(circle at 34% 30%, #bdf0ff, #2f8fd8 50%, #0a2a52 100%); }
-.p4 .body { background: radial-gradient(circle at 34% 30%, #fff0bf, #f2b012 50%, #5c3f02 100%); }
+/* the platform's own colours, matte: orange, cream, ink, gold */
+.p1 .body { background: #e2580b; }
+.p2 .body { background: #f3e9d6; }
+.p2 .num { color: #1c2333 !important; text-shadow: none !important; }
+.p3 .body { background: #2b3650; border: 1.5px solid rgba(239, 229, 210, .35); }
+.p4 .body { background: #d9a441; }
+.p4 .num { color: #1c2333 !important; text-shadow: none !important; }
 .p3 .body::after { content: ''; position: absolute; left: -9px; right: -9px; top: 15px; height: 9px; border-radius: 50%;
-  border: 2px solid rgba(189, 240, 255, .75); transform: rotate(-14deg); }
-.planet .num { font-family: var(--mono); font-size: 13px; font-weight: 500; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
+  border: 1.5px solid #efe5d2; transform: rotate(-14deg); opacity: .8; }
+.planet .num { font-family: var(--mono); font-size: 13px; font-weight: 500; color: #f7efdf; }
 .planet:hover .body, .planet:focus-visible .body { transform: scale(1.12); }
-.planet.active .body { transform: scale(1.18);
-  box-shadow: inset -7px -7px 14px rgba(0, 0, 0, .45), inset 3px 3px 8px rgba(255, 255, 255, .3), 0 0 0 3px rgba(255, 210, 170, .35), 0 0 26px rgba(255, 150, 80, .7); }
-.planet.active .body::before { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid rgba(255, 190, 130, .6);
+.planet.active .body { transform: scale(1.16);
+  box-shadow: inset -5px -5px 0 rgba(0, 0, 0, .14), 0 0 0 3px #0f1729, 0 0 0 5px #e2580b; }
+.planet.active .body::before { content: ''; position: absolute; inset: -9px; border-radius: 50%; border: 1.5px dashed rgba(226, 88, 11, .7);
   animation: beacon 2.4s ease-out infinite; }
 @keyframes beacon { from { transform: scale(.85); opacity: 1; } to { transform: scale(1.7); opacity: 0; } }
 .planet .badge { position: absolute; left: 26px; top: -6px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center;
   background: #12b76a; color: #fff; box-shadow: 0 0 0 2px #0f1729; }
 .planet .badge mat-icon { font-size: 13px; width: 13px; height: 13px; }
-.planet.active .rl strong { color: #ffb37a; }
+.planet.active .rl strong { color: #ff9d5c; }
 
 /* the rocket: it travels along the orbit to your step, then circles it */
 .rocket { position: absolute; left: 0; top: 0; width: 0; height: 0; offset-rotate: 0deg;
@@ -70,7 +73,7 @@
 .rocket.parked { opacity: .35; }
 .orbiter { position: absolute; left: 0; top: 0; animation: circle 5s linear infinite; }
 .orbiter mat-icon { position: absolute; left: 30px; top: -13px; font-size: 24px; width: 24px; height: 24px; color: #fff1e2;
-  filter: drop-shadow(0 0 4px #ff8a3d) drop-shadow(0 0 10px rgba(255, 150, 80, .9)); animation: counter 5s linear infinite; }
+  filter: drop-shadow(1px 1px 0 #0f1729); animation: counter 5s linear infinite; }
 @keyframes circle { to { transform: rotate(360deg); } }
 @keyframes counter { to { transform: rotate(-360deg); } }
 
@@ -79,7 +82,7 @@
 .satellite > mat-icon { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; font-size: 21px;
   margin-left: -12px; background: rgba(239, 229, 210, .08); border: 1px dashed rgba(239, 229, 210, .3); transition: transform .3s, background .3s; }
 .satellite:hover > mat-icon { transform: rotate(-20deg); }
-.satellite.active > mat-icon { background: var(--signal); border-color: transparent; color: #fff; box-shadow: 0 0 20px rgba(255, 138, 61, .55); }
+.satellite.active > mat-icon { background: var(--signal); border-color: transparent; color: #fff; box-shadow: 2px 2px 0 rgba(0, 0, 0, .35); }
 
 /* the capsule: account, theme, sign-out (and links when open) */
 .capsule { margin-top: auto; display: flex; flex-direction: column; gap: 10px; padding: 12px 14px 0; border-top: 1px dashed rgba(239, 229, 210, .16); }

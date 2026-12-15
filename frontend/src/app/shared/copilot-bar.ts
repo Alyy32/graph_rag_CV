@@ -133,13 +133,19 @@ export class CopilotBar {
         return {
           text: 'Commence par les entreprises « par e-mail » : elles publient une adresse de candidature. Ouvre-en une, '
             + 'j’écris ta lettre à partir de ton CV et de leur site.',
-          action: { label: 'Voir mes candidatures', icon: 'outgoing_mail', go: go('/candidatures') },
+          action: { label: 'Connecter ma boîte mail', icon: 'forward_to_inbox', go: go('/messagerie') },
           ask: { label: 'Comment postuler ?', go: ask('Comment trouver des entreprises et leur envoyer une candidature ?') } };
       case 'candidatures':
         return {
           text: 'Je suis tes candidatures et je te dis quand relancer. Avant un entretien, je prépare avec toi les questions '
             + 'probables et des idées de réponse tirées de ton CV.',
+          action: { label: 'Lire les réponses', icon: 'forward_to_inbox', go: go('/messagerie') },
           ask: { label: 'Comment préparer un entretien ?', go: advise(`Comment préparer un entretien pour un stage de ${job || 'mon domaine'} ?`) } };
+      case 'messagerie':
+        return {
+          text: 'Ici, ta boîte ne montre que tes candidatures et les réponses des entreprises. Je lis chaque réponse pour toi : '
+            + 'ce qu’ils veulent, ce que tu dois faire, et un brouillon. Quand tu écris, fais une pause : je propose la suite (Tab).',
+          ask: { label: 'Comment relancer poliment ?', go: advise('Comment relancer poliment une entreprise qui n’a pas répondu à ma candidature spontanée ?') } };
       default:
         return null;
     }

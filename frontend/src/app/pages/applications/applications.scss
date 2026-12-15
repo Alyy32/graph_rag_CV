@@ -31,3 +31,12 @@ mat-icon.tiny { font-size: 15px; width: 15px; height: 15px; vertical-align: -2px
 
 .prep { margin: 10px 0 4px; }
 .prep:not(.urgent) { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
+
+.refine { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; }
+.refine input, .refine select { font: inherit; font-size: 14px; padding: 8px 10px; border-radius: 7px; border: 1px solid var(--rule);
+  background: var(--field-bg); color: var(--ink); }
+.refine .search { position: relative; flex: 1; min-width: 220px; }
+.refine .search input { width: 100%; box-sizing: border-box; padding-left: 32px; }
+.refine .search mat-icon { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); font-size: 18px; width: 18px; height: 18px; color: var(--ink-soft); }
+.to-mail { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--signal-text); }
+.to-mail mat-icon { font-size: 18px; width: 18px; height: 18px; }

@@ -167,6 +167,7 @@ def delete_account(user_id):
     db.profiles.delete_one({"_id": user_id})
     db.shown.delete_one({"_id": user_id})
     db.applications.delete_one({"_id": user_id})
+    db.mailboxes.delete_one({"_id": user_id})        # the mailbox access, encrypted
     db.users.delete_one({"_id": user_id})
 
 

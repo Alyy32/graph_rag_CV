@@ -55,12 +55,20 @@ export class ApplicationsPage {
   protected readonly confirmRemove = signal(false);
   protected readonly columns = ['company', 'job', 'sent', 'status', 'follow'];
 
+  protected readonly search = signal('');
+  protected readonly period = signal(0);
+  protected readonly sort = signal<'recent' | 'ancien' | 'nom'>('recent');
   protected readonly items = computed(() => {
-    const all = this.view()?.items ?? [];
     const f = this.filter();
-    if (f === 'toutes') return all;
-    if (f === 'à relancer') return all.filter(i => i.due);
-    return all.filter(i => i.status === f);
+    const q = this.search().trim().toLowerCase();
+    const since = this.period() ? Date.now() - this.period() * 864e5 : 0;
+    const list = (this.view()?.items ?? []).filter(i =>
+      (f === 'toutes' || (f === 'à relancer' ? i.due : i.status === f))
+      && (!since || new Date(i.sent).getTime() >= since)
+      && (!q || [i.display_name, i.target_job, i.city, i.email].join(' ').toLowerCase().includes(q)));
+    const by = this.sort();
+    return [...list].sort((x, y) => by === 'nom' ? x.display_name.localeCompare(y.display_name)
+      : (by === 'ancien' ? 1 : -1) * (new Date(x.sent).getTime() - new Date(y.sent).getTime()));
   });
   protected readonly selected = computed(() =>
     this.view()?.items.find(i => i.id === this.selectedId()) ?? null);
