@@ -111,8 +111,42 @@ import { CV_TABS, SectionTabs } from '../../shared/section-tabs';
 
     @if (!l.resumes.length) {
       <div class="panel empty">
-        <mat-icon>description</mat-icon>
-        <p>Aucun CV pour l'instant. Pars de l'exemple pour voir le format, ou d'un CV vide.</p>
+        <svg class="astronaut" viewBox="0 0 220 200" role="img" aria-label="Un astronaute triste flotte, seul">
+          <g class="stars">
+            <path d="M28 40 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z" />
+            <path d="M188 30 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z" />
+            <circle cx="182" cy="150" r="2.5" /><circle cx="40" cy="160" r="2" /><circle cx="160" cy="80" r="1.6" />
+          </g>
+          <g class="float">
+            <!-- the empty sheet drifting away -->
+            <g class="sheet"><rect x="150" y="104" width="30" height="38" rx="3" /><path d="M157 116h16M157 124h16M157 132h10" /></g>
+            <!-- the tether, loose -->
+            <path class="tether" d="M124 128 C 140 150, 150 140, 152 124" />
+            <!-- backpack, body, arms, legs -->
+            <rect class="suit dark" x="74" y="88" width="64" height="56" rx="14" />
+            <rect class="suit" x="80" y="96" width="56" height="58" rx="18" />
+            <rect class="panel-chest" x="96" y="112" width="24" height="14" rx="3" />
+            <circle class="light" cx="102" cy="119" r="2.2" /><circle class="light off" cx="110" cy="119" r="2.2" />
+            <path class="suit" d="M82 108 q-18 10 -16 30 q2 8 10 4 q2 -16 12 -22z" />
+            <path class="suit" d="M134 108 q16 6 18 22 q0 8 -8 6 q-2 -12 -14 -16z" />
+            <rect class="suit" x="88" y="148" width="16" height="26" rx="7" transform="rotate(8 96 160)" />
+            <rect class="suit" x="112" y="148" width="16" height="26" rx="7" transform="rotate(-6 120 160)" />
+            <!-- the helmet and its sad face -->
+            <circle class="suit" cx="108" cy="70" r="34" />
+            <ellipse class="visor" cx="108" cy="72" rx="24" ry="20" />
+            <path class="glint" d="M94 62 q6 -8 16 -8" />
+            <circle class="eye" cx="99" cy="72" r="2.6" /><circle class="eye" cx="117" cy="72" r="2.6" />
+            <path class="brow" d="M93 66 l8 -4 M123 66 l-8 -4" />
+            <path class="mouth" d="M100 86 q8 -6 16 0" />
+            <path class="tear" d="M99 77 q-2 4 0 6 q2 -2 0 -6z" />
+          </g>
+        </svg>
+        <h2>Rien ici pour l'instant…</h2>
+        <p>Ton astronaute n'a encore aucun CV à emporter. Pars de l'exemple pour voir le format, ou commence avec un CV vide.</p>
+        <div class="row center">
+          <button mat-flat-button (click)="create('sample')" [disabled]="busy()"><mat-icon>auto_awesome</mat-icon> Partir de l'exemple</button>
+          <button mat-stroked-button (click)="create('blank')" [disabled]="busy()"><mat-icon>add</mat-icon> CV vide</button>
+        </div>
       </div>
     } @else {
       <div class="grid grid-3">
@@ -141,6 +175,32 @@ import { CV_TABS, SectionTabs } from '../../shared/section-tabs';
   }
 </div>`,
   styles: `
+/* the empty list: a sad astronaut floating alone */
+.empty { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 28px 20px 32px; }
+.empty h2 { font-family: var(--display); font-size: 22px; margin: 6px 0 4px; }
+.empty p { max-width: 460px; margin: 0 0 16px; color: var(--ink-soft); }
+.row.center { justify-content: center; gap: 10px; }
+.astronaut { width: 220px; height: 200px; overflow: visible; }
+.astronaut .float { animation: drift 6s ease-in-out infinite; transform-origin: 108px 110px; }
+@keyframes drift { 0%, 100% { transform: translate(0, 0) rotate(-6deg); } 50% { transform: translate(4px, -10px) rotate(4deg); } }
+.astronaut .sheet { animation: away 9s ease-in-out infinite; }
+@keyframes away { 50% { transform: translate(10px, -14px) rotate(14deg); } }
+.astronaut .stars { fill: var(--signal); opacity: .75; }
+.astronaut .suit { fill: #f3e9d6; stroke: var(--ink); stroke-width: 2.4; }
+.astronaut .suit.dark { fill: #d9cbb2; }
+.astronaut .panel-chest { fill: var(--ink); }
+.astronaut .light { fill: var(--signal); }
+.astronaut .light.off { fill: #5d6577; }
+.astronaut .visor { fill: #1c2333; stroke: var(--ink); stroke-width: 2.4; }
+.astronaut .glint { fill: none; stroke: #ffffff; stroke-opacity: .55; stroke-width: 2.4; stroke-linecap: round; }
+.astronaut .eye { fill: #f3e9d6; }
+.astronaut .brow, .astronaut .mouth { fill: none; stroke: #f3e9d6; stroke-width: 2.2; stroke-linecap: round; }
+.astronaut .tear { fill: #7cc4ff; animation: tear 3s ease-in infinite; }
+@keyframes tear { 0%, 40% { opacity: 0; transform: translateY(0); } 60% { opacity: 1; } 100% { opacity: 0; transform: translateY(6px); } }
+.astronaut .tether { fill: none; stroke: var(--ink-soft); stroke-width: 2; stroke-dasharray: 4 4; }
+.astronaut .sheet rect { fill: var(--card-bg); stroke: var(--ink); stroke-width: 2; }
+.astronaut .sheet path { stroke: var(--rule); stroke-width: 2.4; stroke-linecap: round; }
+@media (prefers-reduced-motion: reduce) { .astronaut .float, .astronaut .sheet, .astronaut .tear { animation: none; } }
 .talk { width: 100%; display: flex; align-items: center; gap: 16px; padding: 18px 20px; margin-bottom: var(--gap);
   border: 0; border-radius: var(--radius); cursor: pointer; text-align: left; color: var(--mat-sys-on-primary-container);
   background: var(--mat-sys-primary-container); font: inherit; }

@@ -345,6 +345,65 @@ def save_my_profile(request: ProfileUpdate, user: Me):
     return accounts.save_profile(user, changes, request.keep_cv)
 
 
+class AccountUpdate(BaseModel):
+    name: str = Field("", max_length=80)
+
+
+class PasswordChange(BaseModel):
+    current: str = Field("", max_length=200)
+    new: str = Field(..., max_length=200)
+
+
+@app.patch("/api/me")
+def update_me(request: AccountUpdate, user: Me):
+    return auth.public(accounts.rename(user, request.name))
+
+
+@app.post("/api/me/password")
+def change_my_password(request: PasswordChange, user: Me, og_session: Annotated[str | None, Cookie()] = None):
+    """A new password; an account made with Google can add one. The other sessions are closed."""
+    try:
+        accounts.change_password(user, request.current, request.new, og_session)
+    except auth.AuthError as error:
+        raise HTTPException(error.status, str(error)) from None
+    accounts.log("password", user)
+    return {"ok": True}
+
+
+@app.get("/api/me/photo")
+def my_photo(user: Me):
+    return {"photo": accounts.get_photo(user)}
+
+
+@app.put("/api/me/photo")
+async def set_my_photo(user: Me, file: UploadFile = File(...), everywhere: bool = Form(False)):
+    """The profile photo (cropped square, light), put in the CVs that have none or the previous one."""
+    from src.cv_pipeline.resume import photo_data_url
+    data = await file.read()
+    if len(data) > 10 * 1024 * 1024:
+        raise HTTPException(413, "Photo trop lourde (10 Mo au plus).")
+    try:
+        photo = photo_data_url(data)
+    except ValueError as problem:
+        raise HTTPException(422, str(problem)) from None
+    changed = accounts.set_photo(user, photo, everywhere)
+    return {"photo": photo, "resumes_updated": changed}
+
+
+@app.post("/api/me/photo/everywhere")
+def photo_everywhere(user: Me):
+    """The profile photo in every CV, a photo chosen for one CV included."""
+    photo = accounts.get_photo(user)
+    if not photo:
+        raise HTTPException(409, "Ajoute d'abord une photo de profil.")
+    return {"resumes_updated": accounts.set_photo(user, photo, everywhere=True)}
+
+
+@app.delete("/api/me/photo")
+def remove_my_photo(user: Me):
+    return {"resumes_updated": accounts.remove_photo(user)}
+
+
 @app.delete("/api/me")
 def delete_me(user: Me, response: Response):
     """Delete the account and everything the platform holds about it."""
@@ -647,7 +706,10 @@ def create_resume(request: ResumeBody, user: Me):
     elif request.start in ("blank", "talk") and not data:
         # what the account already knows goes in the header
         data = {"header": {"full_name": user.get("name", ""), "email": user["email"]}}
-    created = accounts.create_resume(user, (title or "Nouveau CV").strip(), _resume_data(data), target)
+    data = _resume_data(data)
+    if not (data.get("header") or {}).get("photo"):     # a new CV starts with the profile photo, if any
+        data.setdefault("header", {})["photo"] = accounts.get_photo(user)
+    created = accounts.create_resume(user, (title or "Nouveau CV").strip(), data, target)
     if created is None:
         raise HTTPException(409, f"{accounts.MAX_RESUMES} CV au plus : supprimes-en un d'abord.")
     accounts.log("resume", user, kind=request.start)

@@ -70,7 +70,10 @@ def public(user: dict) -> dict:
     """What the interface may know about an account."""
     return {"id": str(user["_id"]), "email": user["email"], "name": user.get("name", ""),
             "role": user.get("role", "student"), "keep_cv": bool(user.get("keep_cv")),
-            "created_at": user["created_at"].isoformat() if user.get("created_at") else None}
+            "created_at": user["created_at"].isoformat() if user.get("created_at") else None,
+            # how the account signs in, and whether it has a photo (the photo itself: GET /api/me/photo)
+            "has_password": bool(user.get("password")), "google": bool(user.get("google_sub")),
+            "has_photo": bool(user.get("photo"))}
 
 
 # ------------------------------------------------------------------- accounts

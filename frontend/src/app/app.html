@@ -41,14 +41,13 @@
     }
 
     <div class="capsule">
-      <div class="who">
-        <span class="avatar">{{ (auth.user()?.name || auth.user()?.email || '?')[0].toUpperCase() }}</span>
-        <span class="rl"><strong>{{ auth.user()?.name || 'Mon compte' }}</strong><small>{{ auth.user()?.email }}</small></span>
-      </div>
-      @if (profile.hasCv()) {
-        <div class="cv-pill rl"><mat-icon>description</mat-icon>
-          <span>{{ profile.fileName() || 'CV collé' }}@if (profile.targetJob()) { · {{ profile.targetJob() }} }</span></div>
-      }
+      <a class="who" routerLink="/compte" routerLinkActive="active" aria-label="Mon compte : photo, nom, mot de passe">
+        <span class="avatar">
+          @if (auth.photo()) { <img [src]="auth.photo()" alt=""> }
+          @else { {{ (auth.user()?.name || auth.user()?.email || '?')[0].toUpperCase() }} }
+        </span>
+        <span class="rl"><strong>{{ auth.user()?.name || 'Mon compte' }}</strong><small>Mon compte · photo, mot de passe</small></span>
+      </a>
       <div class="tools">
         <app-theme-toggle />
         <app-lang-switch />

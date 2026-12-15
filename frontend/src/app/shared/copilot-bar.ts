@@ -7,6 +7,7 @@ import { filter, map } from 'rxjs';
 import { Copilot } from '../core/copilot';
 import { I18n, numberLocale } from '../core/i18n';
 import { Scout } from '../core/scout';
+import { Auth } from '../core/auth';
 import { Profile } from '../core/profile';
 
 interface Guidance {
@@ -82,6 +83,7 @@ export class CopilotBar {
   private profile = inject(Profile);
   private copilot = inject(Copilot);
   private scout = inject(Scout);
+  private auth = inject(Auth);
   private i18n = inject(I18n);
   /** the sentence in the interface's language: translated whole, then typed (a half-typed sentence matches nothing) */
   protected readonly said = computed(() => this.i18n.t(this.guidance()?.text ?? ''));
@@ -135,6 +137,11 @@ export class CopilotBar {
           ask: { label: 'Faire relire mon CV', go: go('/cv') } };
       case 'cv':
         if (this.url().split('/').length > 2) return null;          // the editor has its own review
+        if (!this.auth.user()?.has_photo) return {
+          text: 'Ajoute une photo de profil : je la place toute seule dans tes CV, et dans chaque nouveau CV. '
+            + 'Tu pourras toujours en mettre une autre sur un CV en particulier.',
+          action: { label: 'Ajouter ma photo', icon: 'add_a_photo', go: go('/compte') },
+          ask: { label: 'Une photo est-elle obligatoire ?', go: ask('Faut-il une photo sur un CV de stage en France ?') } };
         if (this.scouted()) return this.scouted()!;
         return {
           text: 'Ouvre un CV : je le relis ligne par ligne, je note chaque section et je te propose une meilleure version '
@@ -166,6 +173,13 @@ export class CopilotBar {
             + 'probables et des idées de réponse tirées de ton CV.',
           action: { label: 'Lire les réponses', icon: 'forward_to_inbox', go: go('/messagerie') },
           ask: { label: 'Comment préparer un entretien ?', go: advise(`Comment préparer un entretien pour un stage de ${job || 'mon domaine'} ?`) } };
+      case 'compte':
+        if (!this.auth.user()?.has_photo) return {
+          text: 'Une photo nette, de face, sur un fond simple : je la place dans tes CV dès que tu l’ajoutes.',
+          ask: { label: 'Une photo est-elle obligatoire ?', go: ask('Faut-il une photo sur un CV de stage en France ?') } };
+        return {
+          text: 'Ta photo est dans tes CV. Pour un CV en particulier, change-la dans l’éditeur de ce CV.',
+          action: { label: 'Voir mes CV', icon: 'description', go: go('/cv') } };
       case 'messagerie':
         return {
           text: 'Ici, ta boîte ne montre que tes candidatures et les réponses des entreprises. Je lis chaque réponse pour toi : '

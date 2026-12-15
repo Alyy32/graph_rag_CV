@@ -158,6 +158,61 @@ def delete_resume(user: dict, resume_id) -> bool:
     return database().resumes.delete_one({"_id": resume_id, "user_id": user["_id"]}).deleted_count == 1
 
 
+# ---------------------------------------------------------------- the account itself
+def rename(user: dict, name: str) -> dict:
+    name = (name or "").strip()[:80]
+    database().users.update_one({"_id": user["_id"]}, {"$set": {"name": name}})
+    return {**user, "name": name}
+
+
+def change_password(user: dict, current: str, new: str, session_token: str | None) -> None:
+    """A new password. An account made with Google has none yet: it can set one without the old one.
+    Every other session is closed (a stolen session ends with the old password)."""
+    from backend import auth
+    if user.get("password") and not auth.verify_password(current or "", user["password"]):
+        raise auth.AuthError("Mot de passe actuel incorrect.", 401)
+    if len(new or "") < auth.MIN_PASSWORD:
+        raise auth.AuthError(f"Le mot de passe doit faire au moins {auth.MIN_PASSWORD} caractères.")
+    if new.lower() == user["email"] or new.lower() in ("motdepasse", "password", "12345678"):
+        raise auth.AuthError("Ce mot de passe est trop facile à deviner.")
+    db = database()
+    db.users.update_one({"_id": user["_id"]}, {"$set": {"password": auth.hash_password(new)}})
+    keep = auth._digest(session_token) if session_token else None
+    db.sessions.delete_many({"user_id": user["_id"], **({"token_hash": {"$ne": keep}} if keep else {})})
+
+
+def get_photo(user: dict) -> str:
+    doc = database().users.find_one({"_id": user["_id"]}, {"photo": 1}) or {}
+    return doc.get("photo") or ""
+
+
+def set_photo(user: dict, photo: str, everywhere: bool = False) -> int:
+    """The profile photo, put in the CVs at once: every CV with no photo or with the previous profile
+    photo (a photo chosen for one CV is kept), or every CV when `everywhere`. Returns how many changed."""
+    db = database()
+    previous = get_photo(user)
+    db.users.update_one({"_id": user["_id"]}, {"$set": {"photo": photo}})
+    return _photo_in_resumes(user, photo, previous, everywhere)
+
+
+def remove_photo(user: dict) -> int:
+    """No profile photo any more; the CVs that showed it lose it too (a photo chosen for one CV stays)."""
+    previous = get_photo(user)
+    database().users.update_one({"_id": user["_id"]}, {"$set": {"photo": ""}})
+    return _photo_in_resumes(user, "", previous, False) if previous else 0
+
+
+def _photo_in_resumes(user: dict, photo: str, previous: str, everywhere: bool) -> int:
+    query = {"user_id": user["_id"]}
+    if not everywhere:
+        same = [{"data.header.photo": ""}, {"data.header.photo": {"$exists": False}}]
+        if previous:
+            same.append({"data.header.photo": previous})
+        query["$or"] = same
+    return database().resumes.update_many(query, {"$set": {"data.header.photo": photo,
+                                                           "updated_at": datetime.now(timezone.utc)}}).modified_count
+
+
 # ---------------------------------------------------------------- deletion
 def delete_account(user_id):
     """Everything the platform holds about one account."""

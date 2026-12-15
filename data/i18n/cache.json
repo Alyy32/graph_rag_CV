@@ -4210,5 +4210,209 @@
  "Voir où postuler": {
   "en": "See where to apply",
   "ar": "أين تتقدّم"
+ },
+ "Ajoute d'abord une photo de profil.": {
+  "en": "Add a profile photo first.",
+  "ar": "أضف صورة شخصية أولاً."
+ },
+ "Ajoute une photo : elle se place toute seule dans tes CV. En France elle n'est pas obligatoire, mais un visage souriant et net aide souvent pour un stage.": {
+  "en": "Add a photo: it's placed automatically in your CVs. In France it's not mandatory, but a clear, smiling face often helps for an internship.",
+  "ar": "أضف صورة: تُوضع تلقائياً في سيرك الذاتية. في فرنسا ليست إلزامية، لكن وجهاً مبتسماً وواضحاً يساعد غالباً في الحصول على تدريب."
+ },
+ "Ajoute une photo de profil : je la place toute seule dans tes CV, et dans chaque nouveau CV. Tu pourras toujours en mettre une autre sur un CV en particulier.": {
+  "en": "Add a profile photo: I'll place it automatically in your CVs, and in every new CV. You can still set a different one on a specific CV.",
+  "ar": "أضف صورة شخصية: أضعها تلقائياً في سيرك الذاتية، وفي كل سيرة ذاتية جديدة. يمكنك دائماً وضع صورة أخرى في سيرة ذاتية معينة."
+ },
+ "Ajouter ma photo": {
+  "en": "Add my photo",
+  "ar": "إضافة صورتي"
+ },
+ "Ajouter un mot de passe": {
+  "en": "Add a password",
+  "ar": "إضافة كلمة مرور"
+ },
+ "Annuler": {
+  "en": "Cancel",
+  "ar": "إلغاء"
+ },
+ "Aucune boîte connectée": {
+  "en": "No mailbox connected",
+  "ar": "لا يوجد صندوق بريد متصل"
+ },
+ "Boîte connectée :": {
+  "en": "Connected mailbox:",
+  "ar": "صندوق بريد متصل:"
+ },
+ "Boîte mail et données": {
+  "en": "Mailbox and data",
+  "ar": "صندوق البريد والبيانات"
+ },
+ "CV analysé : {}": {
+  "en": "CV analyzed: {}",
+  "ar": "تم تحليل السيرة الذاتية: {}"
+ },
+ "CV vide": {
+  "en": "Empty CV",
+  "ar": "سيرة ذاتية فارغة"
+ },
+ "Changer de photo": {
+  "en": "Change photo",
+  "ar": "تغيير الصورة"
+ },
+ "Efface ton profil, tes CV, ta photo, tes candidatures, l'accès à ta boîte mail et ton historique. C'est définitif.": {
+  "en": "Deletes your profile, CVs, photo, applications, mailbox access, and history. This is permanent.",
+  "ar": "يحذف ملفك الشخصي، سيرك الذاتية، صورتك، طلباتك، الوصول إلى صندوق بريدك، وسجلك. هذا نهائي."
+ },
+ "Elle est placée dans tes CV qui n'avaient pas de photo, et dans chaque nouveau CV. Un CV peut garder sa propre photo : change-la dans l'éditeur de ce CV.": {
+  "en": "It's placed in your CVs that didn't have a photo, and in every new CV. A CV can keep its own photo: change it in that CV's editor.",
+  "ar": "توضع في سيرك الذاتية التي لم تكن تحتوي على صورة، وفي كل سيرة ذاتية جديدة. يمكن لسيرة ذاتية الاحتفاظ بصورتها الخاصة: غيّرها في محرر تلك السيرة."
+ },
+ "Faut-il une photo sur un CV de stage en France ?": {
+  "en": "Is a photo needed on an internship CV in France?",
+  "ar": "هل تحتاج صورة في سيرة ذاتية لتدريب في فرنسا؟"
+ },
+ "Gérer dans la Messagerie": {
+  "en": "Manage in Mailbox",
+  "ar": "إدارة في البريد"
+ },
+ "Identité": {
+  "en": "Identity",
+  "ar": "الهوية"
+ },
+ "Il reste seulement dans ce navigateur.": {
+  "en": "It stays only in this browser.",
+  "ar": "يبقى فقط في هذا المتصفح."
+ },
+ "Mettre dans tous mes CV": {
+  "en": "Put in all my CVs",
+  "ar": "وضع في جميع سيرتي الذاتية"
+ },
+ "Mon compte : photo, nom, mot de passe": {
+  "en": "My account: photo, name, password",
+  "ar": "حسابي: صورة، اسم، كلمة مرور"
+ },
+ "Mon compte · photo, mot de passe": {
+  "en": "My account · photo, password",
+  "ar": "حسابي · صورة، كلمة مرور"
+ },
+ "Mot de passe actuel": {
+  "en": "Current password",
+  "ar": "كلمة المرور الحالية"
+ },
+ "Mot de passe actuel incorrect.": {
+  "en": "Current password is incorrect.",
+  "ar": "كلمة المرور الحالية غير صحيحة."
+ },
+ "Mot de passe changé. Tes autres sessions sont fermées.": {
+  "en": "Password changed. Your other sessions are signed out.",
+  "ar": "تم تغيير كلمة المرور. تم إغلاق جلساتك الأخرى."
+ },
+ "Nom affiché": {
+  "en": "Displayed name",
+  "ar": "الاسم المعروض"
+ },
+ "Nom enregistré.": {
+  "en": "Name saved.",
+  "ar": "تم حفظ الاسم."
+ },
+ "Oui, tout supprimer définitivement": {
+  "en": "Yes, delete everything permanently",
+  "ar": "نعم، احذف كل شيء نهائياً"
+ },
+ "Photo de profil": {
+  "en": "Profile photo",
+  "ar": "صورة شخصية"
+ },
+ "Photo enregistrée et placée dans {} CV.": {
+  "en": "Photo saved and placed in {} CVs.",
+  "ar": "تم حفظ الصورة ووضعها في {} سيرة ذاتية."
+ },
+ "Photo enregistrée.": {
+  "en": "Photo saved.",
+  "ar": "تم حفظ الصورة."
+ },
+ "Photo placée dans {} CV.": {
+  "en": "Photo placed in {} CV.",
+  "ar": "تم وضع الصورة في {} سيرة ذاتية."
+ },
+ "Photo retirée de ton profil et de {} CV.": {
+  "en": "Photo removed from your profile and {} CV.",
+  "ar": "تمت إزالة الصورة من ملفك الشخصي ومن {} سيرة ذاتية."
+ },
+ "Photo retirée.": {
+  "en": "Photo removed.",
+  "ar": "تمت إزالة الصورة."
+ },
+ "Photo trop lourde (10 Mo au plus).": {
+  "en": "Photo too large (10 MB max).",
+  "ar": "الصورة كبيرة جداً (10 ميغابايت كحد أقصى)."
+ },
+ "Prénom Nom": {
+  "en": "First name Last name",
+  "ar": "الاسم الأول اسم العائلة"
+ },
+ "Rien ici pour l'instant…": {
+  "en": "Nothing here for now…",
+  "ar": "لا شيء هنا حالياً…"
+ },
+ "Ta photo de profil": {
+  "en": "Your profile photo",
+  "ar": "صورة ملفك الشخصي"
+ },
+ "Ta photo est dans tes CV. Pour un CV en particulier, change-la dans l’éditeur de ce CV.": {
+  "en": "Your photo is in your CVs. For a specific CV, change it in that CV's editor.",
+  "ar": "صورتك موجودة في سيرك الذاتية. لسيرة ذاتية معينة، غيّرها في محرر تلك السيرة."
+ },
+ "Ta photo, ton nom, ta connexion et tes données : tout se règle ici.": {
+  "en": "Your photo, name, login, and data: it's all managed here.",
+  "ar": "صورتك، اسمك، تسجيل دخولك وبياناتك: كل شيء يُضبط هنا."
+ },
+ "Tes autres sessions seront fermées.": {
+  "en": "Your other sessions will be closed.",
+  "ar": "سيتم إغلاق جلساتك الأخرى."
+ },
+ "Ton astronaute n'a encore aucun CV à emporter. Pars de l'exemple pour voir le format, ou commence avec un CV vide.": {
+  "en": "Your astronaut has no CV to take along yet. Start from the example to see the format, or begin with a blank CV.",
+  "ar": "رائد الفضاء الخاص بك ليس لديه أي سيرة ذاتية ليأخذها بعد. ابدأ من المثال لترى التنسيق، أو ابدأ بسيرة ذاتية فارغة."
+ },
+ "Ton compte : photo de profil (placée dans tes CV), mot de passe, données": {
+  "en": "Your account: profile photo (placed in your CVs), password, data",
+  "ar": "حسابك: صورة الملف الشخصي (موضع في سيرك الذاتية)، كلمة المرور، البيانات"
+ },
+ "Ton profil": {
+  "en": "Your profile",
+  "ar": "ملفك الشخصي"
+ },
+ "Tu le retrouves sur tous tes appareils.": {
+  "en": "You'll find it on all your devices.",
+  "ar": "ستجده على جميع أجهزتك."
+ },
+ "Tu te connectes avec Google. Un mot de passe te permet aussi de te connecter avec ton adresse.": {
+  "en": "You sign in with Google. A password also lets you sign in with your email address.",
+  "ar": "أنت تسجّل الدخول عبر Google. كلمة المرور تتيح لك أيضاً تسجيل الدخول ببريدك الإلكتروني."
+ },
+ "Un astronaute triste flotte, seul": {
+  "en": "A sad astronaut floats, alone",
+  "ar": "رائد فضاء حزين يطفو، وحيداً"
+ },
+ "Une photo est-elle obligatoire ?": {
+  "en": "Is a photo required?",
+  "ar": "هل الصورة إلزامية؟"
+ },
+ "Une photo nette, de face, sur un fond simple : je la place dans tes CV dès que tu l’ajoutes.": {
+  "en": "A clear, front-facing photo on a plain background: I'll place it in your CVs as soon as you add it.",
+  "ar": "صورة واضحة، من الأمام، على خلفية بسيطة: أضعها في سيرك الذاتية بمجرد إضافتها."
+ },
+ "Voir mes CV": {
+  "en": "View my CVs",
+  "ar": "عرض سيرتي الذاتية"
+ },
+ "{} · inscrit le {}": {
+  "en": "{} · signed up on {}",
+  "ar": "{} · مسجل منذ {}"
+ },
+ "· connexion Google": {
+  "en": "· Google sign-in",
+  "ar": "· تسجيل الدخول عبر Google"
  }
 }

@@ -155,3 +155,9 @@
   :host-context([dir=rtl]) .rail { right: 10px; left: 10px; }
   :host-context([dir=rtl]) .content { margin-right: 0; }
 }
+
+/* the account: the avatar (photo or initial) opens Mon compte */
+.who { text-decoration: none; color: inherit; border-radius: 12px; }
+.who:hover .avatar, .who.active .avatar { box-shadow: 0 0 0 2px #e2580b; }
+.avatar { overflow: hidden; transition: box-shadow .2s; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }

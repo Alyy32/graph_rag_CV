@@ -34,6 +34,7 @@ const pages: Routes = [
   { path: 'entreprises', title: 'Entreprises', canActivate: [authGuard], loadComponent: () => import('./pages/companies/companies').then(m => m.CompaniesPage) },
   { path: 'offres', title: 'Offres de stage', canActivate: [authGuard], loadComponent: () => import('./pages/offers/offers').then(m => m.OffersPage) },
   { path: 'candidatures', title: 'Candidatures', canActivate: [authGuard], loadComponent: () => import('./pages/applications/applications').then(m => m.ApplicationsPage) },
+  { path: 'compte', title: 'Mon compte', canActivate: [authGuard], loadComponent: () => import('./pages/account/account').then(m => m.AccountPage) },
   { path: 'messagerie', title: 'Messagerie', canActivate: [authGuard], loadComponent: () => import('./pages/messagerie/messagerie').then(m => m.MessageriePage) },
   { path: 'performances', title: 'Pour le jury', canActivate: [authGuard], loadComponent: () => import('./pages/performance/performance').then(m => m.PerformancePage) },
   { path: '**', redirectTo: '' },
