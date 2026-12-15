@@ -31,6 +31,7 @@ from bson import ObjectId
 from bson.errors import InvalidId
 from fastapi import Cookie, Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
@@ -54,6 +55,8 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(title="Orientation GraphRAG", version="1.1.0", lifespan=lifespan,
               docs_url="/api/docs", openapi_url="/api/openapi.json")
+# the pages and their scripts travel compressed: four times lighter on a slow connection
+app.add_middleware(GZipMiddleware, minimum_size=1024)
 app.add_middleware(CORSMiddleware,
                    allow_origins=os.environ.get("CORS_ORIGINS", "http://localhost:4200").split(","),
                    allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
@@ -272,8 +275,23 @@ GOOGLE_USERINFO = "https://openidconnect.googleapis.com/v1/userinfo"
 OAUTH_COOKIE = "og_oauth"
 
 
+LOCAL_HOSTS = ("localhost", "127.0.0.1", "::1")
+
+
+def _base(request: Request) -> str:
+    """The address the visitor sees. A public host (a tunnel, a proxy) is always reached over https,
+    even when the proxy talks plain http to this server; local addresses stay as they are."""
+    if os.environ.get("PUBLIC_URL"):
+        return os.environ["PUBLIC_URL"].rstrip("/")
+    base = str(request.base_url).rstrip("/")
+    host = request.url.hostname or ""
+    if base.startswith("http://") and host not in LOCAL_HOSTS and not host.endswith(".localhost"):
+        base = "https://" + base[len("http://"):]
+    return base
+
+
 def _google_redirect(request: Request) -> str:
-    return os.environ.get("GOOGLE_REDIRECT_URI") or str(request.base_url).rstrip("/") + "/api/auth/google/callback"
+    return os.environ.get("GOOGLE_REDIRECT_URI") or _base(request) + "/api/auth/google/callback"
 
 
 def _safe_next(path: str | None) -> str:
@@ -1002,7 +1020,7 @@ def mail_start(provider: str, request: Request, user: Me):
     if not kind or not mailbox.providers()[kind]:
         raise HTTPException(404, "Ce fournisseur n'est pas configuré sur la plateforme.")
     state = secrets.token_urlsafe(24)
-    redirect = str(request.base_url).rstrip("/") + f"/api/mail/{provider}/callback"
+    redirect = _base(request) + f"/api/mail/{provider}/callback"
     response = RedirectResponse(mailbox.oauth_url(kind, redirect, state, user["email"]), status_code=302)
     response.set_cookie(MAIL_COOKIE, state, max_age=600, httponly=True, samesite="lax", path="/api/mail",
                         secure=os.environ.get("COOKIE_SECURE", "0") in ("1", "true", "yes"))
@@ -1017,7 +1035,7 @@ def mail_callback(provider: str, request: Request, user: Me, code: str = "", sta
     target = "/messagerie?connexion=echec"
     if kind and code and expected and secrets.compare_digest(state, expected) and not error:
         try:
-            mailbox.oauth_finish(user["_id"], kind, code, str(request.base_url).rstrip("/") + f"/api/mail/{provider}/callback")
+            mailbox.oauth_finish(user["_id"], kind, code, _base(request) + f"/api/mail/{provider}/callback")
             accounts.log("mail", user, kind=f"connect {kind}")
             target = "/messagerie?connexion=ok"
         except Exception:                                # noqa: BLE001 - refused scope, network: back to the page
