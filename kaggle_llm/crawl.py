@@ -39,15 +39,22 @@ CHUNK = int(os.environ.get("CRAWL_CHUNK", 2000))    # companies per batch (resul
 # métier ait des entreprises même si la session s'arrête tôt.
 
 # %%
-import base64, glob, json, os, subprocess, sys, time
+import base64, glob, json, os, subprocess, sys, threading, time, traceback
 from concurrent.futures import ThreadPoolExecutor, as_completed, TimeoutError as FuturesTimeout
 from dataclasses import asdict
 
 for package, module in (("httpx", "httpx"), ("dnspython", "dns"), ("duckdb", "duckdb")):
-    try:
-        __import__(module)
-    except ImportError:
-        print(package, subprocess.run([sys.executable, "-m", "pip", "install", "-q", package]).returncode)
+    for attempt in range(1, 6):                          # pip also needs the network: retried
+        try:
+            __import__(module)
+            break
+        except ImportError:
+            code = subprocess.run([sys.executable, "-m", "pip", "install", "-q", package]).returncode
+            print(package, "installé" if code == 0 else f"échec d'installation (essai {attempt}/5)")
+            if code:
+                time.sleep(20 * attempt)
+    else:
+        raise RuntimeError(f"{package} ne s'installe pas : vérifie que Internet = On (panneau de droite).")
 
 # %% [markdown]
 # ## Le code de la plateforme
@@ -154,6 +161,29 @@ def firms_of(sirens):
     return _as_api(rows)
 
 
+def online() -> bool:
+    """Can this machine reach the web at all? A Kaggle network outage would otherwise record a whole
+    batch as 'no site' and never try those companies again."""
+    import httpx
+    for url in ("https://www.google.com", "https://www.data.gouv.fr", "https://1.1.1.1"):
+        try:
+            httpx.get(url, timeout=10)
+            return True
+        except Exception:
+            continue
+    return False
+
+
+def wait_online(limit_minutes=45) -> bool:
+    started = time.time()
+    while not online():
+        if time.time() - started > limit_minutes * 60:
+            return False
+        print(f"réseau coupé : j'attends qu'il revienne ({(time.time() - started) / 60:.0f} min)…", flush=True)
+        time.sleep(60)
+    return True
+
+
 def check(firm, fetcher):
     trace = {}
     try:
@@ -162,26 +192,62 @@ def check(firm, fetcher):
         return None, {"why": f"error:{type(problem).__name__}"}
 
 
+def run_batch(firms):
+    # a fresh web client every batch, its pool sized for every worker: a slow
+    # site of the previous batch can no longer hold connections the next one needs
+    fetcher = co.Fetcher(cache_dir="/tmp/pages", connections=WORKERS * 2)
+    pool = ThreadPoolExecutor(max_workers=WORKERS)
+    futures = {pool.submit(check, firm, fetcher): firm for firm in firms}
+    results = {}
+    try:
+        # each worker has CHUNK / WORKERS sites; most answer in seconds, none takes over 45 s
+        for future in as_completed(futures, timeout=CHUNK / WORKERS * 30 + 60):
+            results[futures[future]["siren"]] = future.result()
+    except FuturesTimeout:
+        pass                                             # the slowest sites: tried again next session
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
+        fetcher.close()                                  # stragglers fail fast instead of lingering
+        try:
+            fetcher.clear()
+        except Exception:
+            pass
+    return results
+
+
+skipped = 0
 with open(OUT, "a", encoding="utf-8") as out:
     for start in range(0, len(queue), CHUNK):
         if time.time() > deadline:
             print("durée atteinte : arrêt propre")
             break
-        firms = firms_of(queue[start:start + CHUNK])
-        # a fresh web client every batch, its pool sized for every worker: a slow
-        # site of the previous batch can no longer hold connections the next one needs
-        fetcher = co.Fetcher(cache_dir="/tmp/pages", connections=WORKERS * 2)
-        pool = ThreadPoolExecutor(max_workers=WORKERS)
-        futures = {pool.submit(check, firm, fetcher): firm for firm in firms}
-        results = {}
-        try:
-            # each worker has CHUNK / WORKERS sites; most answer in seconds, none takes over 45 s
-            for future in as_completed(futures, timeout=CHUNK / WORKERS * 30 + 60):
-                results[futures[future]["siren"]] = future.result()
-        except FuturesTimeout:
-            pass                                         # the slowest sites: tried again next session
-        pool.shutdown(wait=False, cancel_futures=True)
-        fetcher.close()                                  # stragglers fail fast instead of lingering
+        # sites stuck past a batch's time limit keep their threads; piling up for hours they end in
+        # "can't start new thread" / "too many open files": let them drain before starting more
+        drained = time.time()
+        while threading.active_count() > WORKERS * 2 and time.time() - drained < 600:
+            time.sleep(10)
+        firms, results = [], None
+        for attempt in range(1, 4):
+            try:
+                if not wait_online():
+                    break
+                firms = firms_of(queue[start:start + CHUNK])
+                results = run_batch(firms)
+                found = sum(1 for lead, _ in results.values() if lead)
+                # nothing found in a big batch while the network is gone: the batch is redone, not saved
+                if len(firms) >= 200 and found == 0 and not online():
+                    print(f"lot {start // CHUNK + 1} : réseau perdu pendant le lot, je le refais (essai {attempt}/3)", flush=True)
+                    results = None
+                    continue
+                break
+            except Exception:                            # never lose the whole run for one batch
+                print(f"lot {start // CHUNK + 1} : erreur, nouvel essai ({attempt}/3)\n{traceback.format_exc(limit=3)}", flush=True)
+                results = None
+                time.sleep(30)
+        if results is None:
+            skipped += len(queue[start:start + CHUNK])
+            print(f"lot {start // CHUNK + 1} laissé de côté (repris à la prochaine session)", flush=True)
+            continue
         now = time.strftime("%Y-%m-%dT%H:%M:%S")
         why = Counter()
         for firm in firms:
@@ -191,15 +257,22 @@ with open(OUT, "a", encoding="utf-8") as out:
             sites += level == 2
             if level == 3:
                 why[trace.get("why", "?")] += 1
-            out.write(json.dumps({"siren": firm["siren"], "level": level, "at": now,
-                                  "timeout": firm["siren"] not in results, "why": trace.get("why", ""),
-                                  "lead": asdict(lead) if lead else None}, ensure_ascii=False) + "\n")
+            row = {"siren": firm["siren"], "level": level, "at": now, "timeout": firm["siren"] not in results,
+                   "why": trace.get("why", ""), "lead": None}
+            try:
+                row["lead"] = asdict(lead) if lead else None
+                line = json.dumps(row, ensure_ascii=False, default=str)
+                line.encode("utf-8")                     # a site's broken characters (lone surrogates) fail here, not in the file
+            except Exception:
+                line = json.dumps(row, ensure_ascii=True, default=str)   # \u escapes: always writable
+            out.write(line + "\n")
         out.flush()
         seen += len(firms)
-        fetcher.clear()
         rate = seen / max(1, time.time() - started) * 3600
         print(f"{seen:7} vues | niveau 1 : {emails:6} | niveau 2 : {sites:6} | {rate:,.0f} entreprises/h"
-              f" | pas trouvées : {dict(why.most_common(5))}")
+              f" | pas trouvées : {dict(why.most_common(5))} | fils : {threading.active_count()}", flush=True)
+if skipped:
+    print(f"{skipped} entreprises laissées de côté à cause du réseau : relance ce notebook avec sa sortie en entrée.")
 
 print(f"fin : {seen} entreprises vérifiées en {(time.time() - started) / 3600:.1f} h — "
       f"{emails} avec adresse, {sites} avec site seul. Résultat : {os.path.abspath(OUT)}")
