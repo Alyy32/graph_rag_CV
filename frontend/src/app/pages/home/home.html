@@ -7,7 +7,7 @@
   </a>
   <nav class="links">
     <a href="#etapes" (click)="goTo($event, 'etapes')"><span>01</span> Le plan de vol</a>
-    <a href="#copilote" (click)="goTo($event, 'copilote')"><span>02</span> Ton copilote IA</a>
+    <a href="#copilote" (click)="goTo($event, 'copilote')"><span>02</span> Ton guide</a>
     <a href="#confiance" (click)="goTo($event, 'confiance')"><span>03</span> Tes sources</a>
   </nav>
   <span class="grow"></span>
@@ -26,7 +26,7 @@
         @for (w of t.lead; track $index) { <span class="word" [style.--i]="$index">{{ w }}</span> }
         @for (w of t.stress; track $index) { <em class="word" [style.--i]="t.lead.length + $index">{{ w }}</em> }
       </h1>
-      <p class="lead">Ton <strong>copilote IA</strong> lit ton CV, le relit ligne par ligne comme un recruteur, te montre
+      <p class="lead"><strong>La plateforme</strong> lit ton CV, le relit ligne par ligne comme un recruteur, te montre
         ce qui te manque pour le métier que tu vises, trouve les entreprises où postuler, écrit tes lettres et prépare
         tes entretiens.</p>
       <div class="cta">
@@ -115,14 +115,14 @@
   <!-- the AI, the main feature: a live demo of the review, and what it does at each step -->
   <section id="copilote" class="chapter copilot">
     <div class="chapter-head" data-reveal>
-      <p class="coords">02 — Ton copilote IA</p>
-      <h2>Une IA à chaque étape, <em>à tes côtés.</em></h2>
+      <p class="coords">02 — Ton guide</p>
+      <h2>Un guide à chaque étape, <em>à tes côtés.</em></h2>
       <p>Le copilote propose, le code vérifie : une ligne qui citerait un chiffre, un outil ou une entreprise absents de
         ton CV n'arrive jamais jusqu'à toi. Quand il lui manque un fait, il te pose la question.</p>
     </div>
     <div class="copilot-side">
       <div class="demo" data-reveal aria-hidden="true">
-        <div class="demo-head"><mat-icon class="demo-icon" aria-hidden="true">rocket_launch</mat-icon> Relecture IA <span class="demo-where">Expérience · ligne 1</span></div>
+        <div class="demo-head"><mat-icon class="demo-icon" aria-hidden="true">rocket_launch</mat-icon> Relecture <span class="demo-where">Expérience · ligne 1</span></div>
         <p class="demo-before">Participation au développement d'une application pour les stocks.</p>
         <p class="demo-after"><span>Développement d'une <strong>API REST</strong> en <strong>Python</strong> pour la gestion des stocks.</span></p>
         <p class="demo-why">→ commence par l'action et dit l'outil</p>

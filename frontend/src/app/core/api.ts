@@ -180,7 +180,7 @@ export class Api {
 /** A sentence for the student out of whatever the server or network said. */
 /** The AI took too long: said as it is, with the advice to ask again. */
 export class SlowAnswer extends Error {
-  constructor() { super("L'IA met plus de temps que prévu. Relance la demande dans un instant."); }
+  constructor() { super("La plateforme met plus de temps que prévu. Relance la demande dans un instant."); }
 }
 
 export function errorText(error: unknown): string {

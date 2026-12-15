@@ -51,7 +51,7 @@ import { CV_TABS, SectionTabs } from '../../shared/section-tabs';
 
     <div class="panel import">
       <div class="panel-title"><mat-icon>merge</mat-icon> Assemble ton CV à partir de tout ce que tu as</div>
-      <p class="small muted">Ajoute une ou plusieurs sources, puis crée le CV en un clic. L'IA range tout
+      <p class="small muted">Ajoute une ou plusieurs sources, puis crée le CV en un clic. La plateforme range tout
         dans le format recommandé et fusionne les doublons (le même stage vu dans deux sources
         n'apparaît qu'une fois). Il n'ajoute rien : chaque ligne qu'il écrit est comparée à sa source, et ce
         qui n'y figure pas est écarté — tu verras quoi.</p>

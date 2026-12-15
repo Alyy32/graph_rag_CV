@@ -4594,5 +4594,89 @@
  "Recevoir un nouveau code": {
   "en": "Receive a new code",
   "ar": "استلام رمز جديد"
+ },
+ "02 — Ton guide": {
+  "en": "02 — Your guide",
+  "ar": "٠٢ — دليلك"
+ },
+ "Ajoute une ou plusieurs sources, puis crée le CV en un clic. La plateforme range tout dans le format recommandé et fusionne les doublons (le même stage vu dans deux sources n'apparaît qu'une fois). Il n'ajoute rien : chaque ligne qu'il écrit est comparée à sa source, et ce qui n'y figure pas est écarté — tu verras quoi.": {
+  "en": "Add one or more sources, then create the CV in one click. The platform organizes everything in the recommended format and merges duplicates (the same internship seen in two sources appears only once). It adds nothing: every line it writes is compared to its source, and anything not found there is discarded — you'll see what.",
+  "ar": "أضف مصدرًا واحدًا أو أكثر، ثم أنشئ السيرة الذاتية بنقرة واحدة. ترتب المنصة كل شيء بالتنسيق الموصى به وتدمج المكررات (نفس التدريب الموجود في مصدريْن لا يظهر إلا مرة واحدة). لا تضيف شيئًا: كل سطر تكتبه يُقارن بمصدره، وما لا يوجد فيه يُستبعد — ستعرف ما هو."
+ },
+ "Ce secteur ne vient pas de la table officielle ESCO–NACE : la recherche par sens le juge proche du métier.": {
+  "en": "This sector does not come from the official ESCO–NACE table: the semantic search judges it close to the job.",
+  "ar": "هذا القطاع ليس من جدول ESCO–NACE الرسمي: البحث الدلالي يعتبره قريبًا من المهنة."
+ },
+ "Chargement en cours (environ 20 s la première fois)…": {
+  "en": "Loading (about 20 s the first time)…",
+  "ar": "جاري التحميل (حوالي ٢٠ ثانية في المرة الأولى)…"
+ },
+ "Dis comment orienter ton CV : la plateforme propose des modifications, tu les appliques ou non, et l'aperçu à droite change aussitôt. Il ne peut rien ajouter que ton CV ou tes réponses ne disent.": {
+  "en": "Tell how to steer your CV: the platform suggests edits, you apply them or not, and the preview on the right updates instantly. It can't add anything your CV or your answers don't say.",
+  "ar": "أخبر كيف توجّه سيرتك الذاتية: تقترح المنصة تعديلات، تطبّقها أو لا، والمعاينة على اليمين تتغير فورًا. لا يمكنها إضافة أي شيء لا تقوله سيرتك أو إجاباتك."
+ },
+ "Environ une minute : la plateforme lit tout, puis le code vérifie chaque proposition et lui fait corriger ce qui ajoutait un fait.": {
+  "en": "About a minute: the platform reads everything, then the code checks each proposal and makes it correct anything that added a fact.",
+  "ar": "حوالي دقيقة: تقرأ المنصة كل شيء، ثم يتحقق الكود من كل مقترح ويجعله يصحح ما كان يضيف حقيقة."
+ },
+ "Fermer le guide": {
+  "en": "Close the guide",
+  "ar": "إغلاق الدليل"
+ },
+ "Guide": {
+  "en": "Guide",
+  "ar": "الدليل"
+ },
+ "Il lit ton CV, compare tes compétences au métier que tu vises et cherche des entreprises dans le graphe. Sous chaque réponse, l'audit montre ce qu'il a consulté.": {
+  "en": "It reads your CV, compares your skills to the job you target, and searches for companies in the graph. Under each answer, the audit shows what it consulted.",
+  "ar": "يقرأ سيرتك، يقارن مهاراتك بالمهنة التي تستهدفها، ويبحث عن شركات في الرسم البياني. تحت كل إجابة، يظهر التدقيق ما استشاره."
+ },
+ "Import vérifié : chaque ligne écrite par la plateforme se retrouve dans ta source. Relis quand même.": {
+  "en": "Verified import: every line written by the platform is found in your source. Reread anyway.",
+  "ar": "استيراد مُتحقق: كل سطر كتبته المنصة موجود في مصدرك. أعد القراءة على أي حال."
+ },
+ "La plateforme a proposé ces lignes, mais leurs chiffres, leurs noms ou leur sens ne se retrouvent pas dans {}. Elles ne sont pas dans le CV ; ajoute-les toi-même si elles sont vraies.": {
+  "en": "The platform suggested these lines, but their figures, names, or meaning are not found in {}. They are not in the CV; add them yourself if they are true.",
+  "ar": "اقترحت المنصة هذه الأسطر، لكن أرقامها أو أسماؤها أو معانيها غير موجودة في {}. ليست في السيرة الذاتية؛ أضفها بنفسك إذا كانت صحيحة."
+ },
+ "La plateforme lit le site de l'entreprise et ton CV, puis écrit la lettre…": {
+  "en": "The platform reads the company's website and your CV, then writes the letter…",
+  "ar": "تقرأ المنصة موقع الشركة وسيرتك الذاتية، ثم تكتب الرسالة…"
+ },
+ "La plateforme relit chaque ligne et te propose mieux ; tu gardes ce qui te plaît. L'aperçu à droite suit, au format d'une page.": {
+  "en": "The platform rereads each line and suggests better; you keep what you like. The preview on the right follows, in a one-page format.",
+  "ar": "تعيد المنصة قراءة كل سطر وتقترح الأفضل؛ تحتفظ بما يعجبك. المعاينة على اليمين تتابع، بتنسيق صفحة واحدة."
+ },
+ "La plateforme relit ton CV": {
+  "en": "The platform rereads your CV",
+  "ar": "تعيد المنصة قراءة سيرتك الذاتية"
+ },
+ "La plateforme réfléchit": {
+  "en": "The platform thinks",
+  "ar": "تفكر المنصة"
+ },
+ "Le métier visé est relié à ses secteurs d'activité par la table ESCO–NACE de la Commission européenne (complétée par la recherche par sens quand elle est trop étroite), puis à toutes les entreprises actives de 6 salariés et plus de ces secteurs dans le registre SIRENE de l'INSEE. Une adresse n'est montrée que si l'entreprise la publie elle-même sur son site, et si ce site affiche son SIREN ou son adresse : aucune n'est devinée.": {
+  "en": "The target job is linked to its activity sectors via the European Commission's ESCO–NACE table (supplemented by semantic search when too narrow), then to all active companies with 6+ employees in those sectors in the INSEE SIRENE register. An address is shown only if the company publishes it on its own site, and if that site displays its SIREN or address: none is guessed.",
+  "ar": "ترتبط المهنة المستهدفة بقطاعات نشاطها عبر جدول ESCO–NACE للمفوضية الأوروبية (مكملًا بالبحث الدلالي عند الضيق)، ثم بجميع الشركات النشطة ذات ٦ موظفين فأكثر في هذه القطاعات في سجل SIRENE التابع لـ INSEE. لا يُعرض عنوان إلا إذا نشرته الشركة بنفسها على موقعها، ويعرض الموقع رقم SIREN أو العنوان: لا شيء يُخمّن."
+ },
+ "Ouvrir le guide du site": {
+  "en": "Open the site guide",
+  "ar": "فتح دليل الموقع"
+ },
+ "Relecture": {
+  "en": "Review",
+  "ar": "إعادة قراءة"
+ },
+ "Réserve : {} projet(s) ou expérience(s) hors de ce CV (tes autres CV, ton GitHub) que la plateforme peut ajouter": {
+  "en": "Reserve: {} project(s) or experience(s) outside this CV (your other CVs, your GitHub) that the platform can add",
+  "ar": "احتياطي: {} مشروع(ات) أو تجربة(ات) خارج هذه السيرة (سيرك الأخرى، GitHub الخاص بك) يمكن للمنصة إضافتها"
+ },
+ "Ton guide": {
+  "en": "Your guide",
+  "ar": "دليلك"
+ },
+ "Un guide à chaque étape,": {
+  "en": "A guide at every step,",
+  "ar": "دليل في كل خطوة،"
  }
 }

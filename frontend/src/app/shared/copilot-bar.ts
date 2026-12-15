@@ -29,7 +29,7 @@ interface Guidance {
       <aside class="bar" aria-live="polite">
         <span class="avatar" aria-hidden="true"><mat-icon>rocket_launch</mat-icon></span>
         <div class="body">
-          <span class="who">Copilote IA</span>
+          <span class="who">Conseils</span>
           <p translate="no">{{ typed() }}<span class="caret" [class.done]="typed().length >= said().length"></span></p>
           @if (g.action || g.ask) {
             <div class="actions" [class.show]="typed().length >= said().length">

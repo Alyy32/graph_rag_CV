@@ -120,7 +120,7 @@
   <details class="how small">
     <summary><mat-icon class="tiny">info</mat-icon> Comment cette liste est construite</summary>
     <p>Le métier visé est relié à ses secteurs d'activité par la table ESCO–NACE de la Commission européenne
-      (complétée par le modèle de recherche quand elle est trop étroite), puis à toutes les entreprises actives de
+      (complétée par la recherche par sens quand elle est trop étroite), puis à toutes les entreprises actives de
       6 salariés et plus de ces secteurs dans le registre SIRENE de l'INSEE. Une adresse n'est montrée que si
       l'entreprise la publie elle-même sur son site, et si ce site affiche son SIREN ou son adresse : aucune
       n'est devinée.</p>
@@ -179,7 +179,7 @@
           <mat-icon>arrow_forward</mat-icon>
           <span class="node">{{ r.naf_label || r.naf }}</span>
           @if (r.suggested_sector) {
-            <span class="muted" matTooltip="Ce secteur ne vient pas de la table officielle ESCO–NACE : le modèle de recherche le juge proche du métier.">
+            <span class="muted" matTooltip="Ce secteur ne vient pas de la table officielle ESCO–NACE : la recherche par sens le juge proche du métier.">
               (secteur proposé par le modèle)</span>
           }
           @if (r.distance_km !== null) { <mat-icon>arrow_forward</mat-icon><span class="node">{{ r.distance_km }} km</span> }

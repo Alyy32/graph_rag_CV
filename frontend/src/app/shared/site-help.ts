@@ -20,9 +20,9 @@ interface HelpTurn { role: 'user' | 'assistant'; content: string; links?: HelpLi
   imports: [FormsModule, RouterLink, MatButtonModule, MatIconModule, MatInputModule, MatProgressBarModule, MatTooltipModule],
   template: `
     @if (open()) {
-      <section class="help-panel" role="dialog" aria-label="Copilote IA">
+      <section class="help-panel" role="dialog" aria-label="Guide du site">
         <header>
-          <mat-icon class="spark" aria-hidden="true">rocket_launch</mat-icon><span class="title"><strong>Ton copilote</strong><small>Guide du site</small></span>
+          <mat-icon class="spark" aria-hidden="true">rocket_launch</mat-icon><span class="title"><strong>Ton guide</strong><small>Guide du site</small></span>
           <button mat-icon-button (click)="open.set(false)" aria-label="Fermer"><mat-icon>close</mat-icon></button>
         </header>
         <div class="turns">
@@ -57,8 +57,8 @@ interface HelpTurn { role: 'user' | 'assistant'; content: string; links?: HelpLi
         </form>
       </section>
     }
-    <button class="help-fab" [class.on]="open()" (click)="open.set(!open())" [attr.aria-label]="open() ? 'Fermer le copilote' : 'Ouvrir le copilote IA'">
-      @if (open()) { <mat-icon>close</mat-icon> } @else { <mat-icon class="spark" aria-hidden="true">rocket_launch</mat-icon><span class="word">Copilote</span> }
+    <button class="help-fab" [class.on]="open()" (click)="open.set(!open())" [attr.aria-label]="open() ? 'Fermer le guide' : 'Ouvrir le guide du site'">
+      @if (open()) { <mat-icon>close</mat-icon> } @else { <mat-icon class="spark" aria-hidden="true">rocket_launch</mat-icon><span class="word">Guide</span> }
     </button>
   `,
   styles: `
