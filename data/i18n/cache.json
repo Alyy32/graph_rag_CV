@@ -4678,5 +4678,21 @@
  "Un guide à chaque étape,": {
   "en": "A guide at every step,",
   "ar": "دليل في كل خطوة،"
+ },
+ "Chaque proposition ne reprend que des faits de ton CV.": {
+  "en": "Each suggestion only uses facts from your CV.",
+  "ar": "كل اقتراح يستند فقط إلى حقائق من سيرتك الذاتية."
+ },
+ "Pour": {
+  "en": "For",
+  "ar": "لـ"
+ },
+ "Une proposition à la fois. Tu gardes ce qui te plaît, le reste disparaît.": {
+  "en": "One suggestion at a time. You keep what you like, the rest disappears.",
+  "ar": "اقتراح واحد في كل مرة. تحتفظ بما يعجبك، والباقي يختفي."
+ },
+ "Voir les notes par partie": {
+  "en": "View notes by section",
+  "ar": "عرض الملاحظات حسب القسم"
  }
 }

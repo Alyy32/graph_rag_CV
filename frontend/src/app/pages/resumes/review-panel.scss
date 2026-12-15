@@ -94,3 +94,32 @@ h3 { font-family: var(--display); font-size: 16px; font-weight: 600; color: var(
 @media (prefers-reduced-motion: reduce) {
   .intro .spark, .beam, .gauge .fill, .scores li, .bar span, .card, .stamp { animation: none; }
 }
+
+/* spacious version: one idea at a time, room around each card */
+.review { gap: 32px; }
+.intro .spark { width: 48px; height: 48px; }
+.intro h2 { font-size: 22px; }
+.intro p { font-size: 15px; }
+.verdict { padding: 26px; gap: 20px 26px; }
+.summary { font-size: 16px; }
+.detail { grid-column: 1 / -1; border-top: 1px dashed var(--rule); padding-top: 14px; }
+.detail summary { cursor: pointer; font-size: 14px; color: var(--ink-soft); list-style: none; }
+.detail summary::-webkit-details-marker { display: none; }
+.detail summary::before { content: '+ '; color: var(--signal); }
+.detail[open] summary::before { content: '− '; }
+.detail .scores { border-top: none; padding-top: 14px; }
+.cards { gap: 22px; }
+.card { padding: 24px 26px; border-radius: 12px; }
+.card.ignored { padding-block: 14px; }
+.card-head { margin-bottom: 4px; }
+.before { margin: 14px 0 10px; font-size: 15px; line-height: 1.55; }
+.after { font-size: 16px; line-height: 1.55; gap: 10px; }
+.after mat-icon { font-size: 20px; width: 20px; height: 20px; }
+.why { margin-top: 14px; font-size: 14px; line-height: 1.5; }
+.actions { margin-top: 18px; gap: 10px; align-items: center; }
+.actions .quiet { color: var(--ink-soft); }
+.questions { gap: 18px; }
+.question { padding: 20px; }
+.question p { font-size: 15px; line-height: 1.5; }
+.answer input { padding: 11px 13px; font-size: 15px; }
+.footnote { margin-top: 4px; }

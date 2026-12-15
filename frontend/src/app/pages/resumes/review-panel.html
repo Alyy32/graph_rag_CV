@@ -3,8 +3,8 @@
     <mat-icon class="spark" aria-hidden="true">rocket_launch</mat-icon>
     <div>
       <h2>La plateforme relit ton CV</h2>
-      <p>Chaque ligne passe par une grille de recruteur : l'action, l'outil, le résultat, l'utilité pour
-        @if (targetJob()) { <strong>{{ targetJob() }}</strong> } @else { le métier visé }. Tu gardes ce qui te plaît.</p>
+      <p>Une proposition à la fois. Tu gardes ce qui te plaît, le reste disparaît.
+        @if (targetJob()) { Pour <strong>{{ targetJob() }}</strong>. }</p>
     </div>
     @if (review() && !busy()) {
       <button mat-stroked-button (click)="run()"><mat-icon>refresh</mat-icon> Relire à nouveau</button>
@@ -48,6 +48,8 @@
         </div>
       }
       <p class="summary">{{ r.summary }}</p>
+      <details class="detail">
+        <summary>Voir les notes par partie</summary>
       <ul class="scores">
           @for (s of r.scores; track s.section; let i = $index) {
             <li [style.--i]="i">
@@ -58,6 +60,7 @@
             </li>
           }
         </ul>
+      </details>
     </div>
 
     <!-- the suggestions -->
@@ -97,9 +100,9 @@
                 <button mat-flat-button (click)="accept(s)" [disabled]="stale()"><mat-icon>check</mat-icon>
                   {{ cardState(s) === 'editing' ? 'Appliquer ma version' : 'Accepter' }}</button>
                 @if (cardState(s) === 'open' && s.after) {
-                  <button mat-stroked-button (click)="edit(s)"><mat-icon>edit</mat-icon> Modifier</button>
+                  <button mat-button (click)="edit(s)"><mat-icon>edit</mat-icon> Modifier</button>
                 }
-                <button mat-button (click)="ignore(s)">Ignorer</button>
+                <button mat-button class="quiet" (click)="ignore(s)">Ignorer</button>
               </div>
             }
           }
@@ -131,7 +134,7 @@
     }
 
     <p class="small muted footnote"><mat-icon>verified_user</mat-icon>
-      Chaque suggestion a été vérifiée : elle n'utilise que les faits de ton CV.
+      Chaque proposition ne reprend que des faits de ton CV.
       @if (r.dropped) { {{ r.dropped }} autre{{ r.dropped > 1 ? 's' : '' }} écartée{{ r.dropped > 1 ? 's' : '' }} (fait inventé, doublon ou sans changement). }
     </p>
   }
