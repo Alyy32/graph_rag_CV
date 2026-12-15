@@ -21,7 +21,12 @@ import { RouterLink } from '@angular/router';
             <em>haché</em> (jamais en clair). La session tient dans un cookie que les scripts du site ne peuvent pas lire.</li>
           <li><strong>Ton CV analysé (étape 1)</strong> : seulement si tu as coché « Garder mon CV dans mon profil » ;
             sinon il reste dans ton navigateur. Un PDF déposé est lu puis supprimé du serveur aussitôt.</li>
-          <li><strong>Tes CV de « Mes CV »</strong> (jusqu'à 20), avec la photo si tu en ajoutes une.</li>
+          <li><strong>Tes CV de « Mes CV »</strong> (jusqu'à 20), avec la photo si tu en ajoutes une. Ta photo de profil
+            est aussi gardée dans ton profil et placée dans tes CV ; tu peux la retirer à tout moment.</li>
+          <li><strong>Ta boîte mail, si tu la connectes</strong> (Gmail, Outlook ou une autre boîte) : l'accès est
+            gardé <em>chiffré</em> et ne sert qu'à envoyer tes candidatures depuis ton adresse et à lire les échanges
+            avec les entreprises auxquelles tu as écrit. La plateforme n'affiche que ces échanges et ne lit pas le reste
+            de ta boîte. Tu peux la déconnecter à tout moment dans la Messagerie : l'accès est alors effacé.</li>
           <li><strong>Tes candidatures suivies</strong>, les entreprises déjà proposées (pour ne pas te les reproposer),
             et un journal d'activité (type d'action et date) qui sert aux statistiques de la plateforme.</li>
         </ul>
@@ -45,8 +50,10 @@ import { RouterLink } from '@angular/router';
         <h2><mat-icon>apartment</mat-icon> Les adresses des entreprises</h2>
         <p>La plateforme ne montre que des adresses qu'une entreprise <strong>publie elle-même sur son site</strong>,
           avec la page où elle l'a trouvée. Aucune adresse n'est devinée. Le site doit afficher le SIREN ou l'adresse
-          de l'entreprise, et son fichier <code>robots.txt</code> est respecté. Une entreprise qui souhaite qu'une
-          adresse soit retirée peut le demander à l'équipe du projet.</p>
+          de l'entreprise, et son fichier <code>robots.txt</code> est respecté. Pour chaque entreprise, la plateforme
+          garde son nom, sa ville, son activité et son site ; ces informations viennent du registre public et des sites
+          eux-mêmes. Une entreprise qui souhaite qu'une adresse soit retirée peut le demander à l'équipe du projet,
+          et le bouton « adresse invalide » de la liste la signale aussi.</p>
       </section>
 
       <section class="panel">
@@ -66,12 +73,13 @@ import { RouterLink } from '@angular/router';
             via data.gouv.fr et l'API Sirene, sous <strong>Licence Ouverte 2.0</strong> (Etalab). Seules les entreprises
             dont les données sont publiques sont utilisées ; les entrepreneurs individuels sont exclus.</li>
           <li><strong>Table NAF 2025 – NAF rév. 2</strong> : INSEE, Licence Ouverte 2.0.</li>
+          <li><strong>Recherche d'entreprises</strong> (api.gouv.fr) : données publiques du registre, pour la fiche d'une entreprise.</li>
           <li><strong>Wikidata</strong> (sites officiels, entreprises à l'étranger) : données sous licence CC0.</li>
           <li>Les <strong>sites des entreprises</strong>, pour les seules adresses de candidature qu'elles y publient.</li>
         </ul>
       </section>
 
-      <p class="small muted"><a routerLink="/profil">Retour à la plateforme</a></p>
+      <p class="small muted"><a routerLink="/profil">Retour à la plateforme</a> · dernière mise à jour : 15 décembre 2026</p>
     </div>`,
   styles: [`
     .narrow { max-width: 860px; }

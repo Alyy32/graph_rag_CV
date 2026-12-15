@@ -4518,5 +4518,41 @@
  "Supprimer mon profil": {
   "en": "Delete my profile",
   "ar": "حذف ملفي الشخصي"
+ },
+ "(Gmail, Outlook ou une autre boîte) : l'accès est gardé": {
+  "en": "(Gmail, Outlook or another mailbox): access is stored",
+  "ar": "(Gmail، Outlook أو صندوق بريد آخر): يتم الاحتفاظ بالوصول"
+ },
+ "(api.gouv.fr) : données publiques du registre, pour la fiche d'une entreprise.": {
+  "en": "(api.gouv.fr): public registry data, for a company profile.",
+  "ar": "(api.gouv.fr): بيانات السجل العام، لملف شركة."
+ },
+ "(jusqu'à 20), avec la photo si tu en ajoutes une. Ta photo de profil est aussi gardée dans ton profil et placée dans tes CV ; tu peux la retirer à tout moment.": {
+  "en": "(up to 20), with the photo if you add one. Your profile photo is also kept in your profile and placed in your CVs; you can remove it at any time.",
+  "ar": "(حتى 20)، مع الصورة إذا أضفت واحدة. صورتك الشخصية محفوظة أيضًا في ملفك وتوضع في سيرك الذاتية؛ يمكنك إزالتها في أي وقت."
+ },
+ "Recherche d'entreprises": {
+  "en": "Company search",
+  "ar": "البحث عن شركات"
+ },
+ "Ta boîte mail, si tu la connectes": {
+  "en": "Your mailbox, if you connect it",
+  "ar": "صندوق بريدك، إذا قمت بتوصيله"
+ },
+ "chiffré": {
+  "en": "encrypted",
+  "ar": "مشفّر"
+ },
+ "est respecté. Pour chaque entreprise, la plateforme garde son nom, sa ville, son activité et son site ; ces informations viennent du registre public et des sites eux-mêmes. Une entreprise qui souhaite qu'une adresse soit retirée peut le demander à l'équipe du projet, et le bouton « adresse invalide » de la liste la signale aussi.": {
+  "en": "is respected. For each company, the platform keeps its name, city, activity, and website; this information comes from the public registry and the sites themselves. A company that wants an address removed can request it from the project team, and the \"invalid address\" button in the list flags it as well.",
+  "ar": "يتم احترامه. بالنسبة لكل شركة، تحتفظ المنصة باسمها ومدينتها ونشاطها وموقعها الإلكتروني؛ هذه المعلومات تأتي من السجل العام والمواقع نفسها. الشركة التي ترغب في سحب عنوان يمكنها طلب ذلك من فريق المشروع، ويشير زر «عنوان غير صالح» في القائمة إليه أيضًا."
+ },
+ "et ne sert qu'à envoyer tes candidatures depuis ton adresse et à lire les échanges avec les entreprises auxquelles tu as écrit. La plateforme n'affiche que ces échanges et ne lit pas le reste de ta boîte. Tu peux la déconnecter à tout moment dans la Messagerie : l'accès est alors effacé.": {
+  "en": "and is only used to send your applications from your address and read exchanges with companies you've written to. The platform only displays these exchanges and does not read the rest of your mailbox. You can disconnect it at any time in the Mailbox: access is then deleted.",
+  "ar": "ويستخدم فقط لإرسال طلباتك من عنوانك وقراءة المراسلات مع الشركات التي راسلتها. المنصة تعرض هذه المراسلات فقط ولا تقرأ باقي صندوق بريدك. يمكنك فصله في أي وقت في البريد: يتم حينئذٍ حذف الوصول."
+ },
+ "· dernière mise à jour : 15 décembre 2026": {
+  "en": "· last updated: December 15, 2026",
+  "ar": "· آخر تحديث: 15 ديسمبر 2026"
  }
 }

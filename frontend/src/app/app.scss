@@ -112,7 +112,7 @@
 .open .cv-pill, .open .links { max-height: 200px; }
 
 /* the page, beside the rail */
-.content { margin-left: 112px; min-height: 100vh; }
+.content { margin-left: 112px; min-height: 100vh; padding-bottom: 96px; }   /* room under the page for the copilot button */
 .banner { display: flex; align-items: center; gap: 10px; padding: 10px 24px; margin: 14px 24px 0; border-radius: 10px;
   border: 1px solid var(--rule); background: var(--card-bg); }
 .banner.warn { background: var(--warn-bg); color: var(--warn); }

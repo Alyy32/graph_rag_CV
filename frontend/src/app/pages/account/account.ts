@@ -32,7 +32,7 @@ import { MailStatus } from '../../core/models';
   <section class="panel photo-panel">
     <div class="photo-box" [class.empty]="!auth.photo()">
       @if (auth.photo()) { <img [src]="auth.photo()" alt="Ta photo de profil"> }
-      @else { <span class="initial">{{ initial() }}</span> }
+      @else { <mat-icon class="person">person</mat-icon> }
     </div>
     <div class="photo-text">
       <h2>Photo de profil</h2>
@@ -124,11 +124,11 @@ import { MailStatus } from '../../core/models';
     h2 { display: flex; align-items: center; gap: 8px; font-family: var(--display); font-size: 18px; margin: 0 0 12px; }
     h2 mat-icon { color: var(--signal); }
     .photo-panel { display: flex; gap: 24px; align-items: center; }
-    .photo-box { flex: none; width: 128px; height: 128px; border-radius: 50%; overflow: hidden; display: grid; place-items: center;
+    .photo-box { flex: none; box-sizing: border-box; width: 128px; min-width: 128px; height: 128px; min-height: 128px; aspect-ratio: 1 / 1; border-radius: 50%; overflow: hidden; display: grid; place-items: center;
       border: 3px solid var(--card-bg); box-shadow: 0 0 0 2px var(--signal), 5px 5px 0 color-mix(in srgb, var(--signal) 35%, transparent);
       background: color-mix(in srgb, var(--signal) 14%, var(--card-bg)); }
     .photo-box img { width: 100%; height: 100%; object-fit: cover; }
-    .initial { font-family: var(--display); font-size: 44px; color: var(--signal-text); }
+    .person { font-size: 56px; width: 56px; height: 56px; color: var(--signal-text); }
     .photo-text h2 { margin-bottom: 6px; }
     .photo-text p { margin: 0 0 12px; color: var(--ink-soft); max-width: 520px; }
     .acts, .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -170,8 +170,6 @@ export class AccountPage {
   constructor() {
     this.api.mailStatus().subscribe({ next: s => this.mail.set(s), error: () => {} });
   }
-
-  protected initial() { return (this.auth.user()?.name || this.auth.user()?.email || '?')[0].toUpperCase(); }
 
   private done(message: string) { this.busy.set(false); this.snack.open(message, undefined, { duration: 3500 }); }
   private failed(e: unknown) { this.busy.set(false); this.snack.open(errorText(e), 'OK', { duration: 6000 }); }

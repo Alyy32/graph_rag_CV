@@ -58,7 +58,7 @@ interface HelpTurn { role: 'user' | 'assistant'; content: string; links?: HelpLi
       </section>
     }
     <button class="help-fab" [class.on]="open()" (click)="open.set(!open())" [attr.aria-label]="open() ? 'Fermer le copilote' : 'Ouvrir le copilote IA'">
-      @if (open()) { <mat-icon>close</mat-icon> } @else { <mat-icon class="spark" aria-hidden="true">rocket_launch</mat-icon> Copilote }
+      @if (open()) { <mat-icon>close</mat-icon> } @else { <mat-icon class="spark" aria-hidden="true">rocket_launch</mat-icon><span class="word">Copilote</span> }
     </button>
   `,
   styles: `
@@ -97,6 +97,11 @@ interface HelpTurn { role: 'user' | 'assistant'; content: string; links?: HelpLi
     .help-fab:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--signal); }
     .help-fab .spark { color: var(--signal); font-size: 20px; width: 20px; height: 20px; animation: twirl 4s ease-in-out infinite; }
     .help-fab.on { padding: 0 12px; }
+    /* closed: a round rocket, so it covers little of the page; the word comes back on wide screens */
+    .help-fab:not(.on) { width: 52px; height: 52px; padding: 0; justify-content: center; border-radius: 50%; }
+    .help-fab:not(.on) .word { display: none; }
+    @media (min-width: 900px) { .help-fab:not(.on) { width: auto; height: auto; padding: 10px 16px; border-radius: 8px; }
+      .help-fab:not(.on) .word { display: inline; } }
     @media (prefers-reduced-motion: reduce) { .help-panel, .turn, .spark { animation: none !important; } }
   `,
 })

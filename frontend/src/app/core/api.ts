@@ -1,6 +1,9 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, switchMap, takeWhile, timer } from 'rxjs';
+import { Observable, raceWith, switchMap, takeWhile, throwError, timer } from 'rxjs';
+
+/** A job the AI has not finished after this long is given up on: the student can ask again. */
+const SLOW_AFTER_MS = 240_000;
 
 import {
   AdvisorAnswer, Application, Catalogue, Company, Freshness, HelpAnswer, InterviewPrep, ApplicationsView, AppStatus, CompanyBatch, CompanyPartial,
@@ -191,13 +194,20 @@ export class Api {
       switchMap(job => timer(0, 1200).pipe(
         switchMap(() => this.http.get<Job<T, P>>(`${API}/jobs/${job.id}`)),
         takeWhile(state => state.status === 'running', true),
+        raceWith(timer(SLOW_AFTER_MS).pipe(switchMap(() => throwError(() => new SlowAnswer())))),
       )),
     );
   }
 }
 
 /** A sentence for the student out of whatever the server or network said. */
+/** The AI took too long: said as it is, with the advice to ask again. */
+export class SlowAnswer extends Error {
+  constructor() { super("L'IA met plus de temps que prévu. Relance la demande dans un instant."); }
+}
+
 export function errorText(error: unknown): string {
+  if (error instanceof Error) return error.message;
   if (error instanceof HttpErrorResponse) {
     if (error.status === 0) return "Le serveur ne répond pas. Lance l'API (python -m backend).";
     const detail = error.error?.detail;
