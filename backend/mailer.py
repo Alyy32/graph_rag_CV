@@ -1,4 +1,4 @@
-"""Sending e-mail from the platform: password resets, and applications from the mailbox.
+"""Sending e-mail from the platform: only the password-reset link.
 
 Any SMTP server works (free choices: a Gmail account with an app password, Brevo, Mailjet...),
 configured in .env:

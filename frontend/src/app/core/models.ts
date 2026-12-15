@@ -148,7 +148,6 @@ export interface Application {
   history: { date: string; status: AppStatus; note: string }[];
   follow_up_on: string | null; due: boolean; follow_up_mailto: string | null;
   mail?: { thread: string; message_id: string; subject: string; to: string; cv?: boolean; at?: string };
-  triage?: MailTriage & { at: string };
 }
 
 export interface ApplicationsView {
@@ -220,13 +219,3 @@ export interface ResumeReview {
   summary: string; scores: ReviewScore[]; suggestions: ReviewSuggestion[]; questions: ReviewQuestion[];
   dropped: number; coverage?: number | null; occupation?: string | null;
 }
-
-/** The student's own mailbox, connected to the platform (backend/mailbox.py). */
-export interface MailStatus { connected: boolean; provider: '' | 'gmail' | 'outlook' | 'imap'; address: string;
-  providers: { gmail: boolean; outlook: boolean; imap: boolean }; }
-export interface MailMessage { id: string; from: string; to?: string; subject: string; date: string; mine: boolean;
-  snippet: string; text?: string; files?: string[]; unread?: boolean; message_id?: string; loose?: boolean; }
-export interface MailThread { application: Application; messages: MailMessage[]; replied: boolean; unread: boolean; last: string; }
-export interface MailFix { id: string; before: string; after: string; why: string; kind: string; }
-export interface MailTriage { intent: 'entretien' | 'refus' | 'information' | 'offre' | 'accuse' | 'autre'; summary: string;
-  status: '' | 'entretien' | 'refus' | 'offre'; todo: string; reply: string; }

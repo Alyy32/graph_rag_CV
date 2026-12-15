@@ -30,7 +30,7 @@ export interface Scene {
 export function sceneFor(url: string): SceneName {
   const page = url.split(/[?#]/)[0].split('/')[1] ?? '';
   const map: Record<string, SceneName> = {
-    '': 'galaxy', connexion: 'blackhole', inscription: 'supernova', 'mot-de-passe-oublie': 'aurora', reinitialiser: 'aurora', messagerie: 'comet', profil: 'meteors', cv: 'comet',
+    '': 'galaxy', connexion: 'blackhole', inscription: 'supernova', 'mot-de-passe-oublie': 'aurora', reinitialiser: 'aurora', profil: 'meteors', cv: 'comet',
     competences: 'constellation', metiers: 'constellation', entreprises: 'warp', offres: 'warp',
     candidatures: 'ufo', conseiller: 'aurora',
   };

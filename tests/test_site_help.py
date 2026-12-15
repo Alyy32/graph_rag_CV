@@ -52,7 +52,3 @@ def test_a_career_question_is_sent_to_the_advisor():
     out = answer("Data analyst ou développeur ?", [], STATE,
                  FakeModel({"scope": "carriere", "message": "Je te conseille data analyst.", "links": []}))
     assert out["message"] == CAREER and out["links"] == [{"label": PAGES["conseiller"][1], "path": "/conseiller"}]
-
-
-def test_the_mailbox_is_a_page_the_copilot_knows():
-    assert "messagerie" in PAGES and "Outlook" in PAGES["messagerie"][2]

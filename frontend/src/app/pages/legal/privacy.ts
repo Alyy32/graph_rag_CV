@@ -23,10 +23,6 @@ import { RouterLink } from '@angular/router';
             sinon il reste dans ton navigateur. Un PDF déposé est lu puis supprimé du serveur aussitôt.</li>
           <li><strong>Tes CV de « Mes CV »</strong> (jusqu'à 20), avec la photo si tu en ajoutes une. Ta photo de profil
             est aussi gardée dans ton profil et placée dans tes CV ; tu peux la retirer à tout moment.</li>
-          <li><strong>Ta boîte mail, si tu la connectes</strong> (Gmail, Outlook ou une autre boîte) : l'accès est
-            gardé <em>chiffré</em> et ne sert qu'à envoyer tes candidatures depuis ton adresse et à lire les échanges
-            avec les entreprises auxquelles tu as écrit. La plateforme n'affiche que ces échanges et ne lit pas le reste
-            de ta boîte. Tu peux la déconnecter à tout moment dans la Messagerie : l'accès est alors effacé.</li>
           <li><strong>Tes candidatures suivies</strong>, les entreprises déjà proposées (pour ne pas te les reproposer),
             et un journal d'activité (type d'action et date) qui sert aux statistiques de la plateforme.</li>
         </ul>

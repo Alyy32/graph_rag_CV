@@ -8,7 +8,7 @@ const SLOW_AFTER_MS = 240_000;
 import {
   AdvisorAnswer, Application, Catalogue, Company, Freshness, HelpAnswer, InterviewPrep, ApplicationsView, AppStatus, CompanyBatch, CompanyPartial,
   CompanyRow, ExperienceResult, Health, InternshipOffer, Job, Letter, Metrics, Objective, OfferSearch, PdfResult,
-  FormatIssue, MailFix, MailMessage, MailStatus, MailThread, MailTriage, Resume, ResumeData, ResumeGraphContext, ResumeImport, ResumeList, ResumeProposal, ResumeRender, ResumeReview, SkillsReport,
+  FormatIssue, Resume, ResumeData, ResumeGraphContext, ResumeImport, ResumeList, ResumeProposal, ResumeRender, ResumeReview, SkillsReport,
   TargetOptions,
 } from './models';
 
@@ -150,29 +150,6 @@ export class Api {
            hasCv: boolean, targetJob: string) {
     return this.poll(this.http.post<Job<HelpAnswer>>(`${API}/help`,
       { question, history, page, has_cv: hasCv, target_job: targetJob }));
-  }
-  // ---------------------------------------------------------------- the mailbox
-  mailStatus() { return this.http.get<MailStatus>(`${API}/mail/status`); }
-  mailImap(address: string, password: string, imapHost = '', smtpHost = '', smtpPort = 0) {
-    return this.http.post<MailStatus>(`${API}/mail/imap`, { address, password, imap_host: imapHost, smtp_host: smtpHost, smtp_port: smtpPort });
-  }
-  mailDisconnect() { return this.http.post<MailStatus>(`${API}/mail/disconnect`, {}); }
-  mailMessage(ref: string) { return this.http.get<MailMessage>(`${API}/mail/message/${encodeURIComponent(ref)}`); }
-  mailInbox() { return this.poll(this.http.post<Job<{ threads: MailThread[] }>>(`${API}/mail/inbox`, {})); }
-  mailSend(company: object, targetJob: string, subject: string, body: string, resumeId = '', personalised = false) {
-    return this.http.post<Application>(`${API}/mail/send`, { company, target_job: targetJob, subject, body, resume_id: resumeId, personalised });
-  }
-  mailReply(key: string, body: string, followUp = false) {
-    return this.http.post<Application>(`${API}/mail/reply/${encodeURIComponent(key)}`, { body, follow_up: followUp });
-  }
-  mailComplete(text: string, company: string, targetJob: string, cvText: string, context = '') {
-    return this.poll(this.http.post<Job<{ continuation: string }>>(`${API}/mail/assist`, { mode: 'complete', text, company, target_job: targetJob, cv_text: cvText, context }));
-  }
-  mailFix(text: string, company: string, targetJob: string, cvText: string, context = '') {
-    return this.poll(this.http.post<Job<{ fixes: MailFix[] }>>(`${API}/mail/assist`, { mode: 'fix', text, company, target_job: targetJob, cv_text: cvText, context }));
-  }
-  mailTriage(key: string, text: string) {
-    return this.poll(this.http.post<Job<MailTriage>>(`${API}/mail/triage/${encodeURIComponent(key)}`, { text }));
   }
 
   reviewResume(data: ResumeData, targetJob: string) {
