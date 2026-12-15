@@ -174,9 +174,9 @@
 :host ::ng-deep .rail app-theme-toggle .toggle { width: 36px; height: 36px; }
 
 /* ---------------------------------------------------------------- Arabic: mirrored layout */
-:root[dir=rtl] .top-tools { right: auto; left: 16px; }
-:root[dir=rtl] app-site-help { left: 20px; right: auto; align-items: flex-start; }
-:root[dir=rtl] .orbit { width: 88px; align-self: flex-end; margin-right: 8px; margin-left: 0; }
-:root[dir=rtl] .orbit .path { left: auto; right: 0; }
-:root[dir=rtl] .planet { flex-direction: row-reverse; }
-:root[dir=rtl] .satellite { flex-direction: row-reverse; text-align: right; }
+:host-context([dir=rtl]) .top-tools { right: auto; left: 16px; }
+:host-context([dir=rtl]) app-site-help { left: 20px; right: auto; align-items: flex-start; }
+:host-context([dir=rtl]) .orbit { width: 88px; align-self: flex-end; margin-right: 8px; margin-left: 0; }
+:host-context([dir=rtl]) .orbit .path { left: auto; right: 0; }
+:host-context([dir=rtl]) .planet { flex-direction: row-reverse; }
+:host-context([dir=rtl]) .satellite { flex-direction: row-reverse; text-align: right; }
