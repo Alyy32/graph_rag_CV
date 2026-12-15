@@ -176,7 +176,7 @@
 /* ---------------------------------------------------------------- Arabic: mirrored layout */
 :host-context([dir=rtl]) .top-tools { right: auto; left: 16px; }
 :host-context([dir=rtl]) app-site-help { left: 20px; right: auto; align-items: flex-start; }
-:host-context([dir=rtl]) .orbit { width: 88px; align-self: flex-end; margin-right: 8px; margin-left: 0; }
+:host-context([dir=rtl]) .orbit { width: 88px; align-self: flex-end; margin-right: 0; margin-left: 0; }
 :host-context([dir=rtl]) .orbit .path { left: auto; right: 0; }
 :host-context([dir=rtl]) .planet { flex-direction: row-reverse; width: max-content;
   left: auto; right: calc(88px - var(--x) - 20px); }   /* the ball stays on its orbit point, the words go left */
