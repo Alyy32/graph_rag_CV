@@ -50,7 +50,7 @@ export interface InterviewData { id: string; name: string; targetJob: string; cv
           <ul>@for (t of p.tips; track t) { <li>{{ t }}</li> }</ul>
         }
         <p class="small muted">Les faits sur l'entreprise viennent de son site, les idées de réponse d'une ligne de ton CV
-          (citée) : rien n'est inventé.@if (p.dropped.length) { {{ p.dropped.length }} idée(s) écartée(s) car elles citaient
+          (citée).@if (p.dropped.length) { {{ p.dropped.length }} idée(s) écartée(s) car elles citaient
           un outil ou un nom absent de ton CV. }</p>
       }
     </mat-dialog-content>

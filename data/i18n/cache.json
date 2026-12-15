@@ -4414,5 +4414,89 @@
  "· connexion Google": {
   "en": "· Google sign-in",
   "ar": "· تسجيل الدخول عبر Google"
+ },
+ "03 — Tes sources": {
+  "en": "03 — Your sources",
+  "ar": "٠٣ — مصادرك"
+ },
+ "= l.max\" matTooltip=\"Dupliquer (à adapter pour un autre métier)\" aria-label=\"Dupliquer ce CV\">": {
+  "en": "= l.max\" matTooltip=\"Duplicate (to adapt for another job)\" aria-label=\"Duplicate this CV\">",
+  "ar": "= l.max\" matTooltip=\"نسخ (لتعديله لمهنة أخرى)\" aria-label=\"نسخ هذه السيرة الذاتية\">"
+ },
+ "Aucun CV dans ta liste. Pars de l'exemple ou d'un CV vide.": {
+  "en": "No CV in your list. Start from the example or a blank CV.",
+  "ar": "لا توجد سيرة ذاتية في قائمتك. ابدأ من المثال أو من سيرة ذاتية فارغة."
+ },
+ "Boîte mail": {
+  "en": "Mailbox",
+  "ar": "صندوق البريد"
+ },
+ "Dupliquer (à adapter pour un autre métier)": {
+  "en": "Duplicate (to adapt for another job)",
+  "ar": "نسخ (لتعديله لمهنة أخرى)"
+ },
+ "Dupliquer ce CV": {
+  "en": "Duplicate this CV",
+  "ar": "نسخ هذه السيرة الذاتية"
+ },
+ "Dépose ton CV une fois : il sert à tout le reste — tes compétences, les entreprises où postuler, tes lettres. Chaque résultat dit d'où il vient.": {
+  "en": "Upload your CV once: it powers everything else — your skills, where to apply, your letters. Every result tells you where it came from.",
+  "ar": "ارفع سيرتك الذاتية مرة واحدة: فهي تغذي كل شيء آخر — مهاراتك، أين تتقدّم، رسائلك. كل نتيجة تخبرك من أين أتت."
+ },
+ "Guide du site": {
+  "en": "Site guide",
+  "ar": "دليل الموقع"
+ },
+ "L'exemple": {
+  "en": "The example",
+  "ar": "المثال"
+ },
+ "Les faits sur l'entreprise viennent de son site, les idées de réponse d'une ligne de ton CV (citée).": {
+  "en": "Company facts come from its website, answer ideas from a line of your CV (cited).",
+  "ar": "معلومات الشركة مأخوذة من موقعها، وأفكار الردود من سطر في سيرتك الذاتية (مُشار إليه)."
+ },
+ "Liste de mes CV": {
+  "en": "My CV list",
+  "ar": "قائمة سيرتي الذاتية"
+ },
+ "Modifier ce CV": {
+  "en": "Edit this CV",
+  "ar": "تعديل هذه السيرة الذاتية"
+ },
+ "Ouvre un CV : je le relis ligne par ligne, je note chaque section et je te propose une meilleure version de chaque ligne. Tu acceptes ce qui te plaît.": {
+  "en": "Open a CV: I'll re-read it line by line, note each section, and suggest a better version of each line. You accept what you like.",
+  "ar": "افتح سيرة ذاتية: سأعيد قراءتها سطراً بسطر، وأدوّن كل قسم، وأقترح نسخة أفضل لكل سطر. أنت تقبل ما يعجبك."
+ },
+ "Supprimer ?": {
+  "en": "Delete?",
+  "ar": "حذف؟"
+ },
+ "Supprimer ce CV": {
+  "en": "Delete this CV",
+  "ar": "حذف هذه السيرة الذاتية"
+ },
+ "Tes sources": {
+  "en": "Your sources",
+  "ar": "مصادرك"
+ },
+ "Un agent appuyé sur un modèle de langage. Il lit ton CV, compare tes compétences au métier que tu vises et cherche des entreprises dans le graphe. Sous chaque réponse, l'audit montre ce qu'il a consulté.": {
+  "en": "An agent powered by a language model. It reads your CV, compares your skills to the job you target, and searches companies in the graph. Under each answer, the audit shows what it consulted.",
+  "ar": "وكيل مدعوم بنموذج لغوي. يقرأ سيرتك الذاتية، يقارن مهاراتك بالمهنة التي تستهدفها، ويبحث عن الشركات في الرسم البياني. تحت كل إجابة، يظهر التدقيق ما تم الاطلاع عليه."
+ },
+ "Un petit astronaute triste": {
+  "en": "A sad little astronaut",
+  "ar": "رائد فضاء صغير حزين"
+ },
+ "Vérification de chaque proposition": {
+  "en": "Verification of each suggestion",
+  "ar": "التحقق من كل اقتراح"
+ },
+ "modifié le {}": {
+  "en": "modified on {}",
+  "ar": "تم التعديل في {}"
+ },
+ "à tes côtés.": {
+  "en": "by your side.",
+  "ar": "إلى جانبك."
  }
 }

@@ -4,7 +4,7 @@
       <span class="step-label">Étape 1 sur 4</span>
       <h1>Ton CV et le métier que tu vises</h1>
       <p>Dépose ton CV une fois : il sert à tout le reste — tes compétences, les entreprises où postuler, tes lettres.
-        Chaque résultat dit d'où il vient : rien n'est inventé.</p>
+        Chaque résultat dit d'où il vient.</p>
     </div>
   </header>
   <app-section-tabs [tabs]="tabs" />
@@ -90,6 +90,9 @@
     }
   </div>
 
-  <a class="to-account" routerLink="/compte"><mat-icon>manage_accounts</mat-icon>
-    Ton compte : photo de profil (placée dans tes CV), mot de passe, données</a>
+  <div class="keep">
+    <mat-slide-toggle [checked]="!!auth.user()?.keep_cv" (change)="setKeepCv($event.checked)">
+      Garder mon CV dans mon compte</mat-slide-toggle>
+    <span class="small muted">{{ auth.user()?.keep_cv ? 'Tu le retrouves sur tous tes appareils.' : 'Il reste seulement dans ce navigateur.' }}</span>
+  </div>
 </div>

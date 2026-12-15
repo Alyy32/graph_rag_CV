@@ -46,7 +46,7 @@ export class ReviewPanel {
 
   /** What the reviewer is doing, while it reads (shown in turn). */
   private readonly phases = ['Lecture de ton CV, ligne par ligne', 'Comparaison avec les compétences du métier visé',
-    'Recherche du verbe, de l’outil et du résultat de chaque ligne', 'Vérification : rien d’inventé'];
+    'Recherche du verbe, de l’outil et du résultat de chaque ligne', 'Vérification de chaque proposition'];
   private phaseTimer?: ReturnType<typeof setInterval>;
 
   protected readonly stale = computed(() => !!this.review() && this.edits() !== this.basisEdits);

@@ -34,4 +34,4 @@
 .account .danger { padding-top: 12px; margin-top: 16px; border-top: 1px solid var(--mat-sys-outline-variant); }
 .account .delete { color: var(--bad); }
 
-.to-account { display: inline-flex; align-items: center; gap: 8px; margin-top: 28px; color: var(--signal-text); font-size: 14px; }
+.keep { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 28px; }

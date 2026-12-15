@@ -32,7 +32,6 @@ export class ProfilePage {
   protected readonly auth = inject(Auth);
   private sync = inject(AccountSync);
   private router = inject(Router);
-  protected readonly confirmDelete = signal(false);
 
   protected setKeepCv(keep: boolean) {
     this.sync.setKeepCv(keep).subscribe({
@@ -45,13 +44,6 @@ export class ProfilePage {
     });
   }
 
-  protected deleteAccount() {
-    if (!this.confirmDelete()) { this.confirmDelete.set(true); return; }
-    this.auth.deleteAccount().subscribe({
-      next: () => { this.sync.forget(); this.router.navigate(['/inscription']); },
-      error: e => this.snack.open(errorText(e), 'OK', { duration: 6000 }),
-    });
-  }
 
   protected readonly reading = signal(false);
   protected readonly note = signal('');

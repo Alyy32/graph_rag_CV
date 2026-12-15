@@ -145,7 +145,7 @@ export class CopilotBar {
         if (this.scouted()) return this.scouted()!;
         return {
           text: 'Ouvre un CV : je le relis ligne par ligne, je note chaque section et je te propose une meilleure version '
-            + 'de chaque ligne — sans rien inventer. Tu acceptes ce qui te plaît.',
+            + 'de chaque ligne. Tu acceptes ce qui te plaît.',
           ask: { label: 'Comment créer mon CV sans fichier ?', go: ask('Comment créer mon CV sans fichier ?') } };
       case 'competences': case 'metiers': {
         if (!p.ready()) return {

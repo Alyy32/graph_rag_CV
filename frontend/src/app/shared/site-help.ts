@@ -22,7 +22,7 @@ interface HelpTurn { role: 'user' | 'assistant'; content: string; links?: HelpLi
     @if (open()) {
       <section class="help-panel" role="dialog" aria-label="Copilote IA">
         <header>
-          <mat-icon class="spark" aria-hidden="true">rocket_launch</mat-icon><span class="title"><strong>Ton copilote</strong><small>Guide du site · rien d'inventé</small></span>
+          <mat-icon class="spark" aria-hidden="true">rocket_launch</mat-icon><span class="title"><strong>Ton copilote</strong><small>Guide du site</small></span>
           <button mat-icon-button (click)="open.set(false)" aria-label="Fermer"><mat-icon>close</mat-icon></button>
         </header>
         <div class="turns">

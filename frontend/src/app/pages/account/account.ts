@@ -2,7 +2,6 @@ import { DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
-import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
 
@@ -10,7 +9,6 @@ import { AccountSync } from '../../core/account-sync';
 import { Api, errorText } from '../../core/api';
 import { Auth } from '../../core/auth';
 import { MailStatus } from '../../core/models';
-import { Profile } from '../../core/profile';
 
 /**
  * Mon compte: who the student is on the platform. The profile photo goes into their CVs by itself
@@ -19,7 +17,7 @@ import { Profile } from '../../core/profile';
  */
 @Component({
   selector: 'app-account',
-  imports: [DatePipe, FormsModule, MatIconModule, MatSlideToggleModule, RouterLink],
+  imports: [DatePipe, FormsModule, MatIconModule, RouterLink],
   template: `
 <div class="page narrow">
   <header class="page-head">
@@ -98,24 +96,11 @@ import { Profile } from '../../core/profile';
 
   <!-- mailbox and data -->
   <section class="panel">
-    <h2><mat-icon>forward_to_inbox</mat-icon> Boîte mail et données</h2>
+    <h2><mat-icon>forward_to_inbox</mat-icon> Boîte mail</h2>
     <div class="row">
       <span>{{ mail()?.connected ? 'Boîte connectée : ' + mail()!.address : 'Aucune boîte connectée' }}</span>
       <span class="spacer"></span>
       <a routerLink="/messagerie" class="plain"><mat-icon>settings</mat-icon> Gérer dans la Messagerie</a>
-    </div>
-    @if (profile.hasCv()) {
-      <div class="row">
-        <span class="small"><mat-icon class="tiny">description</mat-icon> CV analysé : {{ profile.fileName() || 'CV collé' }}
-          @if (profile.targetJob()) { · {{ profile.targetJob() }} }</span>
-        <span class="spacer"></span>
-        <a routerLink="/profil" class="plain"><mat-icon>edit</mat-icon> Mon CV</a>
-      </div>
-    }
-    <div class="row">
-      <mat-slide-toggle [checked]="!!auth.user()?.keep_cv" (change)="setKeepCv($event.checked)">
-        Garder mon CV dans mon compte</mat-slide-toggle>
-      <span class="small muted">{{ auth.user()?.keep_cv ? 'Tu le retrouves sur tous tes appareils.' : 'Il reste seulement dans ce navigateur.' }}</span>
     </div>
   </section>
 
@@ -128,6 +113,10 @@ import { Profile } from '../../core/profile';
       <mat-icon>delete_forever</mat-icon> {{ confirmDelete() ? 'Oui, tout supprimer définitivement' : 'Supprimer mon compte' }}</button>
     @if (confirmDelete()) { <button type="button" class="plain" (click)="confirmDelete.set(false)">Annuler</button> }
   </section>
+
+  <p class="foot small muted">
+    <a routerLink="/confidentialite">Sources et confidentialité</a> · <a routerLink="/performances">Pour le jury : chiffres et fonctionnement</a>
+  </p>
 </div>`,
   styles: `
     .page.narrow { max-width: 820px; }
@@ -157,6 +146,8 @@ import { Profile } from '../../core/profile';
     .plain.bad { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 40%, transparent); }
     .go mat-icon, .plain mat-icon { font-size: 18px; width: 18px; height: 18px; }
     mat-icon.tiny { font-size: 15px; width: 15px; height: 15px; vertical-align: -3px; }
+    .foot { text-align: center; margin-top: 24px; }
+    .foot a { color: var(--ink-soft); }
     .danger { border-color: color-mix(in srgb, var(--bad) 35%, var(--rule)); }
     .danger h2 mat-icon { color: var(--bad); }
     @media (max-width: 640px) { .photo-panel { flex-direction: column; text-align: center; } .acts { justify-content: center; } .pw { grid-template-columns: 1fr; } }
@@ -164,7 +155,6 @@ import { Profile } from '../../core/profile';
 })
 export class AccountPage {
   protected readonly auth = inject(Auth);
-  protected readonly profile = inject(Profile);
   private api = inject(Api);
   private sync = inject(AccountSync);
   private router = inject(Router);
@@ -226,16 +216,6 @@ export class AccountPage {
     });
   }
 
-  protected setKeepCv(keep: boolean) {
-    this.sync.setKeepCv(keep).subscribe({
-      next: () => {
-        const user = this.auth.user();
-        if (user) this.auth.user.set({ ...user, keep_cv: keep });
-        this.snack.open(keep ? 'Ton CV est gardé dans ton compte.' : 'Ton CV a été retiré de ton compte.', undefined, { duration: 3500 });
-      },
-      error: e => this.snack.open(errorText(e), 'OK', { duration: 6000 }),
-    });
-  }
 
   protected deleteAccount() {
     if (!this.confirmDelete()) { this.confirmDelete.set(true); return; }

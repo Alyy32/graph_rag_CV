@@ -4,7 +4,7 @@
       <h1>Ton conseiller</h1>
       <p>Un agent appuyé sur un modèle de langage. Il lit ton CV, compare tes compétences au métier
         que tu vises et cherche des entreprises dans le graphe. Sous chaque réponse, l'audit montre
-        ce qu'il a consulté et vérifie qu'il n'a rien inventé.</p>
+        ce qu'il a consulté.</p>
     </div>
     @if (profile.chat().length) { <button mat-button (click)="clear()"><mat-icon>delete_sweep</mat-icon> Nouvelle conversation</button> }
   </header>
@@ -37,7 +37,6 @@
                     @if (a.audit.invented.length || a.audit.invented_contacts.length) {
                       <span class="chip bad"><mat-icon>gpp_bad</mat-icon> À vérifier</span>
                     } @else {
-                      <span class="chip ok"><mat-icon>verified</mat-icon> Rien d'inventé</span>
                     }
                     <span class="small muted">{{ a.audit.seconds }} s · {{ a.audit.tools.length }} outil(s) · voir l'audit</span>
                   </summary>
