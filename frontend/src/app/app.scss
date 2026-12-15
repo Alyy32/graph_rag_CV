@@ -178,5 +178,11 @@
 :host-context([dir=rtl]) app-site-help { left: 20px; right: auto; align-items: flex-start; }
 :host-context([dir=rtl]) .orbit { width: 88px; align-self: flex-end; margin-right: 8px; margin-left: 0; }
 :host-context([dir=rtl]) .orbit .path { left: auto; right: 0; }
-:host-context([dir=rtl]) .planet { flex-direction: row-reverse; }
+:host-context([dir=rtl]) .planet { flex-direction: row-reverse; width: max-content;
+  left: auto; right: calc(88px - var(--x) - 20px); }   /* the ball stays on its orbit point, the words go left */
+:host-context([dir=rtl]) .planet .badge { left: auto; right: 26px; }
 :host-context([dir=rtl]) .satellite { flex-direction: row-reverse; text-align: right; }
+/* the logo, the profile and its buttons sit on the right too, words on the left */
+:host-context([dir=rtl]) .logo { flex-direction: row-reverse; }
+:host-context([dir=rtl]) .who { flex-direction: row-reverse; padding-left: 0; padding-right: 7px; }
+:host-context([dir=rtl]) .open .tools { justify-content: flex-end; padding-left: 0; padding-right: 2px; }
