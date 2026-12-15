@@ -4,7 +4,7 @@ import { ease, rgba } from './cinema';
 /**
  * The nine shots of the page transitions (the engine is cinema.ts). Each page has its own:
  *   home → galaxy · its sections → aurora · sign-in → black hole · sign-up → supernova
- *   Mon CV → meteor shower · Mes CV → comet · Mes atouts → constellation
+ *   Mon CV → meteor shower · Mes CV → comet · Mes compétences → constellation
  *   Où postuler / offres → hyperspace · candidatures → flying saucer · conseiller → aurora
  *   any other page → supernova.
  * Colours follow the theme: ink, orange and gold on paper; cream, gold and violet glowing on the night.
@@ -392,7 +392,7 @@ const supernova: Scene = {
   },
 };
 
-// ================================================================== 7. constellation (Mes atouts)
+// ================================================================== 7. constellation (Mes compétences)
 interface Node { x: number; y: number; links: number[] }
 function drawSky(s: Stage, glowK: number, linkK: number, alpha: number) {
   const nodes = s.memo['nodes'] as Node[], c = s.top, p = T(s);

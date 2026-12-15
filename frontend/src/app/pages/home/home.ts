@@ -33,7 +33,7 @@ export class HomePage {
   protected readonly steps = [
     { title: 'Ton CV', stage: 'Décollage', x: 70, y: 330, lx: 18, ly: 34,
       text: 'Dépose ton PDF ou colle le texte. Pas encore de CV ? Raconte ton parcours à voix haute : la plateforme le met en forme.' },
-    { title: 'Tes atouts', stage: 'Navigation', x: 190, y: 205, lx: -116, ly: -4,
+    { title: 'Tes compétences', stage: 'Navigation', x: 190, y: 205, lx: -116, ly: -4,
       text: 'Tes compétences comparées au métier que tu vises : ce que tu as, ce que ton expérience prouve, ce qui manque encore.' },
     { title: 'Où postuler', stage: 'Destinations', x: 318, y: 262, lx: 18, ly: 30,
       text: 'Les entreprises de ton domaine, les plus proches d\'abord, en liste ou sur une carte, avec leur adresse de candidature.' },

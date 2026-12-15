@@ -10,3 +10,4 @@ typst==0.15.2          # PDF of the CVs (one recommended format)
 duckdb==2.0.1          # our SIRENE base (data/external/sirene/), read from disk
 pyproj==3.8.0          # Lambert-93 -> GPS for the nightly INSEE changes
 pyarrow==26.0.1        # writes the changes file
+cryptography==50.0.2   # the mailboxes' tokens and app passwords, encrypted (backend/mailbox.py)

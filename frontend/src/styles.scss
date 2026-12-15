@@ -269,7 +269,21 @@ h1 em, h2 em { font-style: normal; color: var(--signal); font-weight: inherit; }
 
 /* small things */
 .chip { border-radius: 4px; border-color: var(--rule); background: color-mix(in srgb, var(--card-bg) 70%, transparent); }
-.notice { border-radius: 6px; }
+/* notices in the platform's own look: a paper card, a coloured bar on the left, ink text */
+.notice { align-items: center; border-radius: 6px; padding: 11px 14px; font-size: 14px; line-height: 1.45;
+  background: var(--card-bg); color: var(--ink); border: 1px solid var(--rule); border-left: 3px solid var(--ink-soft); }
+.notice mat-icon { color: var(--ink-soft); font-size: 20px; width: 20px; height: 20px; }
+.notice.bad { color: var(--ink); background: color-mix(in srgb, var(--signal) 7%, var(--card-bg)); border-left-color: var(--signal);
+  animation: notice-nudge .42s cubic-bezier(.36, .07, .19, .97) both; }
+.notice.bad mat-icon { color: var(--signal); }
+.notice.warn { color: var(--ink); background: color-mix(in srgb, #d9a441 9%, var(--card-bg)); border-left-color: #d9a441; }
+.notice.warn mat-icon { color: #b8862b; }
+.notice.ok { color: var(--ink); background: color-mix(in srgb, var(--ok) 7%, var(--card-bg)); border-left-color: var(--ok); }
+.notice.ok mat-icon { color: var(--ok); }
+.notice .lbl { display: block; font-family: var(--mono); font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--signal-text); margin-bottom: 2px; }
+@keyframes notice-nudge { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+@media (prefers-reduced-motion: reduce) { .notice.bad { animation: none; } }
 .mat-mdc-dialog-surface { border: 1px solid var(--rule); box-shadow: 8px 8px 0 rgba(0, 0, 0, .14) !important;
   background-image: linear-gradient(var(--signal), var(--signal)); background-size: 100% 3px; background-repeat: no-repeat; }
 .mat-mdc-dialog-title { font-family: var(--display) !important; }
@@ -295,3 +309,9 @@ h1 em, h2 em { font-style: normal; color: var(--signal); font-weight: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .page h1, .page .panel, .page .kpi, .step-label::before { animation: none; }
 }
+
+/* ---------------------------------------------------------------- lighter pages
+   The copilot bar says what the page is for and what to do: the paragraph under the title
+   said it a second time. It stays where there is no copilot (admin, legal, jury pages). */
+main.content:has(app-copilot-bar aside) .page-head p { display: none; }
+.page-head { margin-bottom: 14px; }

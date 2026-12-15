@@ -29,9 +29,9 @@ PAGES = {
                   "tous les champs, les liens et l'espacement, va chercher les projets des autres CV et de GitHub, "
                   "construit un CV vide à partir de ce que l'étudiant raconte (bouton micro pour parler), "
                   "et refuse ce qui n'est ni dans le CV ni dans ce que l'étudiant a dit."),
-    "metiers": ("/metiers", "Étape 2 · Mes atouts (expériences en métiers)",
+    "metiers": ("/metiers", "Étape 2 · Mes compétences (expériences en métiers)",
                 "Onglet de l'étape 2. Chaque expérience du CV reliée à un métier du référentiel européen ESCO (3 039 métiers)."),
-    "competences": ("/competences", "Étape 2 · Mes atouts (compétences et manques)",
+    "competences": ("/competences", "Étape 2 · Mes compétences (ce que tu as, ce qui manque)",
                     "Étape 2 du menu. Les compétences du CV comparées aux compétences essentielles du métier visé : couvertes, "
                     "déduites de l'expérience (avec la phrase qui le prouve) et à acquérir. Bouton Analyser."),
     "conseiller": ("/conseiller", "Conseiller",

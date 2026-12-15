@@ -1,4 +1,4 @@
-@if (auth.user()) {
+@if (auth.user() && inApp()) {
 <div class="shell" [class.open]="railOpen()">
   <!-- the rail: the four steps are planets on an orbit, a rocket sits by the one you are on -->
   <nav class="rail" aria-label="Ton parcours" (mouseenter)="railOpen.set(true)" (mouseleave)="railOpen.set(false)"
@@ -67,7 +67,7 @@
     } @else if (status.health()?.loading) {
       <div class="banner"><mat-icon>hourglass_top</mat-icon>
         Chargement des modèles (environ 20 s la première fois)…</div>
-    } @else if (status.health() && !graphOk()) {
+    } @else if (status.health() && !graphOk() && auth.isAdmin()) {
       <div class="banner warn"><mat-icon>warning</mat-icon>
         Neo4j ne répond pas : lance Neo4j Desktop. En attendant, l'écart de compétences est approximatif et les entreprises indisponibles.</div>
     }

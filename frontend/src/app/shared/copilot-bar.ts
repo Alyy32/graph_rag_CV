@@ -40,23 +40,24 @@ interface Guidance {
     }`,
   styles: `
     :host { display: block; }
-    .bar { position: relative; display: flex; gap: 14px; align-items: flex-start; max-width: 1180px; margin: 18px auto 0; box-sizing: border-box;
-      padding: 14px 44px 14px 16px; border-radius: 8px; border: 1px solid var(--rule); border-left: 4px solid var(--signal);
+    .bar { position: relative; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; max-width: 1180px; margin: 16px auto 0; box-sizing: border-box;
+      padding: 10px 40px 10px 12px; border-radius: 8px; border: 1px solid var(--rule); border-left: 4px solid var(--signal);
       background: var(--card-bg); box-shadow: var(--card-shadow); animation: bar-in .5s cubic-bezier(.22, 1, .36, 1); }
     @media (min-width: 721px) { .bar { margin-inline: 24px; } }
     @media (min-width: 1229px) { .bar { margin-inline: auto; } }
     @keyframes bar-in { from { opacity: 0; transform: translateY(-8px); } }
-    .avatar { flex: none; width: 36px; height: 36px; border-radius: 8px; display: grid; place-items: center;
+    .avatar { flex: none; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center;
       background: var(--ink); color: var(--signal); animation: think 3.2s ease-in-out infinite; }
     @keyframes think { 50% { transform: rotate(20deg) scale(1.08); } }
-    .body { flex: 1; min-width: 0; }
-    .who { display: block; font-family: var(--mono); font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--signal-text); }
+    .body { flex: 1; min-width: 260px; display: flex; align-items: center; gap: 6px 16px; flex-wrap: wrap; }
+    .body p { flex: 1 1 380px; font-size: 14px; }
+    .who { display: none; font-family: var(--mono); font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--signal-text); }
     p { margin: 3px 0 0; color: var(--ink); line-height: 1.5; }
     .caret { display: inline-block; width: 7px; height: 1em; margin-left: 2px; vertical-align: -2px; background: var(--signal);
       animation: blink .8s steps(1) infinite; }
     .caret.done { animation: blink .8s steps(1) 3 forwards; }
     @keyframes blink { 50% { opacity: 0; } }
-    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; opacity: 0; transform: translateY(4px); transition: opacity .4s, transform .4s; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 0; opacity: 0; transform: translateY(4px); transition: opacity .4s, transform .4s; }
     .actions.show { opacity: 1; transform: none; }
     .actions button { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 6px; cursor: pointer; font: inherit;
       font-size: 13px; font-weight: 600; transition: transform .12s, box-shadow .12s; }
@@ -107,7 +108,7 @@ export class CopilotBar {
         return {
           text: `Ton cap est fixé : ${job}. Je peux relire ton CV ligne par ligne comme un recruteur, ou te montrer ce que `
             + 'tu as déjà et ce qui te manque.',
-          action: { label: 'Voir mes atouts', icon: 'arrow_forward', go: go('/competences') },
+          action: { label: 'Voir mes compétences', icon: 'arrow_forward', go: go('/competences') },
           ask: { label: 'Faire relire mon CV', go: go('/cv') } };
       case 'cv':
         if (this.url().split('/').length > 2) return null;          // the editor has its own review
@@ -117,7 +118,7 @@ export class CopilotBar {
           ask: { label: 'Comment créer mon CV sans fichier ?', go: ask('Comment créer mon CV sans fichier ?') } };
       case 'competences': case 'metiers': {
         if (!p.ready()) return {
-          text: 'Pour mesurer tes atouts, il me faut ton CV et le métier que tu vises.',
+          text: 'Pour mesurer tes compétences, il me faut ton CV et le métier que tu vises.',
           action: { label: 'Compléter mon profil', icon: 'arrow_back', go: go('/profil') } };
         const gap = p.skills()?.gap;
         if (gap) return {

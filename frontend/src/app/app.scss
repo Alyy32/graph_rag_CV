@@ -14,7 +14,9 @@
   box-shadow: 0 18px 50px -18px rgba(9, 17, 31, .7), 5px 5px 0 color-mix(in srgb, var(--signal) 45%, transparent);
   border: 1px solid rgba(239, 229, 210, .1);
   transition: width .45s cubic-bezier(.22, 1.2, .36, 1), box-shadow .3s;
+  animation: rail-in .7s cubic-bezier(.22, 1.2, .36, 1) .15s both;     /* docks once the page has landed */
 }
+@keyframes rail-in { from { transform: translateX(calc(-100% - 30px)); opacity: 0; } }
 .rail::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .55;
   background: var(--stars-dark) 0 0 / 420px 420px; }
 .rail > * { position: relative; }
@@ -132,5 +134,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .rail { animation: none; }
   .rail, .rl, .rocket, .orbiter, .orbiter mat-icon, .planet .body::before { transition: none; animation: none; }
 }

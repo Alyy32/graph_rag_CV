@@ -23,7 +23,7 @@ import { AUTH_BACK, AUTH_BRAND } from './login';
           <h2>Mot de passe oublié</h2>
           @if (!sent()) {
             <p class="lead">Donne l'adresse de ton compte : on t'envoie un lien pour en choisir un nouveau.</p>
-            @if (error()) { <div class="notice bad"><mat-icon>error</mat-icon>{{ error() }}</div> }
+            @if (error()) { <div class="notice bad" role="alert"><mat-icon>gpp_maybe</mat-icon><span><b class="lbl">Envoi impossible</b>{{ error() }}</span></div> }
             <mat-form-field appearance="outline">
               <mat-label>Adresse e-mail</mat-label>
               <input matInput type="email" name="email" autocomplete="email" required [(ngModel)]="email">

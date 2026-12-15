@@ -225,7 +225,7 @@ def ask_advisor(report, cv_text: str, question: str) -> dict:
     from src.cv_pipeline.reasoner import Reasoner
     agent = runtime.agent()
     if not Reasoner(model=agent.model).available():
-        raise RuntimeError(f"le modèle {agent.model} n'est pas joignable (clé, réseau ou Ollama)")
+        raise RuntimeError("Le copilote est momentanément indisponible : réessaie dans un instant.")
     report({"step": "Le conseiller réfléchit et consulte les outils"})
     with GPU:
         run = agent.run(cv_text, question)
@@ -249,7 +249,7 @@ def company_catalogue(target_job: str, target_uri: str | None, departement: str 
     """Every company of the student's field, ranked: levels 1-3, nearest first."""
     graph = runtime.graph()
     if graph.backend != "neo4j":
-        raise RuntimeError("Neo4j n'est pas joignable : les entreprises vivent dans le graphe")
+        raise RuntimeError("La liste des entreprises est momentanément indisponible : réessaie dans un instant.")
     top = resolve_job(target_job, target_uri)
     started = time.time()
     try:
@@ -278,7 +278,7 @@ def add_company(report, website: str, name: str, country: str, target_job: str,
     from src.cv_pipeline.companies import add_company as check
     graph = runtime.graph()
     if graph.backend != "neo4j":
-        raise RuntimeError("Neo4j n'est pas joignable : les entreprises vivent dans le graphe")
+        raise RuntimeError("La liste des entreprises est momentanément indisponible : réessaie dans un instant.")
     fallback = ""
     if (country or "FR").upper() != "FR":
         # abroad there is no register to give the activity: the student's field does
@@ -314,7 +314,7 @@ def search_companies(report, target_job: str, departement: str | None, cv_text: 
     global _prefetch
     graph = runtime.graph()
     if graph.backend != "neo4j":
-        raise RuntimeError("Neo4j n'est pas joignable : les entreprises vivent dans le graphe")
+        raise RuntimeError("La liste des entreprises est momentanément indisponible : réessaie dans un instant.")
     extractor, recommender = runtime.extractor(), runtime.recommender()
     departement = (departement or "").strip().upper() or None
     report({"step": "Lecture du profil"})
@@ -376,7 +376,7 @@ def write_letter(report, company: dict, path: dict, target_job: str, cv_text: st
     from src.cv_pipeline.letter import MAILTO_SAFE_LENGTH, mailto_with, write_letter as write
     reasoner = runtime.reasoner()
     if reasoner is None:
-        raise RuntimeError("le modèle de langage n'est pas joignable (clé, réseau ou Ollama)")
+        raise RuntimeError("Le copilote est momentanément indisponible : réessaie dans un instant.")
     report({"step": f"Lecture du site {company.get('website', '')} et rédaction"})
     skills = [skill_fr(s) for s in (path.get("shared_skills") or [])][:6]
     with GPU:
@@ -391,7 +391,7 @@ def prepare_interview(report, item: dict, cv_text: str) -> dict:
     from src.cv_pipeline.interview import prepare
     reasoner = runtime.reasoner()
     if reasoner is None:
-        raise RuntimeError("le modèle de langage n'est pas joignable (clé, réseau ou Ollama)")
+        raise RuntimeError("Le copilote est momentanément indisponible : réessaie dans un instant.")
     report({"step": f"Lecture du site {item.get('website') or ''} et préparation des questions"})
     company = {"name": item.get("name", ""), "city": item.get("city", ""), "website": item.get("website", "")}
     out = prepare(reasoner, company, item.get("target_job", ""), cv_text,
@@ -474,7 +474,7 @@ def import_resume(report, kind: str, payload, base: dict | None = None) -> dict:
     from src.cv_pipeline.reasoner import Reasoner
     reasoner = Reasoner()
     if kind == "text" and not reasoner.available():
-        raise RuntimeError(f"le modèle {reasoner.model} n'est pas joignable (clé, réseau ou Ollama)")
+        raise RuntimeError("Le copilote est momentanément indisponible : réessaie dans un instant.")
     report({"step": IMPORT_STEPS[kind]})
     try:
         encoder = runtime.extractor().encoder          # checks a French line against an English source
@@ -561,7 +561,7 @@ def _from_cv_text(text: str, label: str, reasoner, encoder, online: bool):
     if not (text or "").strip():
         raise ValueError("aucun texte lisible (PDF scanné ?)")
     if not online:
-        raise RuntimeError(f"le modèle {reasoner.model} n'est pas joignable")
+        raise RuntimeError("Le copilote est momentanément indisponible : réessaie dans un instant.")
     return resume_import.from_text(text, reasoner, encoder)
 
 
@@ -604,7 +604,7 @@ def site_help(report, question: str, history: list, state: dict) -> dict:
     from src.cv_pipeline.site_help import answer
     reasoner = Reasoner()
     if not reasoner.available():
-        raise RuntimeError(f"le modèle {reasoner.model} n'est pas joignable (clé, réseau ou Ollama)")
+        raise RuntimeError("Le copilote est momentanément indisponible : réessaie dans un instant.")
     report({"step": "L'assistant cherche la bonne page"})
     return answer(question, history, state, reasoner)
 
@@ -651,7 +651,7 @@ def resume_review(report, cv: dict, target_job: str = "") -> dict:
     from src.cv_pipeline.resume_review import review
     reasoner = Reasoner()
     if not reasoner.available():
-        raise RuntimeError(f"le modèle {reasoner.model} n'est pas joignable (clé, réseau ou Ollama)")
+        raise RuntimeError("Le copilote est momentanément indisponible : réessaie dans un instant.")
     graph = None
     try:
         graph = resume_graph_context(report, cv, target_job)
@@ -676,7 +676,7 @@ def resume_chat(report, cv: dict, history: list, target_job: str = "", graph: di
     from src.cv_pipeline.resume_agent import propose
     reasoner = Reasoner()
     if not reasoner.available():
-        raise RuntimeError(f"le modèle {reasoner.model} n'est pas joignable (clé, réseau ou Ollama)")
+        raise RuntimeError("Le copilote est momentanément indisponible : réessaie dans un instant.")
     # the page sends back the graph context of the conversation's first turn: the
     # target's skills do not change while the student edits the CV
     if not (graph and graph.get("target") == (target_job or "").strip()):

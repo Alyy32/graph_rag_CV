@@ -1,3 +1,5 @@
 # Outils de developpement, en plus de requirements-app.txt
 -r requirements-app.txt
 pytest==9.2.0
+pytest-cov>=6.0
+ruff==0.17.4

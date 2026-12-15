@@ -8,7 +8,7 @@ export interface NavItem { path: string; label: string; icon: string; hint: stri
 /** The student's path, in order: each step can hold two pages (tabs). */
 export const STEPS: NavItem[] = [
   { path: 'profil', label: 'Mon CV', icon: 'description', hint: 'Ton CV et le métier visé', also: ['cv'] },
-  { path: 'competences', label: 'Mes atouts', icon: 'psychology', hint: 'Ce que tu as, ce qui manque', also: ['metiers'] },
+  { path: 'competences', label: 'Mes compétences', icon: 'psychology', hint: 'Ce que tu as, ce qui manque', also: ['metiers'] },
   { path: 'entreprises', label: 'Où postuler', icon: 'apartment', hint: 'Les entreprises de ton domaine' },
   { path: 'candidatures', label: 'Mes candidatures', icon: 'outgoing_mail', hint: 'Le suivi et les relances' },
 ];

@@ -26,7 +26,7 @@ import { AUTH_BACK, AUTH_BRAND } from './login';
           @if (!jeton()) {
             <div class="notice bad"><mat-icon>link_off</mat-icon>Ce lien est incomplet : ouvre-le depuis l'e-mail reçu.</div>
           }
-          @if (error()) { <div class="notice bad"><mat-icon>error</mat-icon>{{ error() }}</div> }
+          @if (error()) { <div class="notice bad" role="alert"><mat-icon>gpp_maybe</mat-icon><span><b class="lbl">Lien refusé</b>{{ error() }}</span></div> }
           <mat-form-field appearance="outline">
             <mat-label>Nouveau mot de passe</mat-label>
             <input matInput [type]="show() ? 'text' : 'password'" name="password" autocomplete="new-password" required

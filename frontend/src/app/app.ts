@@ -17,6 +17,8 @@ import { CopilotBar } from './shared/copilot-bar';
 import { SiteHelp } from './shared/site-help';
 import { ThemeToggle } from './shared/theme-toggle';
 
+const GUEST_PAGES = new Set(['', 'connexion', 'inscription', 'mot-de-passe-oublie', 'reinitialiser']);
+
 @Component({
   selector: 'app-root',
   imports: [RouterOutlet, RouterLink, RouterLinkActive, MatIconModule,
@@ -29,6 +31,12 @@ export class App {
   /** The current address, to light the step a page belongs to (a step can hold two pages). */
   private readonly url = toSignal(inject(Router).events.pipe(
     filter(e => e instanceof NavigationEnd), map(e => (e as NavigationEnd).urlAfterRedirects)), { initialValue: '' });
+  /** The shell (rail, copilot) only once the router has landed on a page of the app: during the sign-in
+   *  page's exit film, or before the first page is known, nothing of the app shows yet. */
+  protected readonly inApp = computed(() => {
+    const url = this.url();
+    return !!url && !GUEST_PAGES.has(url.split(/[?#]/)[0].split('/')[1] ?? '');
+  });
   protected isActive(item: NavItem) {
     const path = (this.url() || this.router.url).split('?')[0].split('/')[1] ?? '';
     return path === item.path || (item.also ?? []).includes(path);
