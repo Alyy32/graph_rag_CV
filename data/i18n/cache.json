@@ -4702,5 +4702,53 @@
  "Ton texte": {
   "en": "Your text",
   "ar": "نصك"
+ },
+ "Ajouter LinkedIn": {
+  "en": "Add LinkedIn",
+  "ar": "إضافة LinkedIn"
+ },
+ "Ajouter le projet": {
+  "en": "Add the project",
+  "ar": "إضافة المشروع"
+ },
+ "Ce lien ne semble pas valable : vérifie l’adresse.": {
+  "en": "This link doesn't seem valid: check the address.",
+  "ar": "هذا الرابط لا يبدو صالحًا: تحقّق من العنوان."
+ },
+ "Colle l’adresse de ton profil LinkedIn (linkedin.com/in/…).": {
+  "en": "Paste your LinkedIn profile address (linkedin.com/in/…).",
+  "ar": "ألصق عنوان ملفك على LinkedIn (linkedin.com/in/…)."
+ },
+ "Colle son adresse : elle devient un lien cliquable dans ton CV.": {
+  "en": "Paste its address: it becomes a clickable link in your CV.",
+  "ar": "ألصق عنوانه: سيصبح رابطًا قابلًا للنقر في سيرتك الذاتية."
+ },
+ "GitHub, un site, une démo : colle le lien, il devient cliquable. Sinon, passe cette étape.": {
+  "en": "GitHub, a site, a demo: paste the link, it becomes clickable. Otherwise, skip this step.",
+  "ar": "GitHub، موقع، عرض توضيحي: ألصق الرابط، سيصبح قابلًا للنقر. وإلا، تخطّ هذه الخطوة."
+ },
+ "Nom du projet": {
+  "en": "Project name",
+  "ar": "اسم المشروع"
+ },
+ "Tes projets sont en ligne ?": {
+  "en": "Are your projects online?",
+  "ar": "هل مشاريعك متاحة على الإنترنت؟"
+ },
+ "Ton en-tête a déjà 4 liens : retire-en un pour en ajouter.": {
+  "en": "Your header already has 4 links: remove one to add another.",
+  "ar": "رأس صفحتك يحتوي بالفعل على 4 روابط: احذف واحدًا لإضافة آخر."
+ },
+ "Ton profil LinkedIn": {
+  "en": "Your LinkedIn profile",
+  "ar": "ملفك على LinkedIn"
+ },
+ "linkedin.com/in/ton-nom": {
+  "en": "linkedin.com/in/your-name",
+  "ar": "linkedin.com/in/اسمك"
+ },
+ "— facultatif": {
+  "en": "— optional",
+  "ar": "— اختياري"
  }
 }

@@ -338,6 +338,57 @@ export class ResumeEditorPage {
     [list[index], list[to]] = [list[to], list[index]];
     this.changed();
   }
+  /** The LinkedIn address and the project addresses the student gives: suggested, never forced. */
+  protected readonly linkedinDraft = signal('');
+  protected readonly projectLabel = signal('');
+  protected readonly projectDraft = signal('');
+  protected readonly linkNotice = signal('');
+
+  protected hasLinkedin(): boolean {
+    return !!this.d?.header.links.some(l => /linkedin\.com\//i.test(l.url));
+  }
+
+  /** A web address the student typed: https, a real host, and for LinkedIn, linkedin.com. */
+  private checkAddress(raw: string, linkedin = false): string | null {
+    const value = raw.trim();
+    if (!value) return null;
+    const withScheme = /^https?:\/\//i.test(value) ? value : 'https://' + value;
+    try {
+      const url = new URL(withScheme);
+      if (!url.hostname.includes('.')) return null;
+      if (linkedin && !/(^|\.)linkedin\.com$/i.test(url.hostname)) return null;
+      return url.toString();
+    } catch {
+      return null;
+    }
+  }
+
+  private putLink(label: string, url: string) {
+    if (!this.d) return;
+    if (this.d.header.links.length >= 4) {
+      this.linkNotice.set('Ton en-tête a déjà 4 liens : retire-en un pour en ajouter.');
+      return;
+    }
+    this.d.header.links.push({ label, url });
+    this.linkNotice.set('');
+    this.changed();
+  }
+
+  protected addLinkedin() {
+    const url = this.checkAddress(this.linkedinDraft(), true);
+    if (!url) { this.linkNotice.set('Colle l’adresse de ton profil LinkedIn (linkedin.com/in/…).'); return; }
+    this.putLink('LinkedIn', url);
+    this.linkedinDraft.set('');
+  }
+
+  protected addProjectLink() {
+    const url = this.checkAddress(this.projectDraft());
+    if (!url) { this.linkNotice.set('Ce lien ne semble pas valable : vérifie l’adresse.'); return; }
+    this.putLink(this.projectLabel().trim() || 'Projet', url);
+    this.projectDraft.set('');
+    this.projectLabel.set('');
+  }
+
   protected addLink() {
     if (!this.d) return;
     this.d.header.links.push({ label: '', url: '' });

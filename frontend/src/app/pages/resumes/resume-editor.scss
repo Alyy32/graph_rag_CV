@@ -109,3 +109,13 @@ details.more[open] summary { color: var(--signal-text); }
 
 .ask .listening { color: var(--bad); animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .45; } }
+
+/* link suggestions: calm boxes, optional */
+.link-suggest { display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; margin: 14px 0; border-radius: 10px;
+  border: 1px dashed var(--rule); background: var(--card-bg); }
+.link-suggest p { margin: 0; font-size: 14px; color: var(--ink); line-height: 1.5; }
+.link-try { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.link-try input { flex: 1 1 200px; min-width: 0; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--rule);
+  background: var(--field-bg); color: var(--ink); font: inherit; font-size: 14px; }
+.link-try input:focus { outline: none; border-color: var(--signal); }
+.bad-text { color: var(--bad); margin: 0; }

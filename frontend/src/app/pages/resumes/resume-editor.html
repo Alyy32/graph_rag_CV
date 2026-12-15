@@ -177,6 +177,27 @@
             <mat-form-field><mat-label>E-mail</mat-label>
               <input matInput [(ngModel)]="d.header.email" (ngModelChange)="changed()"></mat-form-field>
           </div>
+          <!-- suggestions for the links: optional, the CV is fine without them -->
+          @if (!hasLinkedin()) {
+            <div class="link-suggest">
+              <p><strong>Ton profil LinkedIn</strong> <span class="muted">— facultatif</span><br>
+                Colle son adresse : elle devient un lien cliquable dans ton CV.</p>
+              <div class="link-try">
+                <input [ngModel]="linkedinDraft()" (ngModelChange)="linkedinDraft.set($event)" placeholder="linkedin.com/in/ton-nom" />
+                <button mat-stroked-button (click)="addLinkedin()" [disabled]="!linkedinDraft().trim()">Ajouter LinkedIn</button>
+              </div>
+            </div>
+          }
+          <div class="link-suggest">
+            <p><strong>Tes projets sont en ligne ?</strong> <span class="muted">— facultatif</span><br>
+              GitHub, un site, une démo : colle le lien, il devient cliquable. Sinon, passe cette étape.</p>
+            <div class="link-try">
+              <input [ngModel]="projectLabel()" (ngModelChange)="projectLabel.set($event)" placeholder="Nom du projet" />
+              <input [ngModel]="projectDraft()" (ngModelChange)="projectDraft.set($event)" placeholder="https://…" />
+              <button mat-stroked-button (click)="addProjectLink()" [disabled]="!projectDraft().trim()">Ajouter le projet</button>
+            </div>
+          </div>
+          @if (linkNotice()) { <p class="small bad-text">{{ linkNotice() }}</p> }
           @for (link of d.header.links; track $index; let i = $index) {
             <div class="link-row">
               <mat-form-field><mat-label>Lien (texte affiché)</mat-label>
