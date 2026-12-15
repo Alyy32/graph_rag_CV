@@ -165,3 +165,10 @@
 .who .edit mat-icon { font-size: 13px; width: 13px; height: 13px; }
 .who:hover .edit { color: #ffb37a; }
 .avatar > mat-icon { font-size: 22px; width: 22px; height: 22px; color: #ffb37a; }
+
+/* the language and leaving: always top right, whatever the page and the rail */
+.top-tools { position: fixed; top: 14px; right: 16px; z-index: 60; display: flex; align-items: center; gap: 10px; }
+.top-out { width: 40px; height: 40px; border-radius: 8px; display: grid; place-items: center; cursor: pointer; color: var(--ink);
+  background: var(--card-bg); border: 1.5px solid var(--ink); box-shadow: 3px 3px 0 var(--signal); }
+.top-out:hover { background: color-mix(in srgb, var(--signal) 14%, var(--card-bg)); }
+.top-out mat-icon { font-size: 20px; width: 20px; height: 20px; }

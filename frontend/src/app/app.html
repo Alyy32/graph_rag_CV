@@ -46,11 +46,15 @@
       </a>
       <div class="tools">
         <app-theme-toggle />
-        <app-lang-switch />
-        <button class="out" (click)="logout()" matTooltip="Se déconnecter" aria-label="Se déconnecter"><mat-icon>logout</mat-icon></button>
       </div>
     </div>
   </nav>
+
+  <!-- always top right: the language, then leaving -->
+  <div class="top-tools" translate="no">
+    <app-lang-switch />
+    <button class="top-out" (click)="logout()" matTooltip="Se déconnecter" aria-label="Se déconnecter"><mat-icon>logout</mat-icon></button>
+  </div>
 
   <main class="content">
     @if (status.offline()) {
