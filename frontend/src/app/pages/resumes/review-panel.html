@@ -83,18 +83,25 @@
             @if (cardState(s) === 'ignored') { <span class="stamp off">Ignoré</span> }
           </div>
           @if (cardState(s) !== 'ignored') {
-            @if (s.before) {
-              <p class="before" [innerHTML]="html(s.before)"></p>
-            }
-            @if (cardState(s) === 'editing') {
-              <textarea class="edit" rows="3" [(ngModel)]="edited[s.id]"></textarea>
-            } @else if (s.after) {
-              <p class="after"><mat-icon>arrow_forward</mat-icon>
-                <span [innerHTML]="html(s.after)"></span></p>
-            } @else {
-              <p class="after remove"><mat-icon>delete_outline</mat-icon> Retirer cette ligne</p>
-            }
-            <p class="why"><mat-icon>tips_and_updates</mat-icon> {{ s.why }}</p>
+            <div class="pair">
+              @if (s.before) {
+                <div class="side">
+                  <span class="side-label">Ton texte</span>
+                  <p class="before" [innerHTML]="html(s.before)"></p>
+                </div>
+              }
+              <div class="side">
+                <span class="side-label">Proposition</span>
+                @if (cardState(s) === 'editing') {
+                  <textarea class="edit" rows="3" [(ngModel)]="edited[s.id]"></textarea>
+                } @else if (s.after) {
+                  <p class="after" [innerHTML]="html(s.after)"></p>
+                } @else {
+                  <p class="after remove">Retirer cette ligne</p>
+                }
+              </div>
+            </div>
+            <p class="why">{{ s.why }}</p>
             @if (cardState(s) === 'open' || cardState(s) === 'editing') {
               <div class="actions">
                 <button mat-flat-button (click)="accept(s)" [disabled]="stale()"><mat-icon>check</mat-icon>

@@ -4694,5 +4694,13 @@
  "Voir les notes par partie": {
   "en": "View notes by section",
   "ar": "عرض الملاحظات حسب القسم"
+ },
+ "Proposition": {
+  "en": "Proposal",
+  "ar": "مقترح"
+ },
+ "Ton texte": {
+  "en": "Your text",
+  "ar": "نصك"
  }
 }
