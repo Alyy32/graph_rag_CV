@@ -8,10 +8,11 @@ import { Router, RouterLink } from '@angular/router';
 import { AccountSync } from '../../core/account-sync';
 import { Api, errorText } from '../../core/api';
 import { Auth } from '../../core/auth';
+import { MailStatus } from '../../core/models';
 
 /**
  * Mon compte: who the student is on the platform. The profile photo goes into their CVs by itself
- * (each CV can still have its own, in the CV editor); the name, the password, what is
+ * (each CV can still have its own, in the CV editor); the name, the password, the mailbox, what is
  * kept, and deleting everything.
  */
 @Component({
@@ -93,11 +94,20 @@ import { Auth } from '../../core/auth';
     </div>
   </section>
 
+  <!-- mailbox and data -->
+  <section class="panel">
+    <h2><mat-icon>forward_to_inbox</mat-icon> Boîte mail</h2>
+    <div class="row">
+      <span>{{ mail()?.connected ? 'Boîte connectée : ' + mail()!.address : 'Aucune boîte connectée' }}</span>
+      <span class="spacer"></span>
+      <a routerLink="/messagerie" class="plain"><mat-icon>settings</mat-icon> Gérer dans la Messagerie</a>
+    </div>
+  </section>
 
   <!-- leaving -->
   <section class="panel danger">
     <h2><mat-icon>delete_forever</mat-icon> Supprimer mon profil</h2>
-    <p class="small muted">Efface ton profil, tes CV, ta photo, tes candidatures et ton historique.
+    <p class="small muted">Efface ton profil, tes CV, ta photo, tes candidatures, l'accès à ta boîte mail et ton historique.
       C'est définitif.</p>
     <button type="button" class="plain bad" (click)="deleteAccount()">
       <mat-icon>delete_forever</mat-icon> {{ confirmDelete() ? 'Oui, tout supprimer définitivement' : 'Supprimer mon profil' }}</button>
@@ -155,7 +165,11 @@ export class AccountPage {
   protected readonly current = signal('');
   protected readonly next = signal('');
   protected readonly confirmDelete = signal(false);
+  protected readonly mail = signal<MailStatus | null>(null);
 
+  constructor() {
+    this.api.mailStatus().subscribe({ next: s => this.mail.set(s), error: () => {} });
+  }
 
   private done(message: string) { this.busy.set(false); this.snack.open(message, undefined, { duration: 3500 }); }
   private failed(e: unknown) { this.busy.set(false); this.snack.open(errorText(e), 'OK', { duration: 6000 }); }

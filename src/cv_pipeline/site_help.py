@@ -48,6 +48,14 @@ PAGES = {
                      "Étape 4 du menu. Le suivi des candidatures envoyées depuis l'étape 3 : statut (envoyée, relancée, entretien, "
                      "offre, refus), relance proposée après 10 jours sans réponse (deux au plus), taux de réponse. "
                      "Recherche, filtre par période et tri en haut de la liste."),
+    "messagerie": ("/messagerie", "Messagerie",
+                   "Lien sous les étapes dans le menu. L'étudiant connecte sa propre boîte mail sans quitter le site : "
+                   "Gmail (connexion Google), Outlook / Hotmail / Office 365 (connexion Microsoft), ou « Une autre boîte » "
+                   "(boîte de l'école, Yahoo, Orange, Free, iCloud) avec son adresse et un mot de passe d'application. Ensuite ses "
+                   "lettres partent de son adresse avec son CV en PDF, et la boîte ne montre que ses candidatures et les "
+                   "réponses des entreprises : dossiers (réponses reçues, sans réponse, à relancer, entretiens et offres), "
+                   "recherche et période. L'assistant lit chaque réponse (ce qu'ils veulent, quoi faire, un brouillon), "
+                   "propose la suite pendant qu'il écrit (touche Tab) et corrige l'e-mail (« Améliorer »). Déconnexion à tout moment."),
     "performances": ("/performances", "Pour le jury",
                      "Lien en bas du menu. Le fonctionnement et les chiffres mesurés de la plateforme (qualité de la recherche, du modèle, temps de réponse)."),
 }
@@ -64,7 +72,7 @@ pas de formations). Tu aides l'étudiant à utiliser le site : où aller, quoi c
 
 D'abord, classe la question dans "scope" :
 - "site" : comment utiliser la plateforme (pages, boutons, étapes, CV, compétences, entreprises, candidatures,
-  compte, confidentialité) ;
+  messagerie, compte, confidentialité) ;
 - "carriere" : un conseil de carrière ou de candidature sur le fond (quel métier, comment réussir un entretien,
   quoi mettre dans une lettre) : c'est le rôle du Conseiller, pas le tien ;
 - "hors_sujet" : tout le reste (culture générale, devoirs, calculs, code, actualité, blagues, poèmes, santé...).

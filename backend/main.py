@@ -943,6 +943,256 @@ def admin_delete_user(user_id: str, admin: Admin):
     return {"ok": True}
 
 
+# ---------------------------------------------------------------- the mailbox (Messagerie)
+# The student connects their own mailbox (Google, Microsoft, or any IMAP/SMTP one): spontaneous applications
+# leave from their address, and the Messagerie shows only the conversations of those applications.
+class MailImap(BaseModel):
+    address: str = Field(..., max_length=160)
+    password: str = Field(..., max_length=300)
+    imap_host: str = Field("", max_length=160)
+    smtp_host: str = Field("", max_length=160)
+    smtp_port: int = 0
+
+
+class MailSend(BaseModel):
+    company: dict
+    target_job: str = Field(..., min_length=2, max_length=120)
+    subject: str = Field(..., min_length=2, max_length=300)
+    body: str = Field(..., min_length=10, max_length=12000)
+    resume_id: str = Field("", max_length=40)
+    personalised: bool = False
+
+
+class MailReply(BaseModel):
+    body: str = Field(..., min_length=2, max_length=12000)
+    follow_up: bool = False
+
+
+class MailAssist(BaseModel):
+    mode: Literal["complete", "fix"]
+    text: str = Field(..., max_length=12000)
+    company: str = Field("", max_length=200)
+    target_job: str = Field("", max_length=200)
+    cv_text: str = Field("", max_length=MAX_TEXT)
+    context: str = Field("", max_length=12000)       # the message being answered, if any
+
+
+class MailTriage(BaseModel):
+    text: str = Field(..., min_length=2, max_length=12000)
+
+
+MAIL_PROVIDERS = {"google": "gmail", "microsoft": "outlook"}
+MAIL_COOKIE = "og_mail"
+
+
+def _mail_error(e):
+    raise HTTPException(getattr(e, "status", 400), str(e)) from None
+
+
+@app.get("/api/mail/status")
+def mail_status(user: Me):
+    from backend import mailbox
+    return mailbox.status(user["_id"])
+
+
+@app.get("/api/mail/{provider}/start")
+def mail_start(provider: str, request: Request, user: Me):
+    from backend import mailbox
+    kind = MAIL_PROVIDERS.get(provider)
+    if not kind or not mailbox.providers()[kind]:
+        raise HTTPException(404, "Ce fournisseur n'est pas configuré sur la plateforme.")
+    state = secrets.token_urlsafe(24)
+    redirect = str(request.base_url).rstrip("/") + f"/api/mail/{provider}/callback"
+    response = RedirectResponse(mailbox.oauth_url(kind, redirect, state, user["email"]), status_code=302)
+    response.set_cookie(MAIL_COOKIE, state, max_age=600, httponly=True, samesite="lax", path="/api/mail",
+                        secure=os.environ.get("COOKIE_SECURE", "0") in ("1", "true", "yes"))
+    return response
+
+
+@app.get("/api/mail/{provider}/callback")
+def mail_callback(provider: str, request: Request, user: Me, code: str = "", state: str = "", error: str = ""):
+    from backend import mailbox
+    kind = MAIL_PROVIDERS.get(provider)
+    expected = request.cookies.get(MAIL_COOKIE, "")
+    target = "/messagerie?connexion=echec"
+    if kind and code and expected and secrets.compare_digest(state, expected) and not error:
+        try:
+            mailbox.oauth_finish(user["_id"], kind, code, str(request.base_url).rstrip("/") + f"/api/mail/{provider}/callback")
+            accounts.log("mail", user, kind=f"connect {kind}")
+            target = "/messagerie?connexion=ok"
+        except Exception:                                # noqa: BLE001 - refused scope, network: back to the page
+            logging.exception("mailbox connection failed")
+    response = RedirectResponse(target, status_code=302)
+    response.delete_cookie(MAIL_COOKIE, path="/api/mail")
+    return response
+
+
+@app.post("/api/mail/imap")
+def mail_imap(request: MailImap, user: Me):
+    from backend import mailbox
+    try:
+        mailbox.imap_connect(user["_id"], request.address.strip(), request.password, request.imap_host.strip(),
+                             request.smtp_host.strip(), request.smtp_port)
+    except mailbox.MailError as e:
+        _mail_error(e)
+    accounts.log("mail", user, kind="connect imap")
+    return mailbox.status(user["_id"])
+
+
+@app.post("/api/mail/disconnect")
+def mail_disconnect(user: Me):
+    from backend import mailbox
+    mailbox.disconnect(user["_id"])
+    return mailbox.status(user["_id"])
+
+
+@app.post("/api/mail/send")
+def mail_send(request: MailSend, user: Me):
+    """A spontaneous application from the student's own mailbox, the chosen CV as a PDF; tracked at once."""
+    from datetime import datetime, timezone
+    from backend import mailbox
+    to = str(request.company.get("email") or "").strip()
+    if "@" not in to:
+        raise HTTPException(422, "Cette entreprise n'a pas d'adresse e-mail publiée.")
+    attachments = []
+    if request.resume_id:
+        try:
+            resume = accounts.get_resume(user, ObjectId(request.resume_id))
+        except InvalidId:
+            resume = None
+        if resume:
+            from src.cv_pipeline.resume import render_all
+            name = re.sub(r"[^\w .-]+", "", (resume["data"].get("header") or {}).get("full_name") or "CV").strip() or "CV"
+            attachments.append((f"CV - {name}.pdf", render_all(resume["data"])["pdf"], "application/pdf"))
+    try:
+        sent = mailbox.send(user["_id"], user.get("name") or "", to, request.subject, request.body, attachments)
+    except mailbox.MailError as e:
+        _mail_error(e)
+    tracker = tracker_of(user)
+    item = tracker.record(request.company, request.target_job, request.body, personalised=request.personalised)
+    item["mail"] = {**sent, "subject": request.subject, "to": to, "cv": bool(attachments),
+                    "at": datetime.now(timezone.utc).isoformat()}
+    tracker.save()
+    accounts.log("application", user, kind="sent from the mailbox", personalised=request.personalised)
+    return services.application_view(item, tracker)
+
+
+def _mail_inbox(report, user_id, items: list) -> dict:
+    """Each application with its conversation: the thread it was sent in, and what the company sent outside it."""
+    from backend import mailbox
+    report({"step": "Lecture des conversations de tes candidatures"})
+    out = []
+    for item in items:
+        mail = item.get("mail") or {}
+        messages = []
+        if mail.get("thread"):
+            try:
+                messages = mailbox.thread(user_id, mail["thread"])
+            except mailbox.MailError:
+                messages = []
+        out.append({"application": item, "messages": messages})
+    report({"step": "Recherche des réponses des entreprises"})
+    try:
+        loose = mailbox.from_companies(user_id, [i.get("email", "") for i in items])
+    except mailbox.MailError:
+        loose = []
+    for m in loose:
+        sender = re.search(r"[\w.+-]+@([\w-]+\.[\w.-]+)", m.get("from", ""))
+        if not sender:
+            continue
+        for row in out:
+            email_addr = (row["application"].get("email") or "").lower()
+            known = {x.get("message_id") for x in row["messages"]}
+            same = sender.group(0).lower() == email_addr or (email_addr.endswith("@" + sender.group(1).lower()))
+            if same and m.get("message_id") not in known and m.get("thread") != (row["application"].get("mail") or {}).get("thread"):
+                row["messages"].append({**m, "loose": True})
+    for row in out:
+        row["messages"].sort(key=lambda x: x.get("date", ""))
+        theirs = [x for x in row["messages"] if not x.get("mine")]
+        row["replied"] = bool(theirs)
+        row["unread"] = any(x.get("unread") for x in theirs)
+        last = row["messages"][-1] if row["messages"] else None
+        row["last"] = last["date"] if last else row["application"].get("sent", "")
+    out.sort(key=lambda r: r["last"], reverse=True)
+    return {"threads": out}
+
+
+@app.post("/api/mail/inbox")
+def mail_inbox(user: Me):
+    from backend import mailbox
+    if not mailbox.status(user["_id"])["connected"]:
+        raise HTTPException(409, "Connecte d'abord ta boîte mail.")
+    items = [services.application_view(i, tracker_of(user)) for i in tracker_of(user).all()]
+    return jobs.start("mail_inbox", _mail_inbox, user["_id"], items, owner=str(user["_id"]))
+
+
+@app.get("/api/mail/message/{ref:path}")
+def mail_message(ref: str, user: Me):
+    from backend import mailbox
+    try:
+        return mailbox.message(user["_id"], ref)
+    except mailbox.MailError as e:
+        _mail_error(e)
+
+
+@app.post("/api/mail/reply/{key}")
+def mail_reply(key: str, request: MailReply, user: Me):
+    from backend import mailbox
+    tracker = tracker_of(user)
+    item = tracker.items.get(key)
+    if not item or "@" not in (item.get("email") or ""):
+        raise HTTPException(404, "Candidature inconnue.")
+    mail = item.get("mail") or {}
+    subject = mail.get("subject") or f"Candidature spontanée — {item.get('target_job', '')}"
+    try:
+        sent = mailbox.send(user["_id"], user.get("name") or "", item["email"], subject if subject.lower().startswith("re:") else "Re: " + subject,
+                            request.body, thread=mail.get("thread", ""), reply_to=mail.get("message_id", ""))
+    except mailbox.MailError as e:
+        _mail_error(e)
+    if not mail.get("thread"):
+        item["mail"] = {**sent, "subject": subject, "to": item["email"]}
+    item = tracker.update(key, "relancée", "relance envoyée depuis la messagerie") if request.follow_up else item
+    tracker.save()
+    return services.application_view(item, tracker)
+
+
+def _assist(report, mode: str, text: str, company: str, target_job: str, cv_text: str, context: str = ""):
+    from src.cv_pipeline import mail_ai
+    from src.cv_pipeline.reasoner import Reasoner
+    reasoner = Reasoner()
+    if mode == "complete":
+        return {"continuation": mail_ai.complete(reasoner, text, cv_text, company, target_job, context)}
+    report({"step": "Relecture de ton e-mail"})
+    return {"fixes": mail_ai.fix(reasoner, text, cv_text, company, target_job, context)}
+
+
+@app.post("/api/mail/assist")
+def mail_assist(request: MailAssist, user: Me):
+    return jobs.start("mail_assist", _assist, request.mode, request.text, request.company, request.target_job,
+                      request.cv_text, request.context, owner=str(user["_id"]))
+
+
+def _triage(report, user, key: str, text: str):
+    from datetime import datetime, timezone
+    from src.cv_pipeline import mail_ai
+    from src.cv_pipeline.reasoner import Reasoner
+    report({"step": "Lecture de la réponse de l'entreprise"})
+    tracker = tracker_of(user)
+    item = tracker.items.get(key) or {}
+    result = mail_ai.triage(Reasoner(), text, item.get("name", ""), item.get("target_job", ""), user.get("name") or "")
+    if key in tracker.items:
+        tracker.items[key]["triage"] = {**result, "at": datetime.now(timezone.utc).isoformat()}
+        tracker.save()
+    return result
+
+
+@app.post("/api/mail/triage/{key}")
+def mail_triage(key: str, request: MailTriage, user: Me):
+    if key not in tracker_of(user).items:
+        raise HTTPException(404, "Candidature inconnue.")
+    return jobs.start("mail_triage", _triage, user, key, request.text, owner=str(user["_id"]))
+
+
 # ---------------------------------------------------------------- frontend
 if FRONTEND.exists():
     @app.get("/{path:path}", include_in_schema=False)

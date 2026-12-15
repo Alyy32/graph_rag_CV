@@ -1,0 +1,202 @@
+<div class="page wide">
+  <header class="page-head mail">
+    <div>
+      <span class="step-label">Messagerie</span>
+      <h1>Tes candidatures, <em>dans ta boîte</em></h1>
+      <p>Tes e-mails partent de ta propre adresse. Ici, seulement ce qui compte : les candidatures spontanées
+        que tu as envoyées et les réponses des entreprises, lues avec toi par le copilote.</p>
+    </div>
+    @if (status()?.connected) {
+      <div class="connected">
+        <span class="chip ok"><mat-icon>link</mat-icon> {{ providerName(status()!.provider) }} · {{ status()!.address }}</span>
+        <button type="button" class="plain" (click)="load()" [disabled]="loading()"><mat-icon>refresh</mat-icon> Actualiser</button>
+        <button type="button" class="plain muted" (click)="disconnect()"><mat-icon>link_off</mat-icon> Déconnecter</button>
+      </div>
+    }
+  </header>
+
+  @if (!status()) {
+    <div class="panel wait"><span class="dot"></span> Un instant…</div>
+  } @else if (!status()!.connected) {
+    <!-- ================================================= choosing a mailbox -->
+    <section class="panel boarding">
+      <h2>Avec quelle boîte envoies-tu tes candidatures ?</h2>
+      <p class="muted">Tu te connectes ici, sans quitter la plateforme. Nous ne lisons que les échanges avec les entreprises
+        auxquelles tu as écrit ; tu peux te déconnecter à tout moment.</p>
+      <div class="providers">
+        <button type="button" class="provider" [disabled]="!status()!.providers.gmail" (click)="connectWith('google')">
+          <span class="logo g">G</span>
+          <strong>Gmail</strong>
+          <small>{{ status()!.providers.gmail ? 'Connexion Google sécurisée' : 'Pas encore activé sur la plateforme' }}</small>
+        </button>
+        <button type="button" class="provider" [disabled]="!status()!.providers.outlook" (click)="connectWith('microsoft')">
+          <span class="logo o">O</span>
+          <strong>Outlook · Hotmail · Office 365</strong>
+          <small>{{ status()!.providers.outlook ? 'Connexion Microsoft sécurisée' : 'Pas encore activé sur la plateforme' }}</small>
+        </button>
+        <button type="button" class="provider" [class.on]="choice() === 'imap'" (click)="choice.set(choice() === 'imap' ? '' : 'imap')">
+          <span class="logo i"><mat-icon>alternate_email</mat-icon></span>
+          <strong>Une autre boîte</strong>
+          <small>Boîte de ton école, Yahoo, Orange, Free, iCloud…</small>
+        </button>
+      </div>
+
+      @if (choice() === 'imap') {
+        <form class="imap" (ngSubmit)="connectImap()">
+          <label>Ton adresse e-mail
+            <input name="address" type="email" autocomplete="email" [ngModel]="address()" (ngModelChange)="address.set($event)" required></label>
+          <label>Mot de passe d’application
+            <input name="password" type="password" autocomplete="off" [ngModel]="password()" (ngModelChange)="password.set($event)" required></label>
+          <p class="small muted">Pour Gmail, Yahoo, iCloud ou Outlook, crée un « mot de passe d’application » dans les réglages de sécurité de ta boîte.
+            Pour la boîte de ton école, c’est en général ton mot de passe habituel. Il est chiffré et ne sert qu’à envoyer et lire tes candidatures.</p>
+          <button type="button" class="link" (click)="advanced.set(!advanced())">{{ advanced() ? 'Masquer' : 'Serveurs' }} (réglages avancés)</button>
+          @if (advanced()) {
+            <div class="servers">
+              <label>Serveur IMAP <input name="imap" placeholder="imap.ecole.fr" [ngModel]="imapHost()" (ngModelChange)="imapHost.set($event)"></label>
+              <label>Serveur SMTP <input name="smtp" placeholder="smtp.ecole.fr" [ngModel]="smtpHost()" (ngModelChange)="smtpHost.set($event)"></label>
+              <label>Port SMTP <input name="port" type="number" placeholder="587" [ngModel]="smtpPort() || null" (ngModelChange)="smtpPort.set(+$event || 0)"></label>
+            </div>
+          }
+          <button type="submit" class="go" [disabled]="connecting() || !address().includes('@') || !password()">
+            <mat-icon>rocket_launch</mat-icon> {{ connecting() ? 'Connexion…' : 'Connecter ma boîte' }}</button>
+        </form>
+      }
+    </section>
+  } @else {
+    <!-- ================================================= the mailbox -->
+    <div class="mailbox" [class.reading-open]="current()">
+      <aside class="folders">
+        @for (f of folders; track f.id) {
+          <button type="button" [class.on]="folder() === f.id" (click)="folder.set(f.id)">
+            <mat-icon>{{ f.icon }}</mat-icon><span>{{ f.label }}</span><b>{{ counts()[f.id] }}</b>
+          </button>
+        }
+        <div class="filters">
+          <label class="search"><mat-icon>search</mat-icon>
+            <input placeholder="Entreprise, métier…" [ngModel]="search()" (ngModelChange)="search.set($event)"></label>
+          <label>Période
+            <select [ngModel]="period()" (ngModelChange)="period.set(+$event)">
+              <option [ngValue]="0">Tout</option><option [ngValue]="7">7 derniers jours</option>
+              <option [ngValue]="30">30 derniers jours</option><option [ngValue]="90">3 derniers mois</option>
+            </select></label>
+        </div>
+      </aside>
+
+      <section class="list">
+        @if (loading() && !threads()) {
+          <div class="wait"><span class="dot"></span> {{ step() || 'Lecture de ta boîte…' }}</div>
+        } @else if (!threads()?.length) {
+          <div class="empty">
+            <mat-icon>outgoing_mail</mat-icon>
+            <p>Aucune candidature pour l’instant. Envoie ta première depuis <strong>Où postuler</strong> : elle partira de ta boîte et apparaîtra ici.</p>
+            <a routerLink="/entreprises" class="go">Trouver des entreprises</a>
+          </div>
+        } @else if (!shown().length) {
+          <div class="empty small"><p>Rien dans ce dossier avec ces filtres.</p></div>
+        } @else {
+          @for (t of shown(); track t.application.id) {
+            <button type="button" class="thread" [class.on]="openId() === t.application.id" [class.unread]="t.unread" (click)="open(t)">
+              <span class="row1"><strong>{{ t.application.display_name }}</strong><time>{{ t.last | date:'dd MMM' }}</time></span>
+              <span class="row2">{{ t.application.target_job }}</span>
+              <span class="row3">{{ t.messages.at(-1)?.snippet || 'Envoyée sans copie dans la boîte (avant la connexion)' }}</span>
+              <span class="tags">
+                @if (t.application.triage; as tr) {
+                  <span class="tag" [class]="'tag ' + intent[tr.intent].tone"><mat-icon>{{ intent[tr.intent].icon }}</mat-icon>{{ intent[tr.intent].label }}</span>
+                } @else if (t.replied) { <span class="tag ok"><mat-icon>reply</mat-icon>Réponse</span> }
+                @if (t.application.due && !t.replied) { <span class="tag warn"><mat-icon>notifications_active</mat-icon>À relancer</span> }
+                <span class="tag">{{ t.application.status }}</span>
+              </span>
+            </button>
+          }
+        }
+      </section>
+
+      <section class="reader">
+        @if (current(); as t) {
+          <header class="reader-head">
+            <button type="button" class="back plain" (click)="openId.set(null)"><mat-icon>arrow_back</mat-icon></button>
+            <div>
+              <h2>{{ t.application.display_name }}</h2>
+              <p class="small muted">{{ t.application.target_job }} · {{ t.application.email }} · envoyée le {{ t.application.sent | date:'dd/MM/yyyy' }}</p>
+            </div>
+          </header>
+
+          <!-- the copilot's reading of the company's answer -->
+          @if (lastTheirs()) {
+            <div class="copilot" [class.busy]="reading()">
+              <span class="who"><mat-icon>rocket_launch</mat-icon> Copilote</span>
+              @if (reading()) {
+                <p><span class="dot"></span> Je lis la réponse de {{ t.application.display_name }}…</p>
+              } @else if (t.application.triage; as tr) {
+                <span class="tag" [class]="'tag ' + intent[tr.intent].tone"><mat-icon>{{ intent[tr.intent].icon }}</mat-icon>{{ intent[tr.intent].label }}</span>
+                <p class="summary">{{ tr.summary }}</p>
+                @if (tr.todo) { <p class="todo"><mat-icon>flag</mat-icon> {{ tr.todo }}</p> }
+                <div class="acts">
+                  @if (tr.status && tr.status !== t.application.status) {
+                    <button type="button" (click)="applyStatus(t.application, tr.status)"><mat-icon>sync_alt</mat-icon> Passer en « {{ tr.status }} »</button>
+                  }
+                  @if (tr.reply) { <button type="button" (click)="useDraft(tr)"><mat-icon>edit_note</mat-icon> Partir de mon brouillon</button> }
+                  @if (tr.intent === 'entretien' || t.application.status === 'entretien') {
+                    <a routerLink="/candidatures" class="btn"><mat-icon>school</mat-icon> Préparer l’entretien</a>
+                  }
+                  <button type="button" class="plain" (click)="read()"><mat-icon>refresh</mat-icon> Relire</button>
+                </div>
+              } @else {
+                <p>Je n’ai pas pu lire cette réponse. <button type="button" class="link" (click)="read()">Réessayer</button></p>
+              }
+            </div>
+          } @else if (t.application.due) {
+            <div class="copilot">
+              <span class="who"><mat-icon>rocket_launch</mat-icon> Copilote</span>
+              <p class="summary">Pas de réponse depuis plus de 10 jours : c’est le bon moment pour une relance courte et polie.</p>
+              <div class="acts"><button type="button" (click)="startFollowUp(t.application)"><mat-icon>notifications_active</mat-icon> Écrire la relance</button></div>
+            </div>
+          }
+
+          <ol class="messages">
+            @if (!t.messages.length) {
+              <li class="note small muted">Cette candidature a été envoyée avant la connexion de ta boîte : ses e-mails n’apparaissent pas ici,
+                mais les réponses de {{ t.application.display_name }} s’afficheront.</li>
+            }
+            @for (m of t.messages; track m.id) {
+              <li [class.mine]="m.mine" [class.open]="expanded().has(m.id)">
+                <button type="button" class="m-head" (click)="toggle(m)">
+                  <span class="avatar">{{ who(m).charAt(0).toUpperCase() }}</span>
+                  <span class="m-who"><strong>{{ who(m) }}</strong>
+                    @if (m.loose) { <small class="loose">hors conversation</small> }
+                    <small>{{ expanded().has(m.id) ? m.subject : m.snippet }}</small></span>
+                  <time>{{ m.date | date:'dd MMM, HH:mm' }}</time>
+                </button>
+                @if (expanded().has(m.id)) {
+                  <div class="m-body">{{ text(m) }}</div>
+                  @if (m.files?.length) {
+                    <div class="files">@for (f of m.files; track $index) { <span class="chip"><mat-icon>attach_file</mat-icon>{{ f }}</span> }</div>
+                  }
+                }
+              </li>
+            }
+          </ol>
+
+          <div class="compose">
+            <div class="compose-head">
+              <strong>{{ followUp() ? 'Relance' : 'Répondre' }} à {{ t.application.display_name }}</strong>
+              @if (!followUp() && !t.replied) { <button type="button" class="link" (click)="startFollowUp(t.application)">ou écrire une relance</button> }
+            </div>
+            <app-ai-composer [(text)]="draft" [company]="t.application.display_name" [targetJob]="t.application.target_job"
+                             [context]="lastTheirs() ? text(lastTheirs()!) : ''" [rows]="6" placeholder="Ton message… fais une pause, le copilote propose la suite." />
+            <div class="send-row">
+              <button type="button" class="go" (click)="send()" [disabled]="sending() || draft().trim().length < 2">
+                <mat-icon>send</mat-icon> {{ sending() ? 'Envoi…' : (followUp() ? 'Envoyer la relance' : 'Envoyer') }}</button>
+              <span class="small muted">depuis {{ status()!.address }}</span>
+            </div>
+          </div>
+        } @else {
+          <div class="empty pick">
+            <mat-icon>forward_to_inbox</mat-icon>
+            <p>Choisis une conversation. Le copilote lit chaque réponse pour toi : ce qu’ils veulent, ce que tu dois faire, et un brouillon.</p>
+          </div>
+        }
+      </section>
+    </div>
+  }
+</div>

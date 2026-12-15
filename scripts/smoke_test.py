@@ -107,6 +107,12 @@ def _():
     return f"{view['summary']['total']} candidature(s)"
 
 
+@step("messagerie : statut (non connectée)")
+def _():
+    status = expect(c.get("/api/mail/status"), 200).json()
+    assert status["connected"] is False
+    expect(c.post("/api/mail/inbox"), 409)
+
 
 @step("administration refusée à un étudiant")
 def _():

@@ -39,6 +39,7 @@
         <select [ngModel]="sort()" (ngModelChange)="sort.set($event)" aria-label="Ordre">
           <option value="recent">Plus récentes d'abord</option><option value="ancien">Plus anciennes d'abord</option><option value="nom">Par entreprise (A → Z)</option>
         </select>
+        <a class="to-mail" routerLink="/messagerie"><mat-icon>forward_to_inbox</mat-icon> Voir les réponses dans la Messagerie</a>
       </div>
       <div class="filters">
         @for (f of ['toutes', 'à relancer']; track f) {
