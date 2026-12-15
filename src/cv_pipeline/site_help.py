@@ -51,7 +51,7 @@ PAGES = {
     "messagerie": ("/messagerie", "Messagerie",
                    "Lien sous les étapes dans le menu. L'étudiant connecte sa propre boîte mail sans quitter le site : "
                    "Gmail (connexion Google), Outlook / Hotmail / Office 365 (connexion Microsoft), ou « Une autre boîte » "
-                   "(école, Zimbra, Yahoo, Orange, Free, iCloud) avec son adresse et un mot de passe d'application. Ensuite ses "
+                   "(boîte de l'école, Yahoo, Orange, Free, iCloud) avec son adresse et un mot de passe d'application. Ensuite ses "
                    "lettres partent de son adresse avec son CV en PDF, et la boîte ne montre que ses candidatures et les "
                    "réponses des entreprises : dossiers (réponses reçues, sans réponse, à relancer, entretiens et offres), "
                    "recherche et période. L'assistant lit chaque réponse (ce qu'ils veulent, quoi faire, un brouillon), "
