@@ -71,8 +71,13 @@ export class App {
   /** The rail opens (labels, account) while the pointer or the keyboard is on it. */
   protected readonly railOpen = signal(false);
   /** The orbit the four planets sit on (88 x 330 box), and where the rocket stops for each step (% of the path). */
-  protected readonly planets: [number, number][] = [[44, 28], [60, 118], [30, 208], [50, 298]];
-  protected readonly orbitPath = 'M44 28 C 64 58, 72 92, 60 118 S 22 176, 30 208 S 62 266, 50 298';
+  /** Arabic reads right to left: the orbit and its planets sit on the right of the rail, labels on the left. */
+  protected readonly rtl = typeof document !== 'undefined' && document.documentElement.dir === 'rtl';
+  protected readonly planets: [number, number][] = this.rtl
+    ? [[44, 28], [28, 118], [58, 208], [38, 298]] : [[44, 28], [60, 118], [30, 208], [50, 298]];
+  protected readonly orbitPath = this.rtl
+    ? 'M44 28 C 24 58, 16 92, 28 118 S 66 176, 58 208 S 26 266, 38 298'
+    : 'M44 28 C 64 58, 72 92, 60 118 S 22 176, 30 208 S 62 266, 50 298';
   protected readonly orbitStops = [0, 33, 67, 100];
   protected readonly orbitCss = `path('${this.orbitPath}')`;
   protected readonly activeStep = computed(() => {
