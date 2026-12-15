@@ -5,7 +5,8 @@ import { NavigationEnd, Router } from '@angular/router';
 import { filter, map } from 'rxjs';
 
 import { Copilot } from '../core/copilot';
-import { I18n } from '../core/i18n';
+import { I18n, numberLocale } from '../core/i18n';
+import { Scout } from '../core/scout';
 import { Profile } from '../core/profile';
 
 interface Guidance {
@@ -80,6 +81,7 @@ export class CopilotBar {
   private router = inject(Router);
   private profile = inject(Profile);
   private copilot = inject(Copilot);
+  private scout = inject(Scout);
   private i18n = inject(I18n);
   /** the sentence in the interface's language: translated whole, then typed (a half-typed sentence matches nothing) */
   protected readonly said = computed(() => this.i18n.t(this.guidance()?.text ?? ''));
@@ -89,6 +91,22 @@ export class CopilotBar {
     { initialValue: this.router.url });
   private readonly page = computed(() => this.url().split(/[?#]/)[0].split('/')[1] ?? '');
   private readonly hidden = signal<Set<string>>(new Set());
+
+  /** What the scout found in the background, said while the student is still on their CV. */
+  private readonly scouted = computed<Guidance | null>(() => {
+    const p = this.profile;
+    const found = this.scout.ready(p.targetJob(), p.targetUri(), p.departement());
+    if (!found || !found.total) return null;
+    const byMail = found.levels['1'] ?? 0, bySite = found.levels['2'] ?? 0;
+    const nearest = found.companies.find(c => c.distance_km !== null);
+    const go = () => this.router.navigate(['/entreprises']);
+    const text = nearest
+      ? `J’ai déjà trouvé ${byMail} entreprises qui recrutent par e-mail et ${bySite} où postuler sur leur site. `
+        + `La plus proche : ${nearest.name}, à ${nearest.distance_km!.toLocaleString(numberLocale())} km.`
+      : `J’ai déjà trouvé ${byMail} entreprises qui recrutent par e-mail et ${bySite} où postuler sur leur site.`;
+    return { text, action: { label: 'Voir où postuler', icon: 'apartment', go },
+             ask: { label: 'Faire relire mon CV', go: () => this.router.navigate(['/cv']) } };
+  });
 
   protected readonly guidance = computed<Guidance | null>(() => {
     const page = this.page();
@@ -109,6 +127,7 @@ export class CopilotBar {
           text: 'J’ai lu ton CV. Dis-moi maintenant le métier que tu vises : je compare tes compétences au référentiel '
             + 'européen et je trouve les entreprises qui recrutent dans ce domaine.',
           ask: { label: 'Quel métier viser avec mon CV ?', go: advise('Quels métiers correspondent le mieux à mon CV ?') } };
+        if (this.scouted()) return this.scouted()!;
         return {
           text: `Ton cap est fixé : ${job}. Je peux relire ton CV ligne par ligne comme un recruteur, ou te montrer ce que `
             + 'tu as déjà et ce qui te manque.',
@@ -116,6 +135,7 @@ export class CopilotBar {
           ask: { label: 'Faire relire mon CV', go: go('/cv') } };
       case 'cv':
         if (this.url().split('/').length > 2) return null;          // the editor has its own review
+        if (this.scouted()) return this.scouted()!;
         return {
           text: 'Ouvre un CV : je le relis ligne par ligne, je note chaque section et je te propose une meilleure version '
             + 'de chaque ligne — sans rien inventer. Tu acceptes ce qui te plaît.',

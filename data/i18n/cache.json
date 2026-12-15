@@ -4198,5 +4198,17 @@
  "Boîte de ton école, Yahoo, Orange, Free, iCloud…": {
   "en": "Your school mailbox, Yahoo, Orange, Free, iCloud…",
   "ar": "بريد مدرستك، Yahoo، Orange، Free، iCloud…"
+ },
+ "J’ai déjà trouvé {} entreprises qui recrutent par e-mail et {} où postuler sur leur site.": {
+  "en": "I've already found {} companies that recruit by e-mail and {} where you can apply on their website.",
+  "ar": "وجدتُ بالفعل {} شركة توظّف عبر البريد الإلكتروني و{} يمكنك التقدّم إليها عبر موقعها."
+ },
+ "J’ai déjà trouvé {} entreprises qui recrutent par e-mail et {} où postuler sur leur site. La plus proche : {}, à {} km.": {
+  "en": "I've already found {} companies that recruit by e-mail and {} where you can apply on their website. The nearest: {}, {} km away.",
+  "ar": "وجدتُ بالفعل {} شركة توظّف عبر البريد الإلكتروني و{} يمكنك التقدّم إليها عبر موقعها. الأقرب: {}، على بُعد {} كم."
+ },
+ "Voir où postuler": {
+  "en": "See where to apply",
+  "ar": "أين تتقدّم"
  }
 }

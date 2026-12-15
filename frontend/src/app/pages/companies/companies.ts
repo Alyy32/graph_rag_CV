@@ -17,6 +17,7 @@ import { Subscription } from 'rxjs';
 import { Api, errorText } from '../../core/api';
 import { Catalogue, CatalogueRow, CompanyRow, Freshness } from '../../core/models';
 import { Profile } from '../../core/profile';
+import { Scout } from '../../core/scout';
 import { Feedback } from '../../shared/feedback';
 import { TargetJob } from '../../shared/target-job';
 import { CompanyMap } from './company-map';
@@ -42,6 +43,7 @@ const LEVELS: Record<number, string> = { 1: 'Par e-mail', 2: 'Sur leur site', 3:
 })
 export class CompaniesPage {
   protected readonly profile = inject(Profile);
+  private scout = inject(Scout);
   private api = inject(Api);
   private dialog = inject(MatDialog);
   private snack = inject(MatSnackBar);
@@ -79,6 +81,10 @@ export class CompaniesPage {
     const target = this.profile.targetJob().trim();
     if (!target) { this.snack.open('Indique ton métier visé.', 'OK', { duration: 4000 }); return; }
     this.latest?.unsubscribe();
+    // found in the background while the student was on their CV: shown at once
+    const early = page <= 1 && !this.level() && !this.query().trim()
+      ? this.scout.ready(target, this.profile.targetUri(), this.profile.departement()) : null;
+    if (early) { this.loading.set(false); this.error.set(''); this.catalogue.set(early); this.open.set(null); return; }
     this.loading.set(true);
     this.error.set('');
     this.latest = this.api.companyCatalogue(target, this.profile.targetUri(), this.profile.departement(),
