@@ -41,12 +41,12 @@
     }
 
     <div class="capsule">
-      <a class="who" routerLink="/compte" routerLinkActive="active" aria-label="Mon compte : photo, nom, mot de passe">
+      <a class="who" routerLink="/compte" routerLinkActive="active" aria-label="Modifier mon profil">
         <span class="avatar">
           @if (auth.photo()) { <img [src]="auth.photo()" alt=""> }
           @else { {{ (auth.user()?.name || auth.user()?.email || '?')[0].toUpperCase() }} }
         </span>
-        <span class="rl"><strong>{{ auth.user()?.name || 'Mon compte' }}</strong><small>Mon compte · photo, mot de passe</small></span>
+        <span class="rl"><strong>{{ auth.user()?.name || 'Mon profil' }}</strong><small class="edit"><mat-icon>edit</mat-icon> Modifier mon profil</small></span>
       </a>
       <div class="tools">
         <app-theme-toggle />

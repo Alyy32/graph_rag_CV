@@ -22,7 +22,7 @@ import { MailStatus } from '../../core/models';
 <div class="page narrow">
   <header class="page-head">
     <div>
-      <span class="step-label">Mon compte</span>
+      <span class="step-label">Mon profil</span>
       <h1>Ton profil</h1>
       <p>Ta photo, ton nom, ta connexion et tes données : tout se règle ici.</p>
     </div>
@@ -106,11 +106,11 @@ import { MailStatus } from '../../core/models';
 
   <!-- leaving -->
   <section class="panel danger">
-    <h2><mat-icon>delete_forever</mat-icon> Supprimer mon compte</h2>
+    <h2><mat-icon>delete_forever</mat-icon> Supprimer mon profil</h2>
     <p class="small muted">Efface ton profil, tes CV, ta photo, tes candidatures, l'accès à ta boîte mail et ton historique.
       C'est définitif.</p>
     <button type="button" class="plain bad" (click)="deleteAccount()">
-      <mat-icon>delete_forever</mat-icon> {{ confirmDelete() ? 'Oui, tout supprimer définitivement' : 'Supprimer mon compte' }}</button>
+      <mat-icon>delete_forever</mat-icon> {{ confirmDelete() ? 'Oui, tout supprimer définitivement' : 'Supprimer mon profil' }}</button>
     @if (confirmDelete()) { <button type="button" class="plain" (click)="confirmDelete.set(false)">Annuler</button> }
   </section>
 

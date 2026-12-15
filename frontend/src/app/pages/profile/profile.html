@@ -92,7 +92,7 @@
 
   <div class="keep">
     <mat-slide-toggle [checked]="!!auth.user()?.keep_cv" (change)="setKeepCv($event.checked)">
-      Garder mon CV dans mon compte</mat-slide-toggle>
+      Garder mon CV dans mon profil</mat-slide-toggle>
     <span class="small muted">{{ auth.user()?.keep_cv ? 'Tu le retrouves sur tous tes appareils.' : 'Il reste seulement dans ce navigateur.' }}</span>
   </div>
 </div>

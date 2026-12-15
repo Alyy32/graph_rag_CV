@@ -73,7 +73,7 @@ export class HomePage {
       text: 'Chaque compétence vient du référentiel européen ESCO, avec la phrase de ton CV qui la montre.' },
     { source: 'SIRENE', seal: 'Registre officiel', title: 'De vraies entreprises',
       text: 'Elles viennent du registre officiel des entreprises ; une adresse e-mail n\'est donnée que si l\'entreprise la publie sur son site.' },
-    { source: 'TOI', seal: 'Ton compte', title: 'Tes données restent à toi',
+    { source: 'TOI', seal: 'Ton profil', title: 'Tes données restent à toi',
       text: 'Ton CV n\'est gardé que si tu le choisis. Supprime ton compte : tout part avec.' },
   ];
 

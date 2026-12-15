@@ -4498,5 +4498,25 @@
  "à tes côtés.": {
   "en": "by your side.",
   "ar": "إلى جانبك."
+ },
+ "Modifier mon profil": {
+  "en": "Edit my profile",
+  "ar": "تعديل ملفي الشخصي"
+ },
+ "Mon profil": {
+  "en": "My profile",
+  "ar": "ملفي الشخصي"
+ },
+ ": seulement si tu as coché « Garder mon CV dans mon profil » ; sinon il reste dans ton navigateur. Un PDF déposé est lu puis supprimé du serveur aussitôt.": {
+  "en": ": only if you checked \"Keep my CV in my profile\"; otherwise it stays in your browser. An uploaded PDF is read then deleted from the server immediately.",
+  "ar": ": فقط إذا حددت « الاحتفاظ بسيرتي الذاتية في ملفي الشخصي »؛ وإلا فسيبقى في متصفحك. يتم قراءة ملف PDF المرفوع ثم حذفه من الخادم فورًا."
+ },
+ "Garder mon CV dans mon profil": {
+  "en": "Keep my CV in my profile",
+  "ar": "الاحتفاظ بسيرتي الذاتية في ملفي الشخصي"
+ },
+ "Supprimer mon profil": {
+  "en": "Delete my profile",
+  "ar": "حذف ملفي الشخصي"
  }
 }

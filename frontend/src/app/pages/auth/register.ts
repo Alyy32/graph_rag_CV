@@ -46,7 +46,7 @@ import { AUTH_BACK, AUTH_BRAND } from './login';
             <mat-hint [class.ok]="strongEnough()">{{ strongEnough() ? 'Mot de passe correct' : '8 caractères au moins' }}</mat-hint>
           </mat-form-field>
           <mat-checkbox class="consent" name="keep" [(ngModel)]="keepCv">
-            Garder mon CV dans mon compte
+            Garder mon CV dans mon profil
           </mat-checkbox>
           <span class="consent"><span class="small">Pour le retrouver sur un autre ordinateur. Sinon, il reste
             seulement dans ce navigateur. Tu peux changer d'avis à tout moment.</span></span>
