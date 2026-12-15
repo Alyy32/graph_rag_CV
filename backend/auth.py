@@ -136,40 +136,54 @@ def authenticate(email: str, password: str) -> dict:
 
 
 # ------------------------------------------------------------------- password reset
-RESET_MINUTES = 30
+RESET_MINUTES = 15          # the code's life
+RESET_TRIES = 5             # wrong codes before it is burnt
 
 
-def start_reset(email: str, site: str) -> None:
-    """If an account has this address, mail it a single-use link valid RESET_MINUTES. Says nothing
-    either way: the answer must not tell which addresses have an account."""
+def _code_digest(user_id, code: str) -> str:
+    return hashlib.sha256(f"{user_id}:{code}".encode("ascii")).hexdigest()
+
+
+def start_reset(email: str) -> None:
+    """If an account has this address, e-mail it a 6-digit code valid RESET_MINUTES, for 5 tries.
+    Says nothing either way: the answer must not tell which addresses have an account."""
     from backend import mailer
     email = (email or "").strip().lower()
     user = database().users.find_one({"email": email}) if EMAIL.match(email) else None
     if not user:
         return
-    token = secrets.token_urlsafe(32)
+    code = f"{secrets.randbelow(1_000_000):06d}"
     resets = database().password_resets
-    resets.delete_many({"user_id": user["_id"]})          # only the latest link works
-    resets.insert_one({"token_hash": _digest(token), "user_id": user["_id"],
+    resets.delete_many({"user_id": user["_id"]})          # only the latest code works
+    resets.insert_one({"token_hash": _code_digest(user["_id"], code), "user_id": user["_id"], "tries": 0,
                        "expires_at": datetime.now(timezone.utc) + timedelta(minutes=RESET_MINUTES)})
-    link = f"{site.rstrip('/')}/reinitialiser?jeton={token}"
-    mailer.send(email, "Ton nouveau mot de passe — Orientation",
-                f"Bonjour{(' ' + user['name']) if user.get('name') else ''},\n\n"
-                f"Pour choisir un nouveau mot de passe, ouvre ce lien (valable {RESET_MINUTES} minutes, une seule fois) :\n\n"
-                f"{link}\n\nSi tu n'as rien demandé, ignore ce message : ton mot de passe ne change pas.\n\n— Orientation")
+    body = (
+        f"Bonjour{(' ' + user['name']) if user.get('name') else ''}," + '\n' +
+        f"Ton code pour choisir un nouveau mot de passe :" + '\n' + '\n' + f"    {code}" + '\n' + '\n' +
+        f"Il est valable {RESET_MINUTES} minutes et ne marche qu'une fois. "
+        "Entre-le sur la page « Nouveau mot de passe »." + '\n' + '\n' +
+        "Si tu n'as rien demandé, ignore ce message : ton mot de passe ne change pas." + '\n' + '\n' + "— Orientation"
+    )
+    mailer.send(email, f"Ton code : {code} — Orientation", body)
 
 
-def finish_reset(token: str, password: str) -> dict:
-    """Set the new password of the link's account, end every session it had, spend the link."""
+def finish_reset(email: str, code: str, password: str) -> dict:
+    """Check the code, set the new password, end every session, spend the code."""
     if len(password or "") < MIN_PASSWORD:
         raise AuthError(f"Le mot de passe doit faire au moins {MIN_PASSWORD} caractères.")
+    email = (email or "").strip().lower()
+    user = database().users.find_one({"email": email}) if EMAIL.match(email) else None
     resets = database().password_resets
-    entry = resets.find_one({"token_hash": _digest(token or "")})
+    entry = resets.find_one({"user_id": user["_id"]}) if user else None
+    gone = AuthError("Ce code n'est plus valable : demande-en un nouveau.", 400)
     if not entry or entry["expires_at"].replace(tzinfo=entry["expires_at"].tzinfo or timezone.utc) < datetime.now(timezone.utc):
-        raise AuthError("Ce lien n'est plus valable : demande-en un nouveau.", 400)
-    user = database().users.find_one({"_id": entry["user_id"]})
-    if not user:
-        raise AuthError("Ce lien n'est plus valable : demande-en un nouveau.", 400)
+        raise gone
+    if entry.get("tries", 0) >= RESET_TRIES:
+        resets.delete_many({"user_id": user["_id"]})
+        raise gone
+    if not hmac.compare_digest(entry["token_hash"], _code_digest(user["_id"], (code or "").strip())):
+        resets.update_one({"_id": entry["_id"]}, {"$inc": {"tries": 1}})
+        raise AuthError("Code incorrect.", 400)
     if password.lower() == user["email"]:
         raise AuthError("Ce mot de passe est trop facile à deviner.")
     database().users.update_one({"_id": user["_id"]}, {"$set": {"password": hash_password(password)}})

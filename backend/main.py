@@ -237,16 +237,16 @@ class Forgot(BaseModel):
 
 
 class Reset(BaseModel):
-    token: str = Field(..., max_length=200)
+    email: str = Field(..., max_length=120)
+    code: str = Field(..., max_length=12)
     password: str = Field(..., max_length=200)
 
 
 @app.post("/api/auth/forgot")
-def forgot(request: Forgot, http: Request):
+def forgot(request: Forgot):
     """Always the same answer: whether an account exists stays private."""
-    site = os.environ.get("PUBLIC_URL") or str(http.base_url).rstrip("/")
     try:
-        auth.start_reset(request.email, site)
+        auth.start_reset(request.email)
     except Exception:                                  # noqa: BLE001 - a mail failure must not reveal the account either
         logging.exception("password reset mail failed")
     return {"ok": True}
@@ -255,7 +255,7 @@ def forgot(request: Forgot, http: Request):
 @app.post("/api/auth/reset")
 def reset(request: Reset, response: Response):
     try:
-        user = auth.finish_reset(request.token, request.password)
+        user = auth.finish_reset(request.email, request.code, request.password)
     except auth.AuthError as e:
         raise HTTPException(e.status, str(e)) from None
     accounts.log("auth", user, kind="password reset")

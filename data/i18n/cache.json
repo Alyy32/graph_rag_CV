@@ -4558,5 +4558,41 @@
  "Efface ton profil, tes CV, ta photo, tes candidatures et ton historique. C'est définitif.": {
   "en": "Delete your profile, CVs, photo, applications, and history. This is permanent.",
   "ar": "احذف ملفك الشخصي، وسيرك الذاتية، وصورتك، وطلباتك، وسجلك. هذا الإجراء نهائي."
+ },
+ ", un code vient de partir. Il est valable 15 minutes et ne marche qu'une fois. Pense à regarder dans les indésirables.": {
+  "en": ", a code has just been sent. It is valid for 15 minutes and works only once. Remember to check your spam folder.",
+  "ar": "، تم إرسال رمز للتو. إنه صالح لمدة 15 دقيقة ولا يعمل إلا مرة واحدة. تذكر التحقق من مجلد البريد العشوائي."
+ },
+ "Ce code n'est plus valable : demande-en un nouveau.": {
+  "en": "This code is no longer valid: request a new one.",
+  "ar": "هذا الرمز لم يعد صالحاً: اطلب رمزاً جديداً."
+ },
+ "Code incorrect.": {
+  "en": "Incorrect code.",
+  "ar": "رمز غير صحيح."
+ },
+ "Code refusé": {
+  "en": "Code rejected",
+  "ar": "تم رفض الرمز"
+ },
+ "Code à 6 chiffres": {
+  "en": "6-digit code",
+  "ar": "رمز من 6 أرقام"
+ },
+ "Donne l'adresse de ton compte : on t'envoie un code à 6 chiffres pour en choisir un nouveau.": {
+  "en": "Enter your account address: we'll send you a 6-digit code to choose a new one.",
+  "ar": "أدخل عنوان حسابك: سنرسل لك رمزاً من 6 أرقام لاختيار رمز جديد."
+ },
+ "Entre le code à 6 chiffres reçu par e-mail, puis choisis un mot de passe que tu n'utilises nulle part ailleurs. Tes autres sessions seront fermées.": {
+  "en": "Enter the 6-digit code received by email, then choose a password you don't use anywhere else. Your other sessions will be closed.",
+  "ar": "أدخل الرمز المكون من 6 أرقام الذي تلقيته عبر البريد الإلكتروني، ثم اختر كلمة مرور لا تستخدمها في أي مكان آخر. سيتم إغلاق جلساتك الأخرى."
+ },
+ "J'ai le code": {
+  "en": "I have the code",
+  "ar": "لدي الرمز"
+ },
+ "Recevoir un nouveau code": {
+  "en": "Receive a new code",
+  "ar": "استلام رمز جديد"
  }
 }
