@@ -22,7 +22,7 @@ import { Theme } from '../core/theme';
     .toggle:hover mat-icon { transform: rotate(-25deg); }
     .toggle:focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }
     mat-icon { transition: transform .5s cubic-bezier(.34, 1.56, .64, 1); }
-    .floating { position: fixed; top: 16px; right: 16px; z-index: 20; width: 44px; height: 44px; }
+    .floating { position: fixed; top: 16px; inset-inline-end: 16px; z-index: 20; width: 44px; height: 44px; }
     mat-icon.sun { color: var(--signal); }
   `,
 })

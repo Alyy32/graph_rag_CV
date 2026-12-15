@@ -1,6 +1,19 @@
 import { Injectable, signal } from '@angular/core';
 
 export type Lang = 'fr' | 'en' | 'ar';
+/** for dates and numbers: Angular's locale, and Intl's (Latin digits in Arabic, as the rest of the page) */
+export const LOCALES: Record<Lang, { angular: string; intl: string }> = {
+  fr: { angular: 'fr-FR', intl: 'fr-FR' }, en: { angular: 'en-GB', intl: 'en-GB' }, ar: { angular: 'ar', intl: 'ar-u-nu-latn' },
+};
+export function storedLang(): Lang {
+  try {
+    const v = localStorage.getItem('orientation-graphrag:lang');
+    if (v === 'fr' || v === 'en' || v === 'ar') return v;
+  } catch { /* private mode */ }
+  return 'fr';
+}
+export const intlLocale = () => LOCALES[storedLang()].intl;
+
 export const LANGS: { id: Lang; label: string; short: string }[] = [
   { id: 'fr', label: 'Français', short: 'FR' },
   { id: 'en', label: 'English', short: 'EN' },
@@ -10,6 +23,9 @@ const KEY = 'orientation-graphrag:lang';
 const ATTRS = ['placeholder', 'aria-label', 'title'];
 /** never translated: what the student or a company wrote, the CV, the AI's answers, code */
 const SKIP = 'script, style, textarea, input, select, code, pre, mat-icon, .material-symbols-outlined, [contenteditable], [translate="no"], .no-i18n';
+/** fields: their text is never touched, their placeholder / label is */
+const FIELDS = 'input, textarea, select';
+const NEVER = '[translate="no"], .no-i18n';
 
 interface Pattern { re: RegExp; to: string[] }
 
@@ -81,6 +97,8 @@ export class I18n {
     this.patterns = [];
     for (const [fr, to] of Object.entries(table)) {
       if (!fr.includes('{}')) { this.exact.set(fr, to); continue; }
+      // a pattern that is almost only values ("{} à {}") would rewrite the student's own words: not used
+      if ((fr.replace(/\{\}/g, '').match(/[A-Za-zÀ-ÿ]/g) ?? []).length < 5) continue;
       const parts = fr.split('{}').map(p => p.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+'));
       this.patterns.push({ re: new RegExp('^' + parts.join('([\\s\\S]+?)') + '$'), to: to.split('{}') });
     }
@@ -100,7 +118,7 @@ export class I18n {
       let out = p.to[0];
       for (let i = 1; i < p.to.length; i++) {
         const value = m[i] ?? '';
-        out += (this.exact.get(value.trim()) ?? value) + p.to[i];       // a value that is itself a label
+        out += value + p.to[i];                         // values (names, numbers, the student's words) stay as they are
       }
       return out;
     }
@@ -116,10 +134,17 @@ export class I18n {
     if (root.nodeType === Node.TEXT_NODE) { this.text(root as Text); return; }
     if (root.nodeType !== Node.ELEMENT_NODE) return;
     const el = root as Element;
+    // a field's value is the student's, but its placeholder and label are the interface's
+    if (el.matches(FIELDS) && !el.closest(NEVER)) { this.attrs(el); return; }
     if (this.skipped(el)) return;
     this.attrs(el);
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
-      acceptNode: n => n.nodeType === Node.ELEMENT_NODE && (n as Element).matches(SKIP) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+      acceptNode: n => {
+        if (n.nodeType !== Node.ELEMENT_NODE) return NodeFilter.FILTER_ACCEPT;
+        const e = n as Element;
+        if (e.matches(FIELDS) && !e.closest(NEVER)) { this.attrs(e); return NodeFilter.FILTER_REJECT; }
+        return e.matches(SKIP) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+      },
     });
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
       if (n.nodeType === Node.TEXT_NODE) this.text(n as Text); else this.attrs(n as Element);

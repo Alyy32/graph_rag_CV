@@ -39,7 +39,8 @@ export class AdvisorPage {
     const dep = this.profile.departement();
     return [
       `Quelles compétences me manquent pour devenir ${job} ?`,
-      `Quelles entreprises ${dep ? 'du ' + dep + ' ' : ''}pourraient m'accueillir en stage de ${job} ?`,
+      dep ? `Quelles entreprises du ${dep} pourraient m'accueillir en stage de ${job} ?`
+          : `Quelles entreprises pourraient m'accueillir en stage de ${job} ?`,
       `Qu'est-ce que mon expérience démontre que je n'ai pas écrit ?`,
     ];
   }

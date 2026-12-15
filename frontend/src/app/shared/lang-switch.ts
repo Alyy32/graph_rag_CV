@@ -55,7 +55,10 @@ export class LangSwitch {
 
   protected pick(lang: Lang) {
     this.open.set(false);
-    void this.i18n.set(lang);
+    if (lang === this.i18n.lang()) return;
+    // the page loads again in the new language: dates, numbers and the whole text follow it
+    try { localStorage.setItem('orientation-graphrag:lang', lang); } catch { /* private mode */ }
+    location.reload();
   }
 
   @HostListener('document:click', ['$event'])

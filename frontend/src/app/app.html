@@ -77,10 +77,12 @@
     <app-site-help />
   </main>
 </div>
-} @else {
+} @else if (onPublicPage()) {
   @if (!onHome()) {
     <app-theme-toggle [floating]="true" />
     <app-lang-switch [floating]="true" />
   }
   <router-outlet />
 }
+<!-- otherwise no outlet: signed in before the first page is known (the page is built once, inside the shell), or just
+     signed out on a page of the app (it is not shown without its shell while the sign-in page comes) -->

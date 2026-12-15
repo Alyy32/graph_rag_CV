@@ -18,14 +18,17 @@ APP = ROOT / "frontend" / "src" / "app"
 OUT = ROOT / "data" / "i18n" / "strings_fr.json"
 
 LETTER = re.compile(r"[A-Za-zÀ-ÿ]")
-ATTRS = re.compile(r'''\b(?:placeholder|aria-label|title|matTooltip|alt|label)\s*=\s*"([^"]+)"''')
+ATTRS = re.compile(r'''\b(?:placeholder|aria-label|title|matTooltip|alt|label|question|hint|caption)\s*=\s*"([^"]+)"''')
 CODEY = re.compile(r"^[\w.\-/#:@$]+$|^\s*[\[{(<]|=>|\(\)|\bfunction\b|^(?:https?:|mailto:|data:|/api|/)|\.(?:ts|html|scss|svg|png|json)$")
-JUNK = re.compile(r"(?:rgba?|var|calc|translate\w*|scale|rotate)\(|^[a-z0-9.\-#:, >\[\]=\"]+$|\{\{|\}\}")
+JUNK = re.compile(r"(?:rgba?|var|calc|translate\w*|scale|rotate)\(|^(?=[^ ]*[.#>\[:=])[a-z0-9.\-#:, >\[\]=\"]+$|\{\{|\}\}")
 INTERP = re.compile(r"\{\{.*?\}\}|\$\{[^}]*\}", re.S)
 MARK = "⁣VALUE⁣"                              # a {{ value }} while templates are cut
 CUT = "⁤"                                          # where a template is cut into separate texts
 # words shown on their own that come from TypeScript arrays (statuses, filters)
-SHOWN_ALONE = ["envoyée", "relancée", "entretien", "offre", "refus", "abandonnée", "toutes", "à relancer"]
+SHOWN_ALONE = ["envoyée", "relancée", "entretien", "offre", "refus", "abandonnée", "toutes", "à relancer",
+               # the distance groups of the companies' list (src/cv_pipeline/companies.py BANDS), alone and counted
+               "dans ton département", "à moins de 100 km", "à moins de 300 km", "ailleurs en France",
+               "{} dans ton département", "{} à moins de 100 km", "{} à moins de 300 km", "{} ailleurs en France"]
 
 
 def clean(text: str) -> str:
@@ -48,6 +51,12 @@ def wanted(text: str) -> bool:
 def from_template(template: str) -> set[str]:
     out = set()
     template = re.sub(r"<!--.*?-->", " ", template, flags=re.S)
+    # words written inside expressions: {{ ok ? 'Connexion sécurisée' : 'Pas encore activé' }}, [placeholder]="'…'"
+    for expr in re.findall(r"\{\{(.*?)\}\}", template, flags=re.S) + re.findall(r'\[[\w.\-]+\]="([^"]*)"', template):
+        for literal in re.findall(r"'((?:[^'\\]|\\.)*)'", expr):
+            literal = clean(literal.replace("\\'", "'"))
+            if re.fullmatch(r"[A-ZÀ-Ý][a-zà-ÿ]{2,}", literal) or (wanted(literal) and (" " in literal or re.search(r"[À-ÿ]", literal))):
+                out.add(literal)
     # before cutting lines ({{ }} can span several), and without braces: the cut below splits on "}"
     template = INTERP.sub(MARK, template)
     for value in ATTRS.findall(template):
@@ -82,6 +91,9 @@ def from_typescript(source: str) -> set[str]:
     for t in templates:
         out |= from_template(t)
     source = re.sub(r"(?:template|styles):\s*`.*?`", "", source, flags=re.S)
+    # pieces of template kept in constants (AUTH_BACK = `<a …>Découvrir la plateforme</a>`)
+    for block in re.findall(r"=\s*`([^`$]*<[a-z][^`$]*)`\s*;", source, flags=re.S):
+        out |= from_template(block)
     source = re.sub(r"(?m)^\s*(?://|\*|/\*).*$", "", source)     # comments
     for quote, text in re.findall(r"""(['`])((?:(?!\1)[^\\\n]|\\.)*)\1""", source):
         text = clean(text.replace("\\'", "'").replace("\\n", " "))
@@ -89,6 +101,24 @@ def from_typescript(source: str) -> set[str]:
             out.add(text)
         elif wanted(text) and (" " in text or re.search(r"[À-ÿ]", text)) and not re.search(r"[;{}]\s*$|^\.|\bvar\(", text):
             out.add(text)
+    return out
+
+
+def from_metrics() -> set[str]:
+    """The jury page's texts come whole from the API (backend/metrics.py): every sentence in it."""
+    import ast
+    out = set()
+    tree = ast.parse((ROOT / "backend" / "metrics.py").read_text(encoding="utf-8"))
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            text = clean(node.value)
+            if re.fullmatch(r"[A-ZÀ-Ý][a-zà-ÿ]{2,}", text) or (wanted(text) and (" " in text or re.search(r"[À-ÿ]", text))):
+                out.add(text)
+        elif isinstance(node, ast.JoinedStr):                     # f"... {x} ..." -> "... {} ..."
+            parts = [v.value if isinstance(v, ast.Constant) else "{}" for v in node.values]
+            text = clean("".join(parts))
+            if wanted(text):
+                out.add(text)
     return out
 
 
@@ -112,6 +142,7 @@ def main():
             continue
         strings |= from_typescript(path.read_text(encoding="utf-8"))
     strings |= from_backend()
+    strings |= from_metrics()
     strings |= set(SHOWN_ALONE)
     index = (ROOT / "frontend" / "src" / "index.html").read_text(encoding="utf-8")
     strings |= {clean(m) for m in re.findall(r'<title>(.*?)</title>', index)}

@@ -1,3 +1,4 @@
+import { intlLocale } from '../../core/i18n';
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -216,7 +217,7 @@ export class CompaniesPage {
 
   protected readonly freshness = signal<Freshness | null>(null);
   protected day(value?: string | null) {
-    return value ? new Date(value).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '—';
+    return value ? new Date(value).toLocaleDateString(intlLocale(), { day: 'numeric', month: 'long', year: 'numeric' }) : '—';
   }
 
   constructor() {

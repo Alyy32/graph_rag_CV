@@ -38,6 +38,12 @@ export class App {
     const url = this.url();
     return !!url && !GUEST_PAGES.has(url.split(/[?#]/)[0].split('/')[1] ?? '');
   });
+  /** a page anyone may see (home, sign-in..., privacy): known once the router has landed */
+  protected readonly onPublicPage = computed(() => {
+    const url = this.url();
+    const page = url.split(/[?#]/)[0].split('/')[1] ?? '';
+    return !!url && (GUEST_PAGES.has(page) || page === 'confidentialite');
+  });
   protected readonly onHome = computed(() => (this.url() || this.router.url).split(/[?#]/)[0] === '/');
   protected isActive(item: NavItem) {
     const path = (this.url() || this.router.url).split('?')[0].split('/')[1] ?? '';

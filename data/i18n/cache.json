@@ -3514,5 +3514,685 @@
  "Ton cap est fixé : {}. Je peux relire ton CV ligne par ligne comme un recruteur, ou te montrer ce que tu as déjà et ce qui te manque.": {
   "en": "Your goal is set: {}. I can review your CV line by line like a recruiter, or show you what you already have and what you're missing.",
   "ar": "هدفك محدد: {}. يمكنني مراجعة سيرتك الذاتية سطراً سطراً كما يفعل مسؤول التوظيف، أو أريك ما تملكه بالفعل وما ينقصك."
+ },
+ "0 inventée": {
+  "en": "0 made up",
+  "ar": "0 مخترعة"
+ },
+ "11 lettres réelles": {
+  "en": "11 real letters",
+  "ar": "١١ حرفاً حقيقياً"
+ },
+ "61 compétences citées, toutes issues des outils": {
+  "en": "61 skills cited, all from tools",
+  "ar": "٦١ مهارة مذكورة، جميعها من الأدوات"
+ },
+ "8 caractères au moins": {
+  "en": "8 characters minimum",
+  "ar": "٨ أحرف على الأقل"
+ },
+ "Accepter": {
+  "en": "Accept",
+  "ar": "قبول"
+ },
+ "Activité des": {
+  "en": "Activity of",
+  "ar": "نشاط"
+ },
+ "Afficher": {
+  "en": "Show",
+  "ar": "عرض"
+ },
+ "Améliorer avec l’IA": {
+  "en": "Improve with AI",
+  "ar": "تحسين بالذكاء الاصطناعي"
+ },
+ "Appliquer ma version": {
+  "en": "Apply my version",
+  "ar": "تطبيق نسختي"
+ },
+ "Arrêter le micro": {
+  "en": "Stop microphone",
+  "ar": "إيقاف الميكروفون"
+ },
+ "Benchmark externe : 12 631 intitulés jamais vus (TechWolf/JobBERT)": {
+  "en": "External benchmark: 12,631 titles never seen (TechWolf/JobBERT)",
+  "ar": "معيار خارجي: ١٢٬٦٣١ مسمى لم يسبق رؤيته (TechWolf/JobBERT)"
+ },
+ "CV collé": {
+  "en": "CV pasted",
+  "ar": "السيرة الذاتية منسوخة"
+ },
+ "CV → métier visé": {
+  "en": "CV → target job",
+  "ar": "السيرة الذاتية → المهنة المستهدفة"
+ },
+ "Calibration (ECE)": {
+  "en": "Calibration (ECE)",
+  "ar": "المعايرة (ECE)"
+ },
+ "Ce modèle": {
+  "en": "This model",
+  "ar": "هذا النموذج"
+ },
+ "Cliquer encore pour supprimer définitivement": {
+  "en": "Click again to delete permanently",
+  "ar": "انقر مرة أخرى للحذف النهائي"
+ },
+ "Confirmer": {
+  "en": "Confirm",
+  "ar": "تأكيد"
+ },
+ "Confirmer la suppression": {
+  "en": "Confirm deletion",
+  "ar": "تأكيد الحذف"
+ },
+ "Confirmer le retrait": {
+  "en": "Confirm removal",
+  "ar": "تأكيد السحب"
+ },
+ "Connecter ma boîte": {
+  "en": "Connect my inbox",
+  "ar": "ربط صندوق بريدي"
+ },
+ "Connexion Google sécurisée": {
+  "en": "Secure Google sign-in",
+  "ar": "تسجيل دخول آمن عبر Google"
+ },
+ "Connexion Microsoft sécurisée": {
+  "en": "Secure Microsoft sign-in",
+  "ar": "تسجيل دخول آمن عبر Microsoft"
+ },
+ "Dans le département": {
+  "en": "In the department",
+  "ar": "في القسم"
+ },
+ "Déduire ce que le CV démontre sans le nommer (qwen3.5:9b, local)": {
+  "en": "Infer what the CV demonstrates without naming it (qwen3.5:9b, local)",
+  "ar": "استنتاج ما تثبته السيرة الذاتية دون تسميته (qwen3.5:9b، محلي)"
+ },
+ "EEEE d MMMM": {
+  "en": "EEEE d MMMM",
+  "ar": "EEEE d MMMM"
+ },
+ "Entreprises et lettres": {
+  "en": "Companies and letters",
+  "ar": "الشركات والرسائل"
+ },
+ "Envoyer depuis ma boîte": {
+  "en": "Send from my inbox",
+  "ar": "إرسال من صندوق بريدي"
+ },
+ "Envoyer la relance": {
+  "en": "Send follow-up",
+  "ar": "إرسال التذكير"
+ },
+ "Envoyée sans copie dans la boîte (avant la connexion)": {
+  "en": "Sent without copy in inbox (before sign-in)",
+  "ar": "أُرسلت دون نسخة في الصندوق (قبل تسجيل الدخول)"
+ },
+ "Fermer le copilote": {
+  "en": "Close Copilot",
+  "ar": "إغلاق المساعد"
+ },
+ "Génération": {
+  "en": "Generation",
+  "ar": "توليد"
+ },
+ "Import": {
+  "en": "Import",
+  "ar": "استيراد"
+ },
+ "Import en cours": {
+  "en": "Import in progress",
+  "ar": "جاري الاستيراد"
+ },
+ "Jeu de test tenu à l'écart : 1 050 expériences issues de 227 CV, découpé par CV. Candidats : les 3 039 métiers ESCO.": {
+  "en": "Hold-out test set: 1,050 experiences from 227 CVs, split by CV. Candidates: the 3,039 ESCO occupations.",
+  "ar": "مجموعة اختبار محجوزة: 1050 تجربة من 227 سيرة ذاتية، مقسمة حسب السيرة. المرشحون: 3039 مهنة ESCO."
+ },
+ "JobBERT V2 (meilleur publié)": {
+  "en": "JobBERT V2 (best published)",
+  "ar": "JobBERT V2 (الأفضل منشورًا)"
+ },
+ "J’écoute… (clique pour arrêter)": {
+  "en": "I’m listening… (click to stop)",
+  "ar": "أستمع… (اضغط للإيقاف)"
+ },
+ "Le conseiller réfléchit": {
+  "en": "The advisor is thinking",
+  "ar": "المستشار يفكر"
+ },
+ "Lecture de ta boîte…": {
+  "en": "Reading your inbox…",
+  "ar": "قراءة صندوق بريدك…"
+ },
+ "Lettres : affirmations inventées": {
+  "en": "Letters: fabricated claims",
+  "ar": "الرسائل: ادعاءات مختلقة"
+ },
+ "Lettres : termes sans source": {
+  "en": "Letters: unsourced terms",
+  "ar": "الرسائل: مصطلحات دون مصدر"
+ },
+ "Lire les compétences du CV": {
+  "en": "Read CV skills",
+  "ar": "قراءة مهارات السيرة الذاتية"
+ },
+ "L’IA réfléchit": {
+  "en": "The AI is thinking",
+  "ar": "الذكاء الاصطناعي يفكر"
+ },
+ "Masquer": {
+  "en": "Hide",
+  "ar": "إخفاء"
+ },
+ "Modèle": {
+  "en": "Model",
+  "ar": "نموذج"
+ },
+ "Mot de passe correct": {
+  "en": "Correct password",
+  "ar": "كلمة مرور صحيحة"
+ },
+ "Neo4j : 3 039 métiers, 13 939 compétences ESCO, secteurs (ESCO–NACE, NAF Insee) et entreprises.": {
+  "en": "Neo4j: 3,039 occupations, 13,939 ESCO skills, sectors (ESCO–NACE, NAF Insee) and companies.",
+  "ar": "Neo4j: 3039 مهنة، 13939 مهارة ESCO، قطاعات (ESCO–NACE، NAF Insee) وشركات."
+ },
+ "Nommer admin": {
+  "en": "Make admin",
+  "ar": "تعيين مشرف"
+ },
+ "Nouveau projet": {
+  "en": "New project",
+  "ar": "مشروع جديد"
+ },
+ "Nouvelle expérience": {
+  "en": "New experience",
+  "ar": "خبرة جديدة"
+ },
+ "Nouvelle formation": {
+  "en": "New education",
+  "ar": "تكوين جديد"
+ },
+ "Ouvrir le copilote IA": {
+  "en": "Open AI Copilot",
+  "ar": "فتح مساعد الذكاء الاصطناعي"
+ },
+ "Page": {
+  "en": "Page",
+  "ar": "صفحة"
+ },
+ "Parler": {
+  "en": "Speak",
+  "ar": "تحدث"
+ },
+ "Parler au lieu d’écrire": {
+  "en": "Speak instead of typing",
+  "ar": "تحدث بدلاً من الكتابة"
+ },
+ "Pas encore activé sur la plateforme": {
+  "en": "Not yet enabled on the platform",
+  "ar": "غير مفعل بعد على المنصة"
+ },
+ "Phrase → compétence": {
+  "en": "Sentence → skill",
+  "ar": "جملة → مهارة"
+ },
+ "Préparation": {
+  "en": "Preparation",
+  "ar": "تحضير"
+ },
+ "Préparer mon entretien": {
+  "en": "Prepare my interview",
+  "ar": "التحضير لمقابلتي"
+ },
+ "Préparer un éventuel entretien": {
+  "en": "Prepare for a potential interview",
+  "ar": "التحضير لمقابلة محتملة"
+ },
+ "Quelles entreprises du {} pourraient m'accueillir en stage de {} ?": {
+  "en": "Which companies in {} could host me for a {} internship?",
+  "ar": "ما شركات {} التي يمكن أن تستقبلني لتدريب في {}؟"
+ },
+ "Quelles entreprises pourraient m'accueillir en stage de {} ?": {
+  "en": "Which companies could host me for a {} internship?",
+  "ar": "ما الشركات التي قد تستقبلني في تدريب {}؟"
+ },
+ "Reconnaître le métier d'une expérience": {
+  "en": "Recognize the job from an experience",
+  "ar": "التعرّف على المهنة من تجربة"
+ },
+ "Retirer du suivi": {
+  "en": "Remove from tracking",
+  "ar": "إزالة من المتابعة"
+ },
+ "Retirer le rôle admin": {
+  "en": "Remove admin role",
+  "ar": "إزالة دور المشرف"
+ },
+ "Retrieval": {
+  "en": "Retrieval",
+  "ar": "الاسترجاع"
+ },
+ "Répondre": {
+  "en": "Reply",
+  "ar": "الرد"
+ },
+ "SIREN vérifié sur le site": {
+  "en": "SIREN verified on the website",
+  "ar": "SIREN مُتحقّق منه على الموقع"
+ },
+ "Serveurs": {
+  "en": "Servers",
+  "ar": "الخوادم"
+ },
+ "Stabilité": {
+  "en": "Stability",
+  "ar": "الاستقرار"
+ },
+ "Supprimer": {
+  "en": "Delete",
+  "ar": "حذف"
+ },
+ "Supprimer le compte et ses données": {
+  "en": "Delete the account and its data",
+  "ar": "حذف الحساب وبياناته"
+ },
+ "Supprimer mon compte": {
+  "en": "Delete my account",
+  "ar": "حذف حسابي"
+ },
+ "Terme → compétence": {
+  "en": "Term → skill",
+  "ar": "مصطلح → مهارة"
+ },
+ "The measured figures shown on the Performances page. Every number here is measured (report/RESULTATS.md has the method, the confidence intervals and the limits); none is estimated. Kept as data so the interface can lay them out, and so a figure changes in one place.": {
+  "en": "The measured figures shown on the Performances page. Every number here is measured (report/RESULTATS.md has the method, the confidence intervals and the limits); none is estimated. Kept as data so the interface can lay them out, and so a figure changes in one place.",
+  "ar": "الأرقام المقاسة المعروضة في صفحة الأداء. كل رقم هنا مقاس (report/RESULTATS.md يحتوي على الطريقة، فترات الثقة والحدود)؛ لا شيء مُقدّر. محفوظة كبيانات حتى تتمكن الواجهة من عرضها، وحتى يتغير الرقم في مكان واحد."
+ },
+ "Ton CV est enregistré avec ton compte, tu le retrouves partout.": {
+  "en": "Your CV is saved with your account, you can find it everywhere.",
+  "ar": "سيرتك الذاتية محفوظة مع حسابك، تجدها في كل مكان."
+ },
+ "Ton CV reste seulement dans ce navigateur.": {
+  "en": "Your CV stays only in this browser.",
+  "ar": "سيرتك الذاتية تبقى فقط في هذا المتصفح."
+ },
+ "Une question oui/non par paire (phrase, exigence) proposée par le graphe.": {
+  "en": "One yes/no question per pair (sentence, requirement) suggested by the graph.",
+  "ar": "سؤال نعم/لا لكل زوج (جملة، مطلب) يقترحه الرسم البياني."
+ },
+ "Visite des sites": {
+  "en": "Site visits",
+  "ar": "زيارة المواقع"
+ },
+ "Vérification": {
+  "en": "Verification",
+  "ar": "التحقق"
+ },
+ "après correction des consignes": {
+  "en": "after instructions correction",
+  "ar": "بعد تصحيح التعليمات"
+ },
+ "avec déduction": {
+  "en": "with deduction",
+  "ar": "مع استنتاج"
+ },
+ "bi-encodeur multilingual-e5-base affiné, cross-encodeurs affinés, parcours du graphe.": {
+  "en": "fine-tuned multilingual-e5-base bi-encoder, fine-tuned cross-encoders, graph traversal.",
+  "ar": "مُرمّز ثنائي multilingual-e5-base مُدرّب بدقة، مُرمّزات متقاطعة مُدرّبة بدقة، اجتياز الرسم البياني."
+ },
+ "chaque compétence, adresse, nom et chiffre cité est recoupé avec ce que les outils ont renvoyé.": {
+  "en": "each cited skill, address, name and figure is cross-checked with what the tools returned.",
+  "ar": "يتم التحقق من كل مهارة، عنوان، اسم ورقم مذكور مع ما أعادته الأدوات."
+ },
+ "d MMM": {
+  "en": "d MMM",
+  "ar": "d MMM"
+ },
+ "d MMM y, HH:mm": {
+  "en": "d MMM y, HH:mm",
+  "ar": "d MMM y، HH:mm"
+ },
+ "data scientist, Côte-d'Or": {
+  "en": "data scientist, Côte-d'Or",
+  "ar": "data scientist، كوت-دور"
+ },
+ "dd MMM": {
+  "en": "dd MMM",
+  "ar": "dd MMM"
+ },
+ "dd MMM, HH:mm": {
+  "en": "dd MMM, HH:mm",
+  "ar": "dd MMM، HH:mm"
+ },
+ "dd/MM HH:mm": {
+  "en": "dd/MM HH:mm",
+  "ar": "dd/MM HH:mm"
+ },
+ "distant, par API": {
+  "en": "remote, via API",
+  "ar": "عن بعد، عبر API"
+ },
+ "du CV": {
+  "en": "from the CV",
+  "ar": "من السيرة الذاتية"
+ },
+ "développeur → software developer": {
+  "en": "developer → software developer",
+  "ar": "مطور → software developer"
+ },
+ "effectif non publié": {
+  "en": "headcount not published",
+  "ar": "عدد الموظفين غير منشور"
+ },
+ "infirmière → soins généraux": {
+  "en": "nurse → general care",
+  "ar": "ممرضة → رعاية عامة"
+ },
+ "la source indiquée": {
+  "en": "the indicated source",
+  "ar": "المصدر المشار إليه"
+ },
+ "le bon métier dans les 5 premiers": {
+  "en": "the right job in the top 5",
+  "ar": "المهنة الصحيحة ضمن الخمس الأوائل"
+ },
+ "le site trouvé est le bon": {
+  "en": "the found site is the right one",
+  "ar": "الموقع الذي تم العثور عليه هو الصحيح"
+ },
+ "métier non précisé": {
+  "en": "job not specified",
+  "ar": "مهنة غير محددة"
+ },
+ "passes identiques, 0 réponse mal formée": {
+  "en": "identical passes, 0 malformed response",
+  "ar": "مرات متطابقة، 0 ردود مشوهة"
+ },
+ "plafond ≈ 62 % (cohérence des étiquettes)": {
+  "en": "ceiling ≈ 62% (label consistency)",
+  "ar": "سقف ≈ 62 % (اتساق التصنيفات)"
+ },
+ "retriever + re-ranker": {
+  "en": "retriever + re-ranker",
+  "ar": "المسترجع + إعادة الترتيب"
+ },
+ "sans déduction": {
+  "en": "without deduction",
+  "ar": "بدون استنتاج"
+ },
+ "tes dépôts GitHub": {
+  "en": "your GitHub repositories",
+  "ar": "مستودعاتك على GitHub"
+ },
+ "ton CV": {
+  "en": "your CV",
+  "ar": "سيرتك الذاتية"
+ },
+ "top-1 ; 95 % de précision au seuil 0,75": {
+  "en": "top-1; 95% precision at threshold 0.75",
+  "ar": "الأول؛ 95 % دقة عند العتبة 0,75"
+ },
+ "un modèle de langage distant (par API) ou local : questions oui/non sur des paires du graphe, lettres à partir de sources numérotées.": {
+  "en": "a remote language model (via API) or local: yes/no questions on graph pairs, letters from numbered sources.",
+  "ar": "نموذج لغوي بعيد (عبر API) أو محلي: أسئلة نعم/لا على أزواج من الرسم البياني، حروف من مصادر مرقمة."
+ },
+ "étudiante en IA → data scientist": {
+  "en": "AI student → data scientist",
+  "ar": "طالبة ذكاء اصطناعي → عالم بيانات"
+ },
+ "Ces réponses t'ont-elles aidé ?": {
+  "en": "Did these answers help you?",
+  "ar": "هل ساعدتك هذه الإجابات؟"
+ },
+ "Cette analyse t'a-t-elle aidé ?": {
+  "en": "Did this analysis help you?",
+  "ar": "هل ساعدك هذا التحليل؟"
+ },
+ "Cette liste t'est-elle utile ?": {
+  "en": "Is this list useful to you?",
+  "ar": "هل هذه القائمة مفيدة لك؟"
+ },
+ ", puis recharge la page.": {
+  "en": ", then reload the page.",
+  "ar": "، ثم أعد تحميل الصفحة."
+ },
+ "0,340 avant calibration": {
+  "en": "0.340 before calibration",
+  "ar": "0,340 قبل المعايرة"
+ },
+ "3 derniers mois": {
+  "en": "last 3 months",
+  "ar": "آخر 3 أشهر"
+ },
+ "30 derniers jours": {
+  "en": "last 30 days",
+  "ar": "آخر 30 يومًا"
+ },
+ "30 j": {
+  "en": "30 d",
+  "ar": "٣٠ ي"
+ },
+ "7 derniers jours": {
+  "en": "last 7 days",
+  "ar": "آخر ٧ أيام"
+ },
+ "7 j": {
+  "en": "7 d",
+  "ar": "٧ ي"
+ },
+ "90 j": {
+  "en": "90 d",
+  "ar": "٩٠ ي"
+ },
+ "adresse de recrutement": {
+  "en": "recruitment address",
+  "ar": "عنوان التوظيف"
+ },
+ "aucune phrase lisible : la lettre parle du secteur": {
+  "en": "no readable sentence: the letter discusses the sector",
+  "ar": "لا توجد جملة مقروءة: الرسالة تتحدث عن القطاع"
+ },
+ "cette page": {
+  "en": "this page",
+  "ar": "هذه الصفحة"
+ },
+ "cinema cinema-bloom": {
+  "en": "cinema cinema-bloom",
+  "ar": "cinema cinema-bloom"
+ },
+ "cinema cinema-gl": {
+  "en": "cinema cinema-gl",
+  "ar": "cinema cinema-gl"
+ },
+ "cinema cinema-top": {
+  "en": "cinema cinema-top",
+  "ar": "cinema cinema-top"
+ },
+ "contact recrutement": {
+  "en": "recruitment contact",
+  "ar": "جهة اتصال التوظيف"
+ },
+ "couvert": {
+  "en": "covered",
+  "ar": "مغطى"
+ },
+ "data scientist": {
+  "en": "data scientist",
+  "ar": "data scientist"
+ },
+ "derniers jours": {
+  "en": "last days",
+  "ar": "الأيام الأخيرة"
+ },
+ "du registre": {
+  "en": "from the register",
+  "ar": "من السجل"
+ },
+ "en": {
+  "en": "in",
+  "ar": "في"
+ },
+ "en ligne": {
+  "en": "online",
+  "ar": "أونلاين"
+ },
+ "entretien": {
+  "en": "interview",
+  "ar": "مقابلة"
+ },
+ "fiche officielle": {
+  "en": "official sheet",
+  "ar": "الملف الرسمي"
+ },
+ "h1, h2, h3, h4, p, li, label, .chip, .step-label, .coords, .kpi, .stats > div, mat-form-field, button, a.big, a.back, a.brand, a.nav-item, img, figure.sky, .card, .panel-title, .where, .demo, .notice, .question, .verdict, .bar, .proof, .seal, .chapter-head, .cta, .promise, .final, table, .count, .companies li, mat-chip, .empty, .panel, .hero, app-copilot-bar aside, .modes, nav.tabs, .page-head, .mail": {
+  "en": "h1, h2, h3, h4, p, li, label, .chip, .step-label, .coords, .kpi, .stats > div, mat-form-field, button, a.big, a.back, a.brand, a.nav-item, img, figure.sky, .card, .panel-title, .where, .demo, .notice, .question, .verdict, .bar, .proof, .seal, .chapter-head, .cta, .promise, .final, table, .count, .companies li, mat-chip, .empty, .panel, .hero, app-copilot-bar aside, .modes, nav.tabs, .page-head, .mail",
+  "ar": "h1, h2, h3, h4, p, li, label, .chip, .step-label, .coords, .kpi, .stats > div, mat-form-field, button, a.big, a.back, a.brand, a.nav-item, img, figure.sky, .card, .panel-title, .where, .demo, .notice, .question, .verdict, .bar, .proof, .seal, .chapter-head, .cta, .promise, .final, table, .count, .companies li, mat-chip, .empty, .panel, .hero, app-copilot-bar aside, .modes, nav.tabs, .page-head, .mail"
+ },
+ "hors conversation": {
+  "en": "outside conversation",
+  "ar": "خارج المحادثة"
+ },
+ "hors ligne": {
+  "en": "offline",
+  "ar": "غير متصل"
+ },
+ "input, textarea, select": {
+  "en": "input, textarea, select",
+  "ar": "input, textarea, select"
+ },
+ "les 3 derniers mois": {
+  "en": "the last 3 months",
+  "ar": "آخر 3 أشهر"
+ },
+ "les 30 derniers jours": {
+  "en": "the last 30 days",
+  "ar": "آخر 30 يومًا"
+ },
+ "les 7 derniers jours": {
+  "en": "the last 7 days",
+  "ar": "آخر ٧ أيام"
+ },
+ "lvl l": {
+  "en": "lvl l",
+  "ar": "مستوى ل"
+ },
+ "mat-form-field, img, figure.sky": {
+  "en": "mat-form-field, img, figure.sky",
+  "ar": "mat-form-field, img, figure.sky"
+ },
+ "offre": {
+  "en": "offer",
+  "ar": "عرض"
+ },
+ "ou avec ton e-mail": {
+  "en": "or with your email",
+  "ar": "أو باستخدام بريدك الإلكتروني"
+ },
+ "par e-mail": {
+  "en": "by email",
+  "ar": "عبر البريد الإلكتروني"
+ },
+ "planet p": {
+  "en": "planet p",
+  "ar": "كوكب ص"
+ },
+ "pour": {
+  "en": "for",
+  "ar": "لـ"
+ },
+ "pour la gestion des stocks.": {
+  "en": "for inventory management.",
+  "ar": "لإدارة المخزون."
+ },
+ "publics": {
+  "en": "public",
+  "ar": "عمومية"
+ },
+ "python -m backend": {
+  "en": "python -m backend",
+  "ar": "python -m backend"
+ },
+ "refus": {
+  "en": "rejection",
+  "ar": "رفض"
+ },
+ "script, style, textarea, input, select, code, pre, mat-icon, .material-symbols-outlined, [contenteditable], [translate=\"no\"], .no-i18n": {
+  "en": "script, style, textarea, input, select, code, pre, mat-icon, .material-symbols-outlined, [contenteditable], [translate=\"no\"], .no-i18n",
+  "ar": "script, style, textarea, input, select, code, pre, mat-icon, .material-symbols-outlined, [contenteditable], [translate=\"no\"], .no-i18n"
+ },
+ "site": {
+  "en": "site",
+  "ar": "موقع"
+ },
+ "sites des entreprises": {
+  "en": "company sites",
+  "ar": "مواقع الشركات"
+ },
+ "suivie": {
+  "en": "tracked",
+  "ar": "مُتابَعة"
+ },
+ "sur leur site": {
+  "en": "on their site",
+  "ar": "على موقعهم"
+ },
+ "toi": {
+  "en": "you",
+  "ar": "أنت"
+ },
+ "ton-pseudo": {
+  "en": "your-nickname",
+  "ar": "اسمك-المستعار"
+ },
+ "top-1, contre 0,593 avant affinage": {
+  "en": "top-1, vs 0.593 before fine-tuning",
+  "ar": "الأول، مقابل 0,593 قبل الضبط الدقيق"
+ },
+ "toutes": {
+  "en": "all",
+  "ar": "جميعها"
+ },
+ "ailleurs en France": {
+  "en": "elsewhere in France",
+  "ar": "في أماكن أخرى بفرنسا"
+ },
+ "dans ton département": {
+  "en": "in your department",
+  "ar": "في قسمك"
+ },
+ "{} ailleurs en France": {
+  "en": "{} elsewhere in France",
+  "ar": "{} في أماكن أخرى بفرنسا"
+ },
+ "{} dans ton département": {
+  "en": "{} in your department",
+  "ar": "{} في قسمك"
+ },
+ "{} à moins de 100 km": {
+  "en": "{} within 100 km",
+  "ar": "{} على بعد أقل من 100 كم"
+ },
+ "{} à moins de 300 km": {
+  "en": "{} within 300 km",
+  "ar": "{} على بعد أقل من 300 كم"
+ },
+ "à moins de 100 km": {
+  "en": "within 100 km",
+  "ar": "على بعد أقل من 100 كم"
+ },
+ "à moins de 300 km": {
+  "en": "within 300 km",
+  "ar": "على بعد أقل من 300 كم"
+ },
+ "Accueil": {
+  "en": "Home",
+  "ar": "الرئيسية"
+ },
+ "Découvrir la plateforme": {
+  "en": "Discover the platform",
+  "ar": "اكتشف المنصة"
  }
 }

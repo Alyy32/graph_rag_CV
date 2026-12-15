@@ -10,14 +10,14 @@ import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from 
 import { MatIconRegistry } from '@angular/material/icon';
 
 import { routes } from './app.routes';
-import { I18n } from './core/i18n';
+import { I18n, LOCALES, storedLang } from './core/i18n';
 import { AccountSync } from './core/account-sync';
 import { Auth, sessionInterceptor } from './core/auth';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    { provide: LOCALE_ID, useValue: 'fr-FR' },
+    { provide: LOCALE_ID, useFactory: () => LOCALES[storedLang()].angular },
     provideHttpClient(withFetch(), withInterceptors([sessionInterceptor])),
     provideRouter(routes, withComponentInputBinding(),
       withInMemoryScrolling({ scrollPositionRestoration: 'top' })),   // page changes: core/cinema.ts

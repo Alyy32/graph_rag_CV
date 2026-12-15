@@ -92,12 +92,12 @@
 .avatar { flex: none; width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center;
   font-family: var(--display); font-size: 14px; font-weight: 600; background: rgba(255, 138, 61, .2); color: #ffb37a; }
 .tools { display: flex; gap: 8px; padding-left: 4px; }
-.open .tools { padding-left: 7px; }
+
 .out { width: 40px; height: 40px; border-radius: 8px; display: grid; place-items: center; cursor: pointer; color: #efe5d2;
   background: rgba(239, 229, 210, .06); border: 1px solid rgba(239, 229, 210, .18); transition: background .2s; }
 .out:hover { background: rgba(255, 138, 61, .2); }
 .tools { flex-direction: column; align-items: flex-start; }
-.open .tools { flex-direction: row; }
+/* the buttons keep their place when the rail opens: one does not jump away from under the pointer */
 .cv-pill { flex-direction: row; align-items: center; gap: 8px; font-size: 12px; padding: 7px 10px; border-radius: 10px;
   border: 1px dashed rgba(239, 229, 210, .25); }
 .cv-pill span { overflow: hidden; text-overflow: ellipsis; }
