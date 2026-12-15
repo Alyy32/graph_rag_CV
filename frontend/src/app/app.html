@@ -44,7 +44,7 @@
       <a class="who" routerLink="/compte" routerLinkActive="active" aria-label="Modifier mon profil">
         <span class="avatar">
           @if (auth.photo()) { <img [src]="auth.photo()" alt=""> }
-          @else { {{ (auth.user()?.name || auth.user()?.email || '?')[0].toUpperCase() }} }
+          @else { <mat-icon>person</mat-icon> }
         </span>
         <span class="rl"><strong>{{ auth.user()?.name || 'Mon profil' }}</strong><small class="edit"><mat-icon>edit</mat-icon> Modifier mon profil</small></span>
       </a>
