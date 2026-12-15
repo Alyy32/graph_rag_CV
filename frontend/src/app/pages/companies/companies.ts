@@ -54,8 +54,7 @@ export class CompaniesPage {
   protected readonly query = signal('');
   protected readonly open = signal<string | null>(null);
   protected readonly levelFilters: { value: 0 | 1 | 2 | 3; label: string }[] = [
-    { value: 0, label: 'Toutes' }, { value: 1, label: 'Par e-mail' }, { value: 2, label: 'Sur leur site' },
-    { value: 3, label: 'Du registre' }];
+    { value: 0, label: 'Toutes' }, { value: 1, label: 'Par e-mail' }, { value: 2, label: 'Sur leur site' }];
   /** Filters and search run on the server, over the whole list; the page shows what it returns. */
   protected readonly rows = computed<CatalogueRow[]>(() => this.catalogue()?.companies ?? []);
   private typing?: ReturnType<typeof setTimeout>;

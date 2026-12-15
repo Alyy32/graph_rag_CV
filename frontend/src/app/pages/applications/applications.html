@@ -93,7 +93,6 @@
             <div class="small muted">{{ s.city }} · {{ s.email }}</div>
             <div class="row links small">
               <a [href]="s.website" target="_blank" rel="noopener"><mat-icon class="tiny">language</mat-icon> site</a>
-              <a [href]="s.official_page" target="_blank" rel="noopener"><mat-icon class="tiny">account_balance</mat-icon> fiche officielle</a>
             </div>
 
             <button mat-flat-button class="full prep" [class.urgent]="s.status === 'entretien'" (click)="prepare(s)">

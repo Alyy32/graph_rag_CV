@@ -38,8 +38,6 @@
           <mat-icon>mail</mat-icon> {{ c.levels['1'] }} par e-mail</button>
         <button class="count l2" [class.on]="level() === 2" (click)="setLevel(2)">
           <mat-icon>language</mat-icon> {{ c.levels['2'] }} sur leur site</button>
-        <button class="count l3" [class.on]="level() === 3" (click)="setLevel(3)">
-          <mat-icon>badge</mat-icon> {{ c.levels['3'] }} du registre</button>
       </div>
       <div class="small muted">
         @for (b of bandNames(c); track b; let last = $last) { {{ c.bands[b] }} {{ b }}@if (!last) { · } }
@@ -170,8 +168,7 @@
               · <a [href]="r.apply_page" target="_blank" rel="noopener">page carrières / contact</a> }</dd></div>
         }
         @if (r.address) { <div><dt><mat-icon>home_pin</mat-icon></dt><dd>{{ r.address }}</dd></div> }
-        <div><dt><mat-icon>groups</mat-icon></dt><dd>{{ r.headcount || 'effectif non publié' }} ·
-          <a [href]="r.official_page" target="_blank" rel="noopener">fiche officielle</a></dd></div>
+        <div><dt><mat-icon>groups</mat-icon></dt><dd>{{ r.headcount || 'effectif non publié' }}</dd></div>
       </dl>
 
       <div class="why small">
@@ -193,11 +190,9 @@
         @if (r.level === 1) {
           <button mat-flat-button (click)="write(r)"><mat-icon>edit_note</mat-icon> Rédiger ma lettre</button>
           <a mat-stroked-button [href]="r.mailto"><mat-icon>mail</mat-icon> Lettre standard</a>
-        } @else if (r.level === 2) {
+        } @else {
           <a mat-flat-button [href]="r.apply_page || r.website" target="_blank" rel="noopener">
             <mat-icon>open_in_new</mat-icon> Postuler sur leur site</a>
-        } @else {
-          <a mat-stroked-button [href]="r.official_page" target="_blank" rel="noopener"><mat-icon>badge</mat-icon> Voir la fiche officielle</a>
         }
         <span class="spacer"></span>
         @if (!applied().has(r.siren)) {

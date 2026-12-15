@@ -390,6 +390,19 @@ class EscoGraph:
         return {"email": int(row.get("email") or 0), "site": int(row.get("site") or 0),
                 "last_checked": str(row["last"]) if row.get("last") else None}
 
+    def verified_sirens(self, naf_codes) -> list[str]:
+        """The companies of these activities a student can apply to: an address published on their site
+        (level 1) or their site verified (level 2)."""
+        if self._driver is None or not naf_codes:
+            return []
+        rows = self._run(
+            """
+            MATCH (c:Company)-[:CODED_AS]->(n:NAF) WHERE n.code IN $codes AND coalesce(c.closed, false) = false
+              AND (coalesce(c.email, '') <> '' OR coalesce(c.website, '') <> '')
+            RETURN DISTINCT c.siren AS siren
+            """, codes=list(naf_codes))
+        return [row["siren"] for row in rows]
+
     def companies_by_siren(self, sirens) -> dict:
         """What the graph knows of these companies (verified email or site), by SIREN."""
         if self._driver is None or not sirens:

@@ -97,6 +97,14 @@ class FakeGraph:
     def companies_by_siren(self, sirens):
         return {s: self.known[s] for s in sirens if s in self.known}
 
+    def verified_sirens(self, codes):
+        return [s for s, c in self.known.items() if c.get("email") or c.get("website")]
+
+
+# every company of the base with a verified site: the catalogue lists only those a student can apply to
+SITES = {s: {"email": "", "website": f"https://{s}.fr", "source_page": f"https://{s}.fr"}
+         for s in ("111111111", "222222222", "333333333", "444444444")}
+
 
 def test_the_catalogue_ranks_by_place_then_level_then_distance(base):
     from src.cv_pipeline.companies import CompanyRecommender
@@ -106,18 +114,16 @@ def test_the_catalogue_ranks_by_place_then_level_then_distance(base):
                                            "source_page": "https://gamma.fr/carrieres"}})
     out = CompanyRecommender(graph).catalogue({"uri": "job:dev", "title": "développeur"}, "21", base=base)
     rows = out["companies"]
-    assert out["total"] == 3 and out["levels"] == {"1": 1, "2": 1, "3": 1}
-    # all three have an office in Côte-d'Or: level decides (e-mail, then site, then register)
-    assert [(r["name"], r["level"], r["band"]) for r in rows] == [
-        ("BETA INFORMATIQUE", 1, 0), ("GAMMA", 2, 0), ("ACME", 3, 0)]
+    # ACME is only in the register: not listed (the student could not apply from the platform)
+    assert out["total"] == 2 and out["levels"] == {"1": 1, "2": 1, "3": 0}
+    assert [(r["name"], r["level"], r["band"]) for r in rows] == [("BETA INFORMATIQUE", 1, 0), ("GAMMA", 2, 0)]
     assert rows[0]["mailto"].startswith("mailto:rh@beta.fr") and rows[1]["apply_page"] == "https://gamma.fr/carrieres"
     assert rows[1]["town"] == "DIJON"                       # Gamma's office in the departement, not Lyon
-    assert rows[2]["official_page"].endswith("/111111111")
 
 
 def test_a_small_field_is_completed_with_the_closest_jobs(base):
     from src.cv_pipeline.companies import CompanyRecommender
-    graph = FakeGraph(related=[{"uri": "job:near", "title": "technicien", "jaccard": 0.3},
+    graph = FakeGraph(known=SITES, related=[{"uri": "job:near", "title": "technicien", "jaccard": 0.3},
                                {"uri": "job:far", "title": "boulanger", "jaccard": 0.05}])
     out = CompanyRecommender(graph).catalogue({"uri": "job:chem", "title": "chimiste"}, "21", minimum=3, base=base)
     names = [r["name"] for r in out["companies"]]
@@ -129,7 +135,7 @@ def test_a_small_field_is_completed_with_the_closest_jobs(base):
 
 def test_the_catalogue_pages(base):
     from src.cv_pipeline.companies import CompanyRecommender
-    out = CompanyRecommender(FakeGraph()).catalogue({"uri": "job:dev", "title": "dev"}, None, page=2, per_page=2,
+    out = CompanyRecommender(FakeGraph(known=SITES)).catalogue({"uri": "job:dev", "title": "dev"}, None, page=2, per_page=2,
                                                      base=base)
     assert out["pages"] == 2 and len(out["companies"]) == 1
 
@@ -172,7 +178,7 @@ def test_suggested_sectors_bring_their_companies_with_a_label(base, monkeypatch)
     monkeypatch.setattr(sector_suggest, "suggest",
                         lambda title, desc, encoder, labels=None: [{"code": "20.14Z", "label": "Chimie organique",
                                                                     "score": 0.4}])
-    out = CompanyRecommender(Graph()).catalogue({"uri": "job:dev", "title": "dev"}, "21", base=base,
+    out = CompanyRecommender(Graph(known=SITES)).catalogue({"uri": "job:dev", "title": "dev"}, "21", base=base,
                                                 encoder=WordEncoder())
     delta = next(r for r in out["companies"] if r["name"] == "DELTA CHIMIE")
     assert delta["suggested_sector"] == "Chimie organique" and not delta["related"]
@@ -182,11 +188,17 @@ def test_suggested_sectors_bring_their_companies_with_a_label(base, monkeypatch)
 
 def test_filters_apply_to_the_whole_list_before_pages(base):
     from src.cv_pipeline.companies import CompanyRecommender
-    graph = FakeGraph(known={"222222222": {"email": "rh@beta.fr", "email_kind": "recrutement",
-                                           "website": "https://beta.fr", "source_page": "https://beta.fr/jobs"}})
+    graph = FakeGraph(known={**SITES, "222222222": {"email": "rh@beta.fr", "email_kind": "recrutement",
+                                                    "website": "https://beta.fr", "source_page": "https://beta.fr/jobs"}})
     rec = CompanyRecommender(graph)
-    out = rec.catalogue({"uri": "job:dev", "title": "dev"}, "21", per_page=1, level=3, base=base)
+    out = rec.catalogue({"uri": "job:dev", "title": "dev"}, "21", per_page=1, level=2, base=base)
     assert out["total"] == 3 and out["shown"] == 2 and out["pages"] == 2 and out["levels"]["1"] == 1
-    assert all(r["level"] == 3 for r in out["companies"])
+    assert all(r["level"] == 2 for r in out["companies"])
     found = rec.catalogue({"uri": "job:dev", "title": "dev"}, "21", query="beaune", base=base)
     assert [r["name"] for r in found["companies"]] == ["BETA INFORMATIQUE"] and found["shown"] == 1
+
+
+def test_a_company_known_only_from_the_register_is_never_listed(base):
+    from src.cv_pipeline.companies import CompanyRecommender
+    out = CompanyRecommender(FakeGraph()).catalogue({"uri": "job:dev", "title": "dev"}, "21", base=base)
+    assert out["total"] == 0 and out["companies"] == []

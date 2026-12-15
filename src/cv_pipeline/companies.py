@@ -1065,8 +1065,9 @@ class CompanyRecommender:
         first -- and the graph says, for each, what is known of it:
 
           level 1  "candidature par e-mail"  -- an address published on its site;
-          level 2  "postuler sur leur site"  -- its site verified, no address;
-          level 3  "entreprise du secteur"   -- in the register, not yet checked.
+          level 2  "postuler sur leur site"  -- its site verified, no address.
+        A company known only from the register (level 3) is not listed: the student could not apply
+        from the platform, only look for it elsewhere.
 
         Ranked by distance band (departement, < 100 km, < 300 km, France), then
         level, then distance. When the target's activities have fewer than
@@ -1097,7 +1098,10 @@ class CompanyRecommender:
                 used.update(codes)
                 if not codes or (tier and len(pool) >= POOL):
                     continue
-                firms, _ = base.search(codes, None, 1, POOL, near)
+                # only the companies a student can apply to (an address or a site verified), nearest first:
+                # a company known only from the register would send the student to look for it elsewhere
+                verified = self.graph.verified_sirens(codes)
+                firms, _ = base.search(codes, None, 1, POOL, near, sirens=verified)
                 for firm in firms:
                     if firm["siren"] not in seen:
                         seen.add(firm["siren"])
@@ -1105,6 +1109,7 @@ class CompanyRecommender:
         known = self.graph.companies_by_siren([f["siren"] for _, f in pool])
         rows = [catalogue_row(job, firm, known.get(firm["siren"]), departement, target.get("title", ""))
                 for job, firm in pool]
+        rows = [r for r in rows if r["level"] in (1, 2)]   # a site or an address: never the register alone
         rows.sort(key=lambda r: (r["related"], r["tier"], r["band"], r["level"],
                                  r["distance_km"] if r["distance_km"] is not None else 1e9, r["name"]))
         everything = rows

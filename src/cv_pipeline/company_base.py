@@ -77,19 +77,22 @@ class CompanyBase:
         return found[0] if found else None
 
     # ------------------------------------------------------------- search
-    def _where(self, naf_codes, departement):
+    def _where(self, naf_codes, departement, sirens=None):
         clauses, params = ["naf IN (SELECT unnest(?))"], [list(naf_codes)]
         if departement:
             clauses.append("departement = ?")
             params.append(departement)
+        if sirens is not None:                          # only these companies (the verified ones)
+            clauses.append("siren IN (SELECT unnest(?))")
+            params.append(list(sirens))
         return " AND ".join(clauses), params
 
-    def count(self, naf_codes, departement: str | None = None) -> int:
-        where, params = self._where(naf_codes, departement)
+    def count(self, naf_codes, departement: str | None = None, sirens=None) -> int:
+        where, params = self._where(naf_codes, departement, sirens)
         return int(self._rows(f"SELECT count(DISTINCT siren) AS n FROM sirene WHERE {where}", params)[0]["n"])
 
     def search(self, naf_codes, departement: str | None = None, page: int = 1, per_page: int = PER_PAGE,
-               near: tuple[float, float] | None = None) -> tuple[list, int]:
+               near: tuple[float, float] | None = None, sirens=None) -> tuple[list, int]:
         """One page of companies with an office in these activities (and this
         departement), shaped like recherche-entreprises results. Ordered by the
         distance of their nearest matching office to `near` when given, else
@@ -97,14 +100,16 @@ class CompanyBase:
         codes = sorted(set(naf_codes))
         if not codes:
             return [], 0
-        where, params = self._where(codes, departement)
+        if sirens is not None and not sirens:
+            return [], 0
+        where, params = self._where(codes, departement, sirens)
         if near:
             # equirectangular distance in km: exact enough to sort offices
             distance = ("111.32 * sqrt(power(lat - ?, 2) + power((lon - ?) * cos(radians(?)), 2))")
             order_params = [near[0], near[1], near[0]]
         else:
             distance, order_params = "NULL", []
-        total = self.count(codes, departement)
+        total = self.count(codes, departement, sirens)
         rows = self._rows(f"""
             WITH offices AS (
               SELECT *, {distance} AS km FROM sirene WHERE {where}
