@@ -1,7 +1,10 @@
-import { Component, DestroyRef, ElementRef, afterNextRender, effect, inject, signal } from '@angular/core';
+import { computed, Component, DestroyRef, ElementRef, afterNextRender, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { I18n } from '../../core/i18n';
+import { LangSwitch } from '../../shared/lang-switch';
+import { ThemeToggle } from '../../shared/theme-toggle';
 import { RouterLink } from '@angular/router';
 import { catchError, of } from 'rxjs';
 
@@ -11,7 +14,7 @@ import { Cinema } from '../../core/cinema';
 /** What the platform does, before signing in: four steps drawn as a constellation, and where results come from. */
 @Component({
   selector: 'app-home',
-  imports: [MatButtonModule, MatIconModule, RouterLink],
+  imports: [MatButtonModule, MatIconModule, RouterLink, LangSwitch, ThemeToggle],
   templateUrl: './home.html',
   styleUrl: './home.scss',
 })
@@ -27,7 +30,13 @@ export class HomePage {
   protected readonly shown = signal<number[]>([0, 0, 0]);
   private statsSeen = signal(false);
 
-  protected readonly title = ['De', 'ton', 'CV', 'à', 'ta', 'candidature,', 'en'];
+  private i18n = inject(I18n);
+  /** the title word by word (they rise one after the other), in the interface's language */
+  protected readonly title = computed(() => {
+    const text = this.i18n.t('De ton CV à ta candidature, en quatre étapes.');
+    const words = text.split(' ');
+    return { text, lead: words.slice(0, -2), stress: words.slice(-2) };
+  });
 
   /** The four steps, and where each sits in the constellation (an SVG of 480 x 420). */
   protected readonly steps = [

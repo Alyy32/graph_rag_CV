@@ -88,7 +88,7 @@
         <div class="label">La plateforme</div>
         <div class="small">
           <span class="chip" [class.ok]="d.platform.graph.backend === 'neo4j'">Graphe {{ d.platform.graph.backend }}</span>
-          <span class="chip" [class.ok]="d.platform.model.available">Modèle {{ d.platform.model.name }}</span>
+          <span class="chip" [class.ok]="d.platform.model.available">Modèle de langage {{ d.platform.model.available ? "en ligne" : "hors ligne" }}</span>
           <span class="chip">{{ d.platform.graph.companies }} entreprises dans le graphe</span>
         </div>
       </section>

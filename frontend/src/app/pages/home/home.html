@@ -13,6 +13,7 @@
   <span class="grow"></span>
   <a mat-stroked-button routerLink="/connexion">Se connecter</a>
   <a mat-flat-button routerLink="/inscription" class="hide-small">Créer un compte</a>
+  <span class="switches"><app-lang-switch [below]="true" /><app-theme-toggle /></span>
 </header>
 
 <main>
@@ -20,10 +21,10 @@
   <section class="hero">
     <div class="hero-text">
       <p class="coords">Carnet de bord · mission stage, alternance, premier emploi</p>
-      <h1 aria-label="De ton CV à ta candidature, en quatre étapes.">
-        @for (w of title; track $index) { <span class="word" [style.--i]="$index">{{ w }}</span> }
-        <em class="word" [style.--i]="title.length">quatre</em>
-        <em class="word" [style.--i]="title.length + 1">étapes.</em>
+      @let t = title();
+      <h1 [attr.aria-label]="t.text" translate="no">
+        @for (w of t.lead; track $index) { <span class="word" [style.--i]="$index">{{ w }}</span> }
+        @for (w of t.stress; track $index) { <em class="word" [style.--i]="t.lead.length + $index">{{ w }}</em> }
       </h1>
       <p class="lead">Ton <strong>copilote IA</strong> lit ton CV, le relit ligne par ligne comme un recruteur, te montre
         ce qui te manque pour le métier que tu vises, trouve les entreprises où postuler, écrit tes lettres et prépare
@@ -32,7 +33,6 @@
         <a mat-flat-button routerLink="/inscription" class="big launch">Décoller <mat-icon iconPositionEnd>rocket_launch</mat-icon></a>
         <a mat-stroked-button routerLink="/connexion" class="big">J'ai déjà un compte</a>
       </div>
-      <p class="promise"><mat-icon class="tick">verified</mat-icon> Propulsé par NVIDIA Nemotron, vérifié par le code : rien d'inventé.</p>
     </div>
 
     <figure class="sky" aria-label="Les quatre étapes, reliées comme une constellation">

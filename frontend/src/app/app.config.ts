@@ -10,6 +10,7 @@ import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from 
 import { MatIconRegistry } from '@angular/material/icon';
 
 import { routes } from './app.routes';
+import { I18n } from './core/i18n';
 import { AccountSync } from './core/account-sync';
 import { Auth, sessionInterceptor } from './core/auth';
 
@@ -24,6 +25,8 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => {
       inject(MatIconRegistry).setDefaultFontSetClass('material-symbols-outlined');
     }),
+    // the interface's language (FR / EN / AR), its table loaded before the first page shows
+    provideAppInitializer(() => inject(I18n).init()),
     // who is logged in, before the first page is chosen; then keep the profile in sync
     provideAppInitializer(() => {
       const ready = inject(Auth).load();

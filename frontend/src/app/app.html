@@ -51,6 +51,7 @@
       }
       <div class="tools">
         <app-theme-toggle />
+        <app-lang-switch />
         <button class="out" (click)="logout()" matTooltip="Se déconnecter" aria-label="Se déconnecter"><mat-icon>logout</mat-icon></button>
       </div>
       <div class="links rl">
@@ -77,6 +78,9 @@
   </main>
 </div>
 } @else {
-  <app-theme-toggle [floating]="true" />
+  @if (!onHome()) {
+    <app-theme-toggle [floating]="true" />
+    <app-lang-switch [floating]="true" />
+  }
   <router-outlet />
 }

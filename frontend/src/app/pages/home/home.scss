@@ -244,3 +244,6 @@ h1 { font-size: clamp(32px, 4.4vw, 58px); line-height: 1.08; margin: 18px 0 22px
   .demo-before::after, .demo-after span, .demo-why, .demo-stamp { animation: none; }
   .demo-before::after { transform: scaleX(1); } .demo-after span { clip-path: none; } .demo-why, .demo-stamp { opacity: 1; transform: rotate(-8deg); }
 }
+
+/* language and theme, in the bar (not floating over its buttons) */
+.top .switches { display: inline-flex; gap: 10px; margin-inline-start: 6px; }

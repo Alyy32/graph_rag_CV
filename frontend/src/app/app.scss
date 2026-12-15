@@ -137,3 +137,21 @@
   .rail { animation: none; }
   .rail, .rl, .rocket, .orbiter, .orbiter mat-icon, .planet .body::before { transition: none; animation: none; }
 }
+
+/* ---------------------------------------------------------------- Arabic: right to left */
+:host-context([dir=rtl]) {
+  /* the orbit is a drawing: its planets keep their places; only the words read right to left */
+  .rail { left: auto; right: 14px; direction: ltr; }
+  .rl, .cv-pill, .links { direction: rtl; text-align: right; }
+  .content { margin-left: 0; margin-right: 112px; }
+  .rail { animation-name: rail-in-rtl; }
+  .rl { transform: translateX(10px); }
+  .open .rl { transform: none; }
+}
+@keyframes rail-in-rtl { from { transform: translateX(calc(100% + 30px)); opacity: 0; } }
+:host ::ng-deep .rail app-lang-switch .toggle { width: 40px; height: 40px; background: rgba(239, 229, 210, .06);
+  border-color: rgba(239, 229, 210, .18); color: #efe5d2; box-shadow: none; }
+@media (max-width: 900px) {
+  :host-context([dir=rtl]) .rail { right: 10px; left: 10px; }
+  :host-context([dir=rtl]) .content { margin-right: 0; }
+}

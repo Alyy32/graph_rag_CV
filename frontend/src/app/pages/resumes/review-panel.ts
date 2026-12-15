@@ -10,7 +10,7 @@ import { ResumeData, ResumeReview, ReviewSuggestion } from '../../core/models';
 type CardState = 'open' | 'editing' | 'accepted' | 'ignored';
 
 /**
- * The AI review of a CV: Nemotron reads every line against a grid, proposes one change per line
+ * The AI review of a CV: the model reads every line against a grid, proposes one change per line
  * worth it (each checked by code), asks what only the student knows, and scores each section.
  * The student accepts, edits or ignores each card; accepted ones are applied together on the CV
  * that was read.

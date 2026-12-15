@@ -51,7 +51,7 @@ import { AUTH_BACK, AUTH_BRAND } from './login';
           <span class="consent"><span class="small">Pour le retrouver sur un autre ordinateur. Sinon, il reste
             seulement dans ce navigateur. Tu peux changer d'avis à tout moment.</span></span>
           <p class="small notice-text">Pour l'analyse de ton CV, les conseils et les lettres, des extraits de ton CV
-            et tes messages sont traités par le modèle NVIDIA Nemotron (API de NVIDIA). Tu peux supprimer ton compte
+            et tes messages sont traités par un service d'intelligence artificielle externe (par API). Tu peux supprimer ton compte
             et toutes tes données à tout moment. <a routerLink="/confidentialite" target="_blank">Confidentialité et sources</a></p>
           <button mat-flat-button type="submit" [disabled]="busy() || !email || !strongEnough()">Créer mon compte</button>
           <p class="switch">Déjà un compte ? <a [routerLink]="['/connexion']" [queryParams]="{ suite: suite() }">Se connecter</a></p>

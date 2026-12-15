@@ -34,7 +34,7 @@ import { RouterLink } from '@angular/router';
         <ul>
           <li>Pour analyser ton CV, déduire tes compétences, te conseiller, proposer des modifications de CV et
             rédiger des lettres, des extraits de ton CV et tes messages sont envoyés au modèle
-            <strong>NVIDIA Nemotron</strong>, par l'API de NVIDIA. Évite d'y mettre des données sensibles
+            <strong>un service d'intelligence artificielle externe</strong>, par API. Évite d'y mettre des données sensibles
             (santé, numéro de sécurité sociale…).</li>
           <li>Si tu donnes ton nom GitHub, la plateforme lit tes dépôts <strong>publics</strong> par l'API de GitHub.
             La plateforme ne lit pas LinkedIn.</li>

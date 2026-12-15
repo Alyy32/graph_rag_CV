@@ -315,3 +315,10 @@ h1 em, h2 em { font-style: normal; color: var(--signal); font-weight: inherit; }
    said it a second time. It stays where there is no copilot (admin, legal, jury pages). */
 main.content:has(app-copilot-bar aside) .page-head p { display: none; }
 .page-head { margin-bottom: 14px; }
+
+/* ---------------------------------------------------------------- Arabic */
+:root[lang=ar] body, :root[lang=ar] button, :root[lang=ar] input, :root[lang=ar] textarea, :root[lang=ar] select {
+  font-family: 'Noto Sans Arabic Variable', 'IBM Plex Sans', system-ui, sans-serif; }
+:root[lang=ar] h1, :root[lang=ar] h2, :root[lang=ar] h3, :root[lang=ar] .page-head h1 {
+  font-family: 'Noto Sans Arabic Variable', var(--display); font-weight: 700; letter-spacing: 0; }
+:root[lang=ar] .step-label, :root[lang=ar] .lbl { letter-spacing: 0; text-transform: none; }

@@ -18,7 +18,7 @@
       <div class="panel dropped">
         <div class="panel-title"><mat-icon>verified_user</mat-icon> Écarté car absent de ta source
           <button mat-icon-button (click)="dropped.set([])" matTooltip="Fermer"><mat-icon>close</mat-icon></button></div>
-        <p class="small muted">Nemotron a proposé ces lignes, mais leurs chiffres, leurs noms ou leur sens ne
+        <p class="small muted">L'IA a proposé ces lignes, mais leurs chiffres, leurs noms ou leur sens ne
           se retrouvent pas dans {{ importedFrom() === 'github' ? 'tes dépôts GitHub' : importedFrom() === 'mix' ? 'la source indiquée' : 'ton CV' }}.
           Elles ne sont pas dans le CV ; ajoute-les toi-même si elles sont vraies.</p>
         <ul>@for (x of dropped(); track $index) {
@@ -26,7 +26,7 @@
       </div>
     } @else if (importedFrom()) {
       <div class="panel dropped ok"><mat-icon>verified_user</mat-icon>
-        <span>Import vérifié : chaque ligne écrite par Nemotron se retrouve dans ta source. Relis quand même.</span>
+        <span>Import vérifié : chaque ligne écrite par l'IA se retrouve dans ta source. Relis quand même.</span>
         <button mat-icon-button (click)="importedFrom.set('')" matTooltip="Fermer"><mat-icon>close</mat-icon></button>
       </div>
     }
@@ -52,7 +52,7 @@
                             (applied)="fromReview($event)" (ask)="askAssistant($event)" />
         </section>
         <section class="panel chat" [hidden]="mode() !== 'chat'">
-          <p class="small muted">Dis comment orienter ton CV : Nemotron propose des modifications, tu les appliques ou non,
+          <p class="small muted">Dis comment orienter ton CV : l'IA propose des modifications, tu les appliques ou non,
             et l'aperçu à droite change aussitôt. Il ne peut rien ajouter que ton CV ou tes réponses ne disent.</p>
           <mat-form-field class="full target" subscriptSizing="dynamic"><mat-label>Métier visé</mat-label>
             <input matInput [(ngModel)]="targetJob" (ngModelChange)="dirty.set(true)" placeholder="ex. data scientist"></mat-form-field>
@@ -63,7 +63,7 @@
           }
           @if (reserve().length) {
             <div class="graph small" [matTooltip]="reserveTitles()"><mat-icon>inventory_2</mat-icon>
-              Réserve : {{ reserve().length }} projet(s) ou expérience(s) hors de ce CV (tes autres CV, ton GitHub) que Nemotron peut ajouter</div>
+              Réserve : {{ reserve().length }} projet(s) ou expérience(s) hors de ce CV (tes autres CV, ton GitHub) que l'IA peut ajouter</div>
           }
           <div class="turns">
             @if (!chat().length) {
@@ -110,7 +110,7 @@
                 @for (e of talkExamples; track e) { <button class="chip" (click)="chatInput = e">{{ e }}</button> }
               </div>
             }
-            @if (thinking()) { <mat-progress-bar mode="indeterminate" /><p class="small muted">{{ thinkStep() || 'Nemotron réfléchit' }}…</p> }
+            @if (thinking()) { <mat-progress-bar mode="indeterminate" /><p class="small muted">{{ thinkStep() || 'L’IA réfléchit' }}…</p> }
           </div>
           <div class="ask">
             <mat-form-field subscriptSizing="dynamic" class="grow"><mat-label>Ton message</mat-label>

@@ -5,6 +5,7 @@ import { NavigationEnd, Router } from '@angular/router';
 import { filter, map } from 'rxjs';
 
 import { Copilot } from '../core/copilot';
+import { I18n } from '../core/i18n';
 import { Profile } from '../core/profile';
 
 interface Guidance {
@@ -27,9 +28,9 @@ interface Guidance {
         <span class="avatar" aria-hidden="true"><mat-icon>rocket_launch</mat-icon></span>
         <div class="body">
           <span class="who">Copilote IA</span>
-          <p>{{ typed() }}<span class="caret" [class.done]="typed().length >= g.text.length"></span></p>
+          <p translate="no">{{ typed() }}<span class="caret" [class.done]="typed().length >= said().length"></span></p>
           @if (g.action || g.ask) {
-            <div class="actions" [class.show]="typed().length >= g.text.length">
+            <div class="actions" [class.show]="typed().length >= said().length">
               @if (g.action; as a) { <button class="go" (click)="a.go()"><mat-icon>{{ a.icon }}</mat-icon> {{ a.label }}</button> }
               @if (g.ask; as q) { <button class="ask" (click)="q.go()"><mat-icon aria-hidden="true">forum</mat-icon> {{ q.label }}</button> }
             </div>
@@ -79,6 +80,9 @@ export class CopilotBar {
   private router = inject(Router);
   private profile = inject(Profile);
   private copilot = inject(Copilot);
+  private i18n = inject(I18n);
+  /** the sentence in the interface's language: translated whole, then typed (a half-typed sentence matches nothing) */
+  protected readonly said = computed(() => this.i18n.t(this.guidance()?.text ?? ''));
 
   private readonly url = toSignal(this.router.events.pipe(
     filter((e): e is NavigationEnd => e instanceof NavigationEnd), map(e => e.urlAfterRedirects)),
@@ -159,7 +163,7 @@ export class CopilotBar {
     let timer: ReturnType<typeof setInterval> | undefined;
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     effect(() => {
-      const text = this.guidance()?.text ?? '';
+      const text = this.said();
       clearInterval(timer);
       if (calm || !text) { this.typed.set(text); return; }
       let i = 0;

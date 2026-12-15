@@ -29,7 +29,7 @@ import { Status } from '../../core/status';
             <div class="kpi"><div class="value">{{ h.graph.relations | number }}</div><div class="name">Relations métier–compétence</div><div class="note">référentiel ESCO</div></div>
             <div class="kpi"><div class="value">{{ h.graph.companies | number }}</div><div class="name">Entreprises vérifiées</div><div class="note">adresse ou site contrôlé</div></div>
             <div class="kpi"><div class="value">{{ h.model.available ? 'en ligne' : 'hors ligne' }}</div>
-              <div class="name">Modèle de langage</div><div class="note">{{ h.model.name }} ({{ h.model.remote ? 'distant' : 'local' }})</div></div>
+              <div class="name">Modèle de langage</div><div class="note">{{ h.model.remote ? 'distant, par API' : 'local' }}</div></div>
           </div>
         </section>
       }

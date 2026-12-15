@@ -15,13 +15,14 @@ import { Status } from './core/status';
 import { Theme } from './core/theme';
 import { CopilotBar } from './shared/copilot-bar';
 import { SiteHelp } from './shared/site-help';
+import { LangSwitch } from './shared/lang-switch';
 import { ThemeToggle } from './shared/theme-toggle';
 
 const GUEST_PAGES = new Set(['', 'connexion', 'inscription', 'mot-de-passe-oublie', 'reinitialiser']);
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatIconModule,
+  imports: [LangSwitch, RouterOutlet, RouterLink, RouterLinkActive, MatIconModule,
     MatButtonModule, MatTooltipModule, CopilotBar, SiteHelp, ThemeToggle],
   templateUrl: './app.html',
   styleUrl: './app.scss',
@@ -37,6 +38,7 @@ export class App {
     const url = this.url();
     return !!url && !GUEST_PAGES.has(url.split(/[?#]/)[0].split('/')[1] ?? '');
   });
+  protected readonly onHome = computed(() => (this.url() || this.router.url).split(/[?#]/)[0] === '/');
   protected isActive(item: NavItem) {
     const path = (this.url() || this.router.url).split('?')[0].split('/')[1] ?? '';
     return path === item.path || (item.also ?? []).includes(path);

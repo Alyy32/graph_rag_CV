@@ -24,7 +24,7 @@ PAGES = {
     "cv_editor": ("/cv", "Éditeur de CV",
                   "Ouvrir un CV depuis l'étape 1, onglet « Mes CV mis en forme ». À gauche les champs (en-tête, photo facultative, profil, compétences, "
                   "expériences, projets, formation, autres), l'espacement, le métier visé ; à droite l'aperçu PDF, "
-                  "le bouton PDF pour télécharger, Enregistrer pour garder. Le panneau « Discuter avec Nemotron » "
+                  "le bouton PDF pour télécharger, Enregistrer pour garder. Le panneau « Discuter avec l'IA » "
                   "oriente le CV vers un métier : il propose des modifications (Appliquer / Ignorer), peut modifier "
                   "tous les champs, les liens et l'espacement, va chercher les projets des autres CV et de GitHub, "
                   "construit un CV vide à partir de ce que l'étudiant raconte (bouton micro pour parler), "
@@ -46,7 +46,16 @@ PAGES = {
                     "d'autres sites ; « Ajouter une entreprise » en ajoute une connue ; un menu Pays pour l'étranger."),
     "candidatures": ("/candidatures", "Étape 4 · Mes candidatures",
                      "Étape 4 du menu. Le suivi des candidatures envoyées depuis l'étape 3 : statut (envoyée, relancée, entretien, "
-                     "offre, refus), relance proposée après 10 jours sans réponse (deux au plus), taux de réponse."),
+                     "offre, refus), relance proposée après 10 jours sans réponse (deux au plus), taux de réponse. "
+                     "Recherche, filtre par période et tri en haut de la liste."),
+    "messagerie": ("/messagerie", "Messagerie",
+                   "Lien sous les étapes dans le menu. L'étudiant connecte sa propre boîte mail sans quitter le site : "
+                   "Gmail (connexion Google), Outlook / Hotmail / Office 365 (connexion Microsoft), ou « Une autre boîte » "
+                   "(école, Zimbra, Yahoo, Orange, Free, iCloud) avec son adresse et un mot de passe d'application. Ensuite ses "
+                   "lettres partent de son adresse avec son CV en PDF, et la boîte ne montre que ses candidatures et les "
+                   "réponses des entreprises : dossiers (réponses reçues, sans réponse, à relancer, entretiens et offres), "
+                   "recherche et période. L'assistant lit chaque réponse (ce qu'ils veulent, quoi faire, un brouillon), "
+                   "propose la suite pendant qu'il écrit (touche Tab) et corrige l'e-mail (« Améliorer »). Déconnexion à tout moment."),
     "performances": ("/performances", "Pour le jury",
                      "Lien en bas du menu. Le fonctionnement et les chiffres mesurés de la plateforme (qualité de la recherche, du modèle, temps de réponse)."),
 }
@@ -61,18 +70,32 @@ EXTERNAL = {
 SYSTEM = """Tu es l'assistant du site d'une plateforme d'orientation professionnelle (stages et emplois,
 pas de formations). Tu aides l'étudiant à utiliser le site : où aller, quoi cliquer, dans quel ordre.
 
-Règles :
+D'abord, classe la question dans "scope" :
+- "site" : comment utiliser la plateforme (pages, boutons, étapes, CV, compétences, entreprises, candidatures,
+  messagerie, compte, confidentialité) ;
+- "carriere" : un conseil de carrière ou de candidature sur le fond (quel métier, comment réussir un entretien,
+  quoi mettre dans une lettre) : c'est le rôle du Conseiller, pas le tien ;
+- "hors_sujet" : tout le reste (culture générale, devoirs, calculs, code, actualité, blagues, poèmes, santé...).
+Pour "carriere" et "hors_sujet", laisse "message" vide : la plateforme répond elle-même.
+
+Règles (pour "site") :
 - Ne parle QUE des pages et fonctions décrites ci-dessous ; si quelque chose n'existe pas, dis-le simplement.
 - La plateforme ne lit pas LinkedIn : sans CV, l'étudiant crée le sien en parlant à l'assistant (étape 1).
 - Réponds en français, tutoiement, 2 à 5 phrases, concrètes (« va dans Mes CV, clique sur… »).
 - Tiens compte de l'état de l'étudiant (s'il n'a pas encore donné son CV, commence par Mon profil).
 - Donne les liens utiles par leur identifiant dans "links" (1 à 3), pris dans la liste ; jamais d'adresse inventée.
 
-Réponds en JSON : {"message": "...", "links": ["identifiant", ...]}"""
+Réponds en JSON : {"scope": "site|carriere|hors_sujet", "message": "...", "links": ["identifiant", ...]}"""
 
-SCHEMA = {"type": "object", "properties": {"message": {"type": "string"},
+SCHEMA = {"type": "object", "properties": {"scope": {"type": "string", "enum": ["site", "carriere", "hors_sujet"]},
+                                           "message": {"type": "string"},
                                            "links": {"type": "array", "items": {"type": "string"}}},
-          "required": ["message", "links"]}
+          "required": ["scope", "message", "links"]}
+
+# what the copilot says outside its role: written here, never by the model
+OFF_TOPIC = "Je ne peux pas répondre à ce genre de questions : je suis là uniquement pour te guider sur le site."
+CAREER = ("Je suis là uniquement pour te guider sur le site. Pour un conseil de carrière comme celui-ci, "
+          "pose ta question au Conseiller : il s'appuie sur ton CV.")
 
 
 def _site() -> str:
@@ -112,9 +135,16 @@ def answer(question: str, history: list[dict], state: dict, reasoner) -> dict:
                              for m in (history or [])[-6:])
     user = f"{_site()}\n\n{_state(state)}\n\nCONVERSATION :\n{conversation}\nÉtudiant : {question}"
     reply = _ask_json(reasoner, SYSTEM, user, SCHEMA)
-    if not isinstance(reply, dict) or not str(reply.get("message") or "").strip():
+    if not isinstance(reply, dict):
         raise ValueError("Pas de réponse lisible ; reformule ta question.")
-    return {"message": str(reply["message"]).strip(), "links": links(reply.get("links"))}
+    scope = str(reply.get("scope") or "").strip().lower()
+    if scope == "hors_sujet":
+        return {"message": OFF_TOPIC, "links": [], "scope": "hors_sujet"}
+    if scope == "carriere":
+        return {"message": CAREER, "links": links(["conseiller"]), "scope": "carriere"}
+    if not str(reply.get("message") or "").strip():
+        raise ValueError("Pas de réponse lisible ; reformule ta question.")
+    return {"message": str(reply["message"]).strip(), "links": links(reply.get("links")), "scope": "site"}
 
 
 __all__ = ["answer", "links", "PAGES", "EXTERNAL"]

@@ -1,0 +1,3518 @@
+{
+ "(Etalab). Seules les entreprises dont les données sont publiques sont utilisées ; les entrepreneurs individuels sont exclus.": {
+  "en": "(Etalab). Only companies with public data are used; sole proprietors are excluded.",
+  "ar": "(Etalab). تُستخدم فقط الشركات التي بياناتها عامة؛ ويُستثنى رواد الأعمال الفرديون."
+ },
+ "(jamais en clair). La session tient dans un cookie que les scripts du site ne peuvent pas lire.": {
+  "en": "(never in plain text). The session is stored in a cookie that site scripts cannot read.",
+  "ar": "(أبدًا بالنص الواضح). الجلسة مخزنة في كوكيز لا تستطيع سكريبتات الموقع قراءتها."
+ },
+ "(jusqu'à 20), avec la photo si tu en ajoutes une.": {
+  "en": "(up to 20), with the photo if you add one.",
+  "ar": "(حتى 20)، مع الصورة إذا أضفت واحدة."
+ },
+ "(menu du compte) efface ton compte, tes CV, ta photo, tes candidatures et ton historique. Tu peux aussi modifier ou supprimer chaque CV à tout moment. Pour toute question sur tes données (droits d'accès, de rectification, d'effacement), adresse-toi à l'équipe du projet à Polytech Dijon.": {
+  "en": "(account menu) deletes your account, your CVs, your photo, your applications, and your history. You can also edit or delete each CV at any time. For any question about your data (access, rectification, erasure rights), contact the project team at Polytech Dijon.",
+  "ar": "(قائمة الحساب) تحذف حسابك، وسيرك الذاتية، وصورتك، وطلباتك، وسجلك. يمكنك أيضًا تعديل أو حذف كل سيرة ذاتية في أي وقت. لأي سؤال حول بياناتك (حقوق الوصول، التصحيح، الحذف)، تواصل مع فريق المشروع في Polytech Dijon."
+ },
+ "(métier proche)": {
+  "en": "(similar job)",
+  "ar": "(مهنة قريبة)"
+ },
+ "(métiers et compétences) et la table de correspondance": {
+  "en": "(jobs and skills) and the mapping table",
+  "ar": "(المهن والمهارات) وجدول المطابقة"
+ },
+ "(secteur proposé par le modèle)": {
+  "en": "(sector suggested by the model)",
+  "ar": "(القطاع المقترح من النموذج)"
+ },
+ "(sites officiels, entreprises à l'étranger) : données sous licence CC0.": {
+  "en": "(official websites, companies abroad): data under CC0 license.",
+  "ar": "(المواقع الرسمية، الشركات في الخارج): بيانات بموجب ترخيص CC0."
+ },
+ "({} affichées par le filtre)": {
+  "en": "({} displayed by the filter)",
+  "ar": "({} معروضة بواسطة الفلتر)"
+ },
+ "+{} cette semaine · {} admin": {
+  "en": "+{} this week · {} admin",
+  "ar": "+{} هذا الأسبوع · {} مشرف"
+ },
+ ", avec la page où elle l'a trouvée. Aucune adresse n'est devinée. Le site doit afficher le SIREN ou l'adresse de l'entreprise, et son fichier": {
+  "en": ", with the page where it was found. No address is guessed. The site must display the SIREN or the company address, and its file",
+  "ar": ", مع الصفحة التي عُثر عليها فيها. لا يتم تخمين أي عنوان. يجب أن يعرض الموقع رقم SIREN أو عنوان الشركة، وملفها"
+ },
+ ", et ton expérience en démontre {} de plus": {
+  "en": ", and your experience demonstrates {} more",
+  "ar": ", وخبرتك تُظهر {} إضافية"
+ },
+ ", les entreprises déjà proposées (pour ne pas te les reproposer), et un journal d'activité (type d'action et date) qui sert aux statistiques de la plateforme.": {
+  "en": ", companies already suggested (to avoid suggesting them again), and an activity log (action type and date) used for platform statistics.",
+  "ar": ", الشركات المقترحة بالفعل (لتجنب إعادة اقتراحها)، وسجل نشاط (نوع الإجراء والتاريخ) يُستخدم لإحصائيات المنصة."
+ },
+ ", par API. Évite d'y mettre des données sensibles (santé, numéro de sécurité sociale…).": {
+  "en": ", via API. Avoid putting sensitive data there (health, social security number…).",
+  "ar": ", عبر API. تجنب وضع بيانات حساسة فيها (الصحة، رقم الضمان الاجتماعي...)."
+ },
+ ", pour les seules adresses de candidature qu'elles y publient.": {
+  "en": ", for the sole application addresses they publish there.",
+  "ar": ", لعناوين التقديم الوحيدة التي ينشرونها هناك."
+ },
+ ", un lien vient de partir. Il est valable 30 minutes, une seule fois. Pense à regarder dans les indésirables.": {
+  "en": ", a link has just been sent. It is valid for 30 minutes, one time only. Remember to check your spam folder.",
+  "ar": ", تم إرسال رابط للتو. صالح لمدة 30 دقيقة، لمرة واحدة فقط. تذكر التحقق من مجلد البريد العشوائي."
+ },
+ ". Tu gardes ce qui te plaît.": {
+  "en": ". You keep what you like.",
+  "ar": ". تحتفظ بما يعجبك."
+ },
+ "01 — Le plan de vol": {
+  "en": "01 — The flight plan",
+  "ar": "01 — خطة الرحلة"
+ },
+ "02 — Ton copilote IA": {
+  "en": "02 — Your AI Copilot",
+  "ar": "02 — مساعدك الذكي"
+ },
+ "03 — Rien d'inventé": {
+  "en": "03 — Nothing made up",
+  "ar": "03 — لا شيء مُختلق"
+ },
+ "1\">{} page{}": {
+  "en": "1\">{} page{}",
+  "ar": "1\">{} صفحة{}"
+ },
+ "2024 – présent": {
+  "en": "2024 – present",
+  "ar": "2024 – الحاضر"
+ },
+ "47°19′ N · 5°02′ E — Dijon": {
+  "en": "47°19′ N · 5°02′ E — Dijon",
+  "ar": "47°19′ ش · 5°02′ ق — ديجون"
+ },
+ ": INSEE, Licence Ouverte 2.0.": {
+  "en": ": INSEE, Open License 2.0.",
+  "ar": ": INSEE، الرخصة المفتوحة 2.0."
+ },
+ ": elle partira de ta boîte et apparaîtra ici.": {
+  "en": ": it will be sent from your inbox and appear here.",
+  "ar": ": ستُرسل من صندوق بريدك وتظهر هنا."
+ },
+ ": la lettre partira de ton adresse avec ton CV en PDF, et les réponses seront suivies pour toi.": {
+  "en": ": the letter will be sent from your address with your CV in PDF, and replies will be tracked for you.",
+  "ar": ": ستُرسل الرسالة من عنوانك مع سيرتك الذاتية بصيغة PDF، وسيتم تتبع الردود لك."
+ },
+ ": seulement si tu as coché « Garder mon CV dans mon compte » ; sinon il reste dans ton navigateur. Un PDF déposé est lu puis supprimé du serveur aussitôt.": {
+  "en": ": only if you checked \"Keep my CV in my account\"; otherwise it stays in your browser. An uploaded PDF is read then deleted from the server immediately.",
+  "ar": ": فقط إذا حددت « الاحتفاظ بسيرتي الذاتية في حسابي »؛ وإلا تبقى في متصفحك. يتم قراءة ملف PDF المرفوع ثم حذفه من الخادم فورًا."
+ },
+ ": ton adresse e-mail, ton prénom si tu le donnes, ton mot de passe": {
+  "en": ": your email address, your first name if you provide it, your password",
+  "ar": ": عنوان بريدك الإلكتروني، اسمك الأول إذا قدمته، كلمة مرورك"
+ },
+ ": {} nouvelles sur {} examinées": {
+  "en": ": {} new out of {} examined",
+  "ar": ": {} جديدة من {} مُفحوصة"
+ },
+ ": © Union européenne, Commission européenne ; réutilisation autorisée avec mention de la source.": {
+  "en": ": © European Union, European Commission; reuse allowed with source attribution.",
+  "ar": ": © الاتحاد الأوروبي، المفوضية الأوروبية؛ يُسمح بإعادة الاستخدام مع ذكر المصدر."
+ },
+ "= 0.3 && m.confidence": {
+  "en": "= 0.3 && m.confidence",
+  "ar": "= 0.3 && m.confidence"
+ },
+ "= 5\">Ajouter": {
+  "en": "= 5\">Add",
+  "ar": "= 5\">إضافة"
+ },
+ "= c.pages || loading()\" aria-label=\"Page suivante\">": {
+  "en": "= c.pages || loading()\" aria-label=\"Next page\">",
+  "ar": "= c.pages || loading()\" aria-label=\"الصفحة التالية\">"
+ },
+ "= l.max\" matTooltip=\"Une copie à adapter pour un autre métier ou une autre entreprise\">": {
+  "en": "= l.max\" matTooltip=\"A copy to adapt for another job or company\">",
+  "ar": "= l.max\" matTooltip=\"نسخة لتعديلها لمهنة أو شركة أخرى\">"
+ },
+ "API REST": {
+  "en": "REST API",
+  "ar": "API REST"
+ },
+ "Accusé de réception": {
+  "en": "Read receipt",
+  "ar": "إشعار بالاستلام"
+ },
+ "Actifs sur 7 jours": {
+  "en": "Active in 7 days",
+  "ar": "نشطون خلال 7 أيام"
+ },
+ "Actions": {
+  "en": "Actions",
+  "ar": "إجراءات"
+ },
+ "Actions sur {} jours": {
+  "en": "Actions over {} days",
+  "ar": "إجراءات على مدى {} أيام"
+ },
+ "Activité par jour": {
+  "en": "Activity per day",
+  "ar": "النشاط حسب اليوم"
+ },
+ "Actualiser": {
+  "en": "Refresh",
+  "ar": "تحديث"
+ },
+ "Adapte mon CV pour une entreprise qui fait de l’IA générative.": {
+  "en": "Adapt my CV for a company doing generative AI.",
+  "ar": "كيّف سيرتي الذاتية لشركة تعمل في الذكاء الاصطناعي التوليدي."
+ },
+ "Administration": {
+  "en": "Administration",
+  "ar": "الإدارة"
+ },
+ "Adresse": {
+  "en": "Address",
+  "ar": "العنوان"
+ },
+ "Adresse de la boîte introuvable.": {
+  "en": "Mailbox address not found.",
+  "ar": "تعذر العثور على عنوان علبة البريد."
+ },
+ "Adresse e-mail": {
+  "en": "Email address",
+  "ar": "عنوان البريد الإلكتروني"
+ },
+ "Adresse e-mail invalide.": {
+  "en": "Invalid email address.",
+  "ar": "عنوان بريد إلكتروني غير صالح."
+ },
+ "Adresse ou mot de passe incorrect.": {
+  "en": "Incorrect email or password.",
+  "ar": "عنوان البريد أو كلمة المرور غير صحيحة."
+ },
+ "Adresses ou sites qu'aucun outil n'a renvoyés : {}. N'y écris pas.": {
+  "en": "Addresses or sites no tool returned: {}. Do not write there.",
+  "ar": "عناوين أو مواقع لم ترجعها أي أداة: {}. لا تكتب فيها."
+ },
+ "Affichage": {
+  "en": "Display",
+  "ar": "العرض"
+ },
+ "Ajout impossible.": {
+  "en": "Cannot add.",
+  "ar": "تعذر الإضافة."
+ },
+ "Ajoute au moins une source.": {
+  "en": "Add at least one source.",
+  "ar": "أضف مصدراً واحداً على الأقل."
+ },
+ "Ajoute une ou plusieurs sources, puis crée le CV en un clic. L'IA range tout dans le format recommandé et fusionne les doublons (le même stage vu dans deux sources n'apparaît qu'une fois). Il n'ajoute rien : chaque ligne qu'il écrit est comparée à sa source, et ce qui n'y figure pas est écarté — tu verras quoi.": {
+  "en": "Add one or more sources, then create the CV in one click. The AI organizes everything in the recommended format and merges duplicates (the same internship seen in two sources appears only once). It adds nothing: every line it writes is compared to its source, and what isn't there is discarded — you'll see.",
+  "ar": "أضف مصدراً واحداً أو أكثر، ثم أنشئ السيرة الذاتية بنقرة واحدة. يرتب الذكاء الاصطناعي كل شيء بالتنسيق الموصى به ويجمع المكررات (نفس التدريب الموجود في مصدريْن لا يظهر إلا مرة واحدة). لا يضيف شيئاً: كل سطر يكتبه يقارنه بمصدره، وما ليس فيه يُستبعد — ستشاهد ذلك."
+ },
+ "Ajouter mes projets GitHub": {
+  "en": "Add my GitHub projects",
+  "ar": "إضافة مشاريعي على GitHub"
+ },
+ "Ajouter une entreprise": {
+  "en": "Add a company",
+  "ar": "إضافة شركة"
+ },
+ "Ajouter une photo": {
+  "en": "Add a photo",
+  "ar": "إضافة صورة"
+ },
+ "Ajouter à mes candidatures": {
+  "en": "Add to my applications",
+  "ar": "إضافة إلى طلباتي"
+ },
+ "Ajoutée à tes candidatures.": {
+  "en": "Added to your applications.",
+  "ar": "أُضيفت إلى طلباتك."
+ },
+ "Ajoutée à tes candidatures. Relance proposée dans 10 jours sans réponse.": {
+  "en": "Added to your applications. Follow-up suggested in 10 days if no reply.",
+  "ar": "أُضيفت إلى طلباتك. يُقترح تذكير بعد 10 أيام دون رد."
+ },
+ "Aller à l’étape 1": {
+  "en": "Go to step 1",
+  "ar": "الانتقال إلى الخطوة 1"
+ },
+ "Ambigu — aussi « {} »": {
+  "en": "Ambiguous — also \"{}\"",
+  "ar": "غامض — أيضاً \"{}\""
+ },
+ "Analyse simplifiée pour le moment : seules les compétences écrites telles quelles dans ton CV comptent.": {
+  "en": "Simplified analysis for now: only skills written exactly as-is in your CV count.",
+  "ar": "تحليل مبسط حالياً: تُحتسب فقط المهارات المكتوبة حرفياً في سيرتك الذاتية."
+ },
+ "Analyser": {
+  "en": "Analyze",
+  "ar": "تحليل"
+ },
+ "Appliquer": {
+  "en": "Apply",
+  "ar": "تقدم"
+ },
+ "Appliqué": {
+  "en": "Applied",
+  "ar": "تم التقديم"
+ },
+ "Appliqué — pense à enregistrer.": {
+  "en": "Applied — remember to save.",
+  "ar": "تم التقديم — تذكّر الحفظ."
+ },
+ "Ashby": {
+  "en": "Ashby",
+  "ar": "Ashby"
+ },
+ "Assemble ton CV à partir de tout ce que tu as": {
+  "en": "Build your CV from everything you have",
+  "ar": "جمّع سيرتك الذاتية من كل ما تملك"
+ },
+ "Assistant": {
+  "en": "Assistant",
+  "ar": "المساعد"
+ },
+ "Atterrissage": {
+  "en": "Landing",
+  "ar": "الهبوط"
+ },
+ "Aucun": {
+  "en": "None",
+  "ar": "لا شيء"
+ },
+ "Aucun CV pour l'instant. Pars de l'exemple pour voir le format, ou d'un CV vide.": {
+  "en": "No CV yet. Start from the example to see the format, or from a blank CV.",
+  "ar": "لا توجد سيرة ذاتية حالياً. ابدأ من المثال لرؤية التنسيق، أو من سيرة ذاتية فارغة."
+ },
+ "Aucun avis pour l'instant : les boutons 👍/👎 sont sous le conseiller, les compétences et les entreprises.": {
+  "en": "No feedback yet: the 👍/👎 buttons are under the advisor, skills, and companies.",
+  "ar": "لا توجد آراء حالياً: أزرار 👍/👎 موجودة تحت المستشار، والمهارات، والشركات."
+ },
+ "Aucun texte lisible : ce PDF est sans doute scanné. Colle le texte de ton CV ci-dessous.": {
+  "en": "No readable text: this PDF is likely scanned. Paste your CV text below.",
+  "ar": "لا يوجد نص مقروء: هذا الملف PDF على الأرجح ممسوح ضوئياً. الصق نص سيرتك الذاتية أدناه."
+ },
+ "Aucune activité sur la période.": {
+  "en": "No activity during this period.",
+  "ar": "لا يوجد نشاط خلال هذه الفترة."
+ },
+ "Aucune candidature pour l'instant. Elles s'ajoutent quand tu envoies une lettre depuis Entreprises.": {
+  "en": "No applications yet. They're added when you send a letter from Companies.",
+  "ar": "لا توجد طلبات حالياً. تُضاف عند إرسال رسالة من الشركات."
+ },
+ "Aucune candidature pour l’instant. Envoie ta première depuis": {
+  "en": "No applications yet. Send your first one from",
+  "ar": "لا توجد طلبات حتى الآن. أرسل أول طلب من"
+ },
+ "Aucune correspondance directe.": {
+  "en": "No direct match.",
+  "ar": "لا توجد مطابقة مباشرة."
+ },
+ "Aucune entreprise ne correspond à ce filtre.": {
+  "en": "No company matches this filter.",
+  "ar": "لا توجد شركة تطابق هذا الفلتر."
+ },
+ "Aucune offre de stage dans ton domaine pour l'instant. En attendant, l'onglet Entreprises te propose des candidatures spontanées.": {
+  "en": "No internship offers in your field for now. Meanwhile, the Companies tab suggests unsolicited applications.",
+  "ar": "لا توجد عروض تدريب في مجالك حالياً. في الأثناء، تبويب الشركات يقترح طلبات توظيف تلقائية."
+ },
+ "Autant de CV que tu veux (un par métier visé, par langue…), tous au format recommandé : une page, la mise en page est faite pour toi.": {
+  "en": "As many CVs as you want (one per target job, per language…), all in the recommended format: one page, layout done for you.",
+  "ar": "قدر ما تريد من السير الذاتية (واحدة لكل مهنة مستهدفة، لكل لغة…)، كلها بالتنسيق الموصى به: صفحة واحدة، التنسيق جاهز لك."
+ },
+ "Automatique (le plus aéré qui tient sur une page)": {
+  "en": "Automatic (the airiest that fits on one page)",
+  "ar": "تلقائي (الأكثر تهوية مما يناسب صفحة واحدة)"
+ },
+ "Autre chose": {
+  "en": "Something else",
+  "ar": "شيء آخر"
+ },
+ "Autres questions": {
+  "en": "Other questions",
+  "ar": "أسئلة أخرى"
+ },
+ "Avec quelle boîte envoies-tu tes candidatures ?": {
+  "en": "Which mailbox do you send your applications from?",
+  "ar": "بأي صندوق بريد ترسل طلباتك؟"
+ },
+ "Avis des étudiants": {
+  "en": "Student reviews",
+  "ar": "آراء الطلاب"
+ },
+ "Aérée": {
+  "en": "Airy",
+  "ar": "مهواة"
+ },
+ "Base SIRENE absente : lance kaggle_llm/sirene.ipynb sur Kaggle et range": {
+  "en": "SIRENE database missing: run kaggle_llm/sirene.ipynb on Kaggle and store",
+  "ar": "قاعدة SIRENE مفقودة: شغّل kaggle_llm/sirene.ipynb على Kaggle ورتب"
+ },
+ "Base Sirene des entreprises et de leurs établissements": {
+  "en": "Sirene database of companies and their establishments",
+  "ar": "قاعدة Sirene للشركات ومؤسساتها"
+ },
+ "Bienvenue à bord ! On commence par ton CV : dépose ton PDF, colle le texte… ou, si tu n’en as pas, raconte-moi ton parcours et je l’écris avec toi.": {
+  "en": "Welcome aboard! Let's start with your CV: drop your PDF, paste the text… or, if you don't have one, tell me your story and I'll write it with you.",
+  "ar": "أهلاً بك! نبدأ بسيرتك الذاتية: أسقط ملف PDF، الصق النص… أو، إذا لم يكن لديك واحدة، احكِ لي مسارك وسأكتبها معك."
+ },
+ "Bonjour ! Raconte-moi ton parcours, comme à un ami : tes stages ou jobs (où, quand, ce que tu y faisais), ce que tu étudies, ce que tu sais faire. Tu peux parler au micro ou écrire. J’écris ton CV au fur et à mesure et je te demande ce qui manque.": {
+  "en": "Hi! Tell me your story, like to a friend: your internships or jobs (where, when, what you did), what you study, what you can do. You can speak or type. I’ll write your CV as we go and ask for what’s missing.",
+  "ar": "أهلاً! حدّثني عن مسارك، كما لو كنت تحدّث صديقاً: تدريباتك أو وظائفك (أين، متى، ماذا كنت تفعل)، ما تدرسه، وما تجيده. يمكنك التحدث عبر الميكروفون أو الكتابة. سأكتب سيرتك الذاتية تدريجياً وأسألك عما ينقص."
+ },
+ "Bonjour, Je me permets de revenir vers vous au sujet de ma candidature spontanée pour un poste de {}, envoyée le {}.": {
+  "en": "Hello, I’m following up on my unsolicited application for a {} position, sent on {}.",
+  "ar": "مرحباً، أودّ المتابعة بخصوص طلب التوظيف التلقائي الخاص بي لمنصب {}، المُرسَل في {}."
+ },
+ "CV ({})": {
+  "en": "CV ({})",
+  "ar": "السيرة الذاتية ({})"
+ },
+ "CV analysé": {
+  "en": "CV analyzed",
+  "ar": "تم تحليل السيرة الذاتية"
+ },
+ "CV en PDF": {
+  "en": "CV in PDF",
+  "ar": "السيرة الذاتية بصيغة PDF"
+ },
+ "CV enregistré.": {
+  "en": "CV saved.",
+  "ar": "تم حفظ السيرة الذاتية."
+ },
+ "CV exemple": {
+  "en": "Sample CV",
+  "ar": "نموذج سيرة ذاتية"
+ },
+ "CV gardés en compte": {
+  "en": "CVs kept on file",
+  "ar": "سيرات ذاتية محفوظة في الحساب"
+ },
+ "CV importé": {
+  "en": "CV imported",
+  "ar": "تم استيراد السيرة الذاتية"
+ },
+ "CV introuvable.": {
+  "en": "CV not found.",
+  "ar": "السيرة الذاتية غير موجودة."
+ },
+ "CV joint en PDF": {
+  "en": "CV attached as PDF",
+  "ar": "السيرة الذاتية مرفقة بصيغة PDF"
+ },
+ "CV trop long.": {
+  "en": "CV too long.",
+  "ar": "السيرة الذاتية طويلة جداً."
+ },
+ "Candidature inconnue.": {
+  "en": "Unknown application.",
+  "ar": "طلب غير معروف."
+ },
+ "Candidature passée en « {} ».": {
+  "en": "Application moved to \"{}\".",
+  "ar": "تم نقل الطلب إلى « {} »."
+ },
+ "Candidature spontanée —": {
+  "en": "Unsolicited application —",
+  "ar": "طلب توظيف تلقائي —"
+ },
+ "Candidatures": {
+  "en": "Applications",
+  "ar": "الطلبات"
+ },
+ "Candidatures suivies": {
+  "en": "Tracked applications",
+  "ar": "الطلبات المتابعة"
+ },
+ "Carnet de bord · mission stage, alternance, premier emploi": {
+  "en": "Logbook · mission: internship, apprenticeship, first job",
+  "ar": "دفتر المتابعة · مهمة: تدريب، تناوب، أول وظيفة"
+ },
+ "Carte": {
+  "en": "Map",
+  "ar": "خريطة"
+ },
+ "Carte des entreprises": {
+  "en": "Company map",
+  "ar": "خريطة الشركات"
+ },
+ "Catégorie": {
+  "en": "Category",
+  "ar": "فئة"
+ },
+ "Ce CV": {
+  "en": "This CV",
+  "ar": "هذه السيرة الذاتية"
+ },
+ "Ce fichier n'est pas un PDF.": {
+  "en": "This file is not a PDF.",
+  "ar": "هذا الملف ليس بصيغة PDF."
+ },
+ "Ce fournisseur n'est pas configuré sur la plateforme.": {
+  "en": "This provider is not configured on the platform.",
+  "ar": "هذا المزوّد غير مهيأ على المنصة."
+ },
+ "Ce lien est incomplet : ouvre-le depuis l'e-mail reçu.": {
+  "en": "This link is incomplete: open it from the email you received.",
+  "ar": "هذا الرابط غير مكتمل: افتحه من البريد الإلكتروني المستلم."
+ },
+ "Ce lien n'est plus valable : demande-en un nouveau.": {
+  "en": "This link is no longer valid: request a new one.",
+  "ar": "هذا الرابط لم يعد صالحاً: اطلب رابطاً جديداً."
+ },
+ "Ce mot de passe est trop facile à deviner.": {
+  "en": "This password is too easy to guess.",
+  "ar": "كلمة المرور هذه سهلة جداً للتخمين."
+ },
+ "Ce qu'on cherche : {}": {
+  "en": "What we're looking for: {}",
+  "ar": "ما نبحث عنه: {}"
+ },
+ "Ce que font les étudiants": {
+  "en": "What students do",
+  "ar": "ما يفعله الطلاب"
+ },
+ "Ce que la plateforme garde sur toi": {
+  "en": "What the platform keeps about you",
+  "ar": "ما تحتفظ به المنصة عنك"
+ },
+ "Ce que seul toi peux dire": {
+  "en": "What only you can say",
+  "ar": "ما لا يستطيع قوله سواك"
+ },
+ "Ce que tu as fait (une ligne par puce, 3 au plus)": {
+  "en": "What you've done (one line per bullet, 3 max)",
+  "ar": "ما قمت به (سطر لكل نقطة، 3 كحد أقصى)"
+ },
+ "Ce que tu as, ce qui manque": {
+  "en": "What you have, what's missing",
+  "ar": "ما تملكه، وما ينقصك"
+ },
+ "Ce que tu as, et ce qui te manque": {
+  "en": "What you have, and what you're missing",
+  "ar": "ما تملكه، وما ينقصك"
+ },
+ "Ce que tu peux leur demander": {
+  "en": "What you can ask them",
+  "ar": "ما يمكنك أن تطلبه منهم"
+ },
+ "Ce que tu sais faire, ce qui te manque": {
+  "en": "What you know how to do, what you're missing",
+  "ar": "ما تجيد فعله، وما ينقصك"
+ },
+ "Ce secteur ne vient pas de la table officielle ESCO–NACE : le modèle de recherche le juge proche du métier.": {
+  "en": "This sector doesn't come from the official ESCO–NACE table: the search model considers it close to the job.",
+  "ar": "هذا القطاع ليس من الجدول الرسمي ESCO–NACE: نموذج البحث يعتبره قريباً من المهنة."
+ },
+ "Certifications, engagement et langues": {
+  "en": "Certifications, involvement and languages",
+  "ar": "الشهادات، الالتزام واللغات"
+ },
+ "Ces lignes gagneraient un chiffre ou un fait que ton CV ne donne pas. Réponds : l'assistant écrit la ligne avec ta réponse, et tu valides.": {
+  "en": "These lines would gain from a figure or fact your CV doesn't give. Reply: the assistant writes the line with your answer, and you approve.",
+  "ar": "هذه الأسطر ستستفيد من رقم أو حقيقة لا يذكرها سيرتك. أجب: المساعد يكتب السطر بإجابتك، وأنت تصادق."
+ },
+ "Cette candidature a été envoyée avant la connexion de ta boîte : ses e-mails n’apparaissent pas ici, mais les réponses de {} s’afficheront.": {
+  "en": "This application was sent before your mailbox was connected: its emails don't appear here, but replies from {} will show.",
+  "ar": "تم إرسال هذه الطلب قبل ربط بريدك: رسائله لا تظهر هنا، لكن ردود {} ستظهر."
+ },
+ "Cette entreprise n'a pas d'adresse e-mail publiée.": {
+  "en": "This company has no published email address.",
+  "ar": "هذه الشركة ليس لديها عنوان بريد إلكتروني منشور."
+ },
+ "Cette entreprise n'a pas d'adresse publiée.": {
+  "en": "This company has no published address.",
+  "ar": "هذه الشركة ليس لديها عنوان منشور."
+ },
+ "Cette page t’a-t-elle aidé ?": {
+  "en": "Did this page help you?",
+  "ar": "هل ساعدتك هذه الصفحة؟"
+ },
+ "Chacune prépare la suivante : ton CV sert à mesurer tes compétences, tes compétences à choisir les entreprises, les entreprises à écrire tes lettres.": {
+  "en": "Each one prepares the next: your CV measures your skills, your skills pick the companies, the companies write your letters.",
+  "ar": "كل خطوة تهيئ التالية: سيرتك تقيس مهاراتك، ومهاراتك تختار الشركات، والشركات تكتب رسائلك."
+ },
+ "Changer": {
+  "en": "Change",
+  "ar": "تغيير"
+ },
+ "Chaque adresse et chaque site cités viennent du graphe.": {
+  "en": "Every address and site mentioned comes from the graph.",
+  "ar": "كل عنوان وموقع مذكور يأتي من الرسم البياني."
+ },
+ "Chaque compétence vient du référentiel européen ESCO, avec la phrase de ton CV qui la montre.": {
+  "en": "Each skill comes from the European ESCO framework, with the line from your CV that shows it.",
+  "ar": "كل مهارة تأتي من الإطار الأوروبي ESCO، مع الجملة من سيرتك التي تثبتها."
+ },
+ "Chaque ligne passe par une grille de recruteur : l'action, l'outil, le résultat, l'utilité pour": {
+  "en": "Each line goes through a recruiter grid: the action, the tool, the result, the value for",
+  "ar": "كل سطر يمر عبر شبكة توظيف: الفعل، الأداة، النتيجة، الفائدة لـ"
+ },
+ "Chaque nom, sigle et chiffre vient de ton CV ou du site de l'entreprise. Relis quand même : c'est un brouillon.": {
+  "en": "Every name, acronym and figure comes from your CV or the company site. Still proofread: it's a draft.",
+  "ar": "كل اسم، اختصار ورقم يأتي من سيرتك أو موقع الشركة. راجع على أي حال: إنه مسودة."
+ },
+ "Chaque poste de ton CV est relié au métier européen le plus proche. Quand la plateforme n'est pas sûre, elle le dit au lieu de deviner.": {
+  "en": "Each position in your CV is linked to the closest European job. When the platform isn't sure, it says so instead of guessing.",
+  "ar": "كل منصب في سيرتك مرتبط بأقرب مهنة أوروبية. عندما المنصة غير متأكدة، تقول ذلك بدلاً من التخمين."
+ },
+ "Chaque poste de ton CV relié à l’un des 3 039 métiers européens, avec une confiance calibrée.": {
+  "en": "Each position in your CV linked to one of the 3,039 European jobs, with calibrated confidence.",
+  "ar": "كل منصب في سيرتك مرتبط بإحدى 3,039 مهنة أوروبية، مع ثقة مضبوطة."
+ },
+ "Chaque résultat dit": {
+  "en": "Each result says",
+  "ar": "كل نتيجة تقول"
+ },
+ "Chaque suggestion a été vérifiée : elle n'utilise que les faits de ton CV.": {
+  "en": "Each suggestion has been verified: it only uses facts from your CV.",
+  "ar": "كل اقتراح تم التحقق منه: يستخدم فقط حقائق سيرتك."
+ },
+ "Chargement des modèles (environ 20 s la première fois)…": {
+  "en": "Loading models (about 20 s the first time)…",
+  "ar": "جاري تحميل النماذج (حوالي 20 ثانية لأول مرة)…"
+ },
+ "Chargement…": {
+  "en": "Loading…",
+  "ar": "جاري التحميل…"
+ },
+ "Chercher dans la liste": {
+  "en": "Search in the list",
+  "ar": "ابحث في القائمة"
+ },
+ "Chercher des offres": {
+  "en": "Search for offers",
+  "ar": "ابحث عن عروض"
+ },
+ "Choisis un fichier PDF.": {
+  "en": "Choose a PDF file.",
+  "ar": "اختر ملف PDF."
+ },
+ "Choisis une conversation. Le copilote lit chaque réponse pour toi : ce qu’ils veulent, ce que tu dois faire, et un brouillon.": {
+  "en": "Choose a conversation. The Copilot reads each reply for you: what they want, what you must do, and a draft.",
+  "ar": "اختر محادثة. المساعد يقرأ كل رد لك: ما يريدونه، ما يجب عليك فعله، ومسودة."
+ },
+ "Choisis-en un que tu n'utilises nulle part ailleurs. Toutes tes autres sessions seront fermées.": {
+  "en": "Pick one you don't use anywhere else. All your other sessions will be closed.",
+  "ar": "اختر واحداً لا تستخدمه في أي مكان آخر. ستُغلق جميع جلساتك الأخرى."
+ },
+ "Clique ou dépose un autre PDF pour le remplacer": {
+  "en": "Click or drop another PDF to replace it",
+  "ar": "انقر أو أسقط ملف PDF آخر لاستبداله"
+ },
+ "Clique sur un point pour voir l'entreprise et postuler.": {
+  "en": "Click a point to see the company and apply.",
+  "ar": "انقر على نقطة لرؤية الشركة والتقديم."
+ },
+ "Colle ce que tu veux : une expérience, un projet, une certification, un ancien CV en texte…": {
+  "en": "Paste whatever you want: an experience, a project, a certification, an old CV as text…",
+  "ar": "ألصق ما تريد: خبرة، مشروع، شهادة، سيرة ذاتية قديمة كنص…"
+ },
+ "Combien de temps, et comment tout effacer": {
+  "en": "How long, and how to erase everything",
+  "ar": "كم من الوقت، وكيف تمسح كل شيء"
+ },
+ "Commence par les entreprises « par e-mail » : elles publient une adresse de candidature. Ouvre-en une, j’écris ta lettre à partir de ton CV et de leur site.": {
+  "en": "Start with the \"by email\" companies: they publish an application address. Open one, I'll write your letter from your CV and their site.",
+  "ar": "ابدأ بالشركات « عبر البريد الإلكتروني »: تنشر عنوان تقديم. افتح واحدة، سأكتب رسالتك من سيرتك الذاتية وموقعهم."
+ },
+ "Commence par l’étape 1 : ton CV et le métier visé.": {
+  "en": "Start with step 1: your CV and target job.",
+  "ar": "ابدأ بالخطوة 1: سيرتك الذاتية والمهنة المستهدفة."
+ },
+ "Comment cette liste est construite": {
+  "en": "How this list is built",
+  "ar": "كيف تُبنى هذه القائمة"
+ },
+ "Comment créer mon CV sans fichier ?": {
+  "en": "How to create my CV without a file?",
+  "ar": "كيف أنشئ سيرتي الذاتية دون ملف؟"
+ },
+ "Comment postuler ?": {
+  "en": "How to apply?",
+  "ar": "كيف أتقدم؟"
+ },
+ "Comment préparer un entretien ?": {
+  "en": "How to prepare for an interview?",
+  "ar": "كيف أستعد للمقابلة؟"
+ },
+ "Comment préparer un entretien pour un stage de {} ?": {
+  "en": "How to prepare for an interview for a {} internship?",
+  "ar": "كيف أستعد للمقابلة لتدريب في {}؟"
+ },
+ "Comment relancer poliment ?": {
+  "en": "How to follow up politely?",
+  "ar": "كيف أتابع بأدب؟"
+ },
+ "Comment relancer poliment une entreprise qui n’a pas répondu à ma candidature spontanée ?": {
+  "en": "How to politely follow up with a company that hasn't replied to my unsolicited application?",
+  "ar": "كيف أتابع بأدب شركة لم ترد على طلب توظيفي التلقائي؟"
+ },
+ "Comment trouver des entreprises et leur envoyer une candidature ?": {
+  "en": "How to find companies and send them an application?",
+  "ar": "كيف أجد شركات وأرسل لها طلباً؟"
+ },
+ "Comment ça marche, et ce qui est mesuré": {
+  "en": "How it works, and what is measured",
+  "ar": "كيف يعمل، وما يُقاس"
+ },
+ "Comparaison avec les compétences du métier visé": {
+  "en": "Comparison with target job skills",
+  "ar": "مقارنة مع مهارات المهنة المستهدفة"
+ },
+ "Comparaison avec « {} » (et déduction par le modèle de langage)": {
+  "en": "Comparison with \"{}\" (and deduction by the language model)",
+  "ar": "مقارنة مع « {} » (واستنتاج بواسطة نموذج اللغة)"
+ },
+ "Compléter mon profil": {
+  "en": "Complete my profile",
+  "ar": "أكمل ملفي الشخصي"
+ },
+ "Compte": {
+  "en": "Account",
+  "ar": "الحساب"
+ },
+ "Compte inconnu.": {
+  "en": "Unknown account.",
+  "ar": "حساب غير معروف."
+ },
+ "Compte supprimé, avec toutes ses données.": {
+  "en": "Account deleted, with all its data.",
+  "ar": "تم حذف الحساب، مع جميع بياناته."
+ },
+ "Comptes": {
+  "en": "Accounts",
+  "ar": "الحسابات"
+ },
+ "Compétences": {
+  "en": "Skills",
+  "ar": "المهارات"
+ },
+ "Compétences (séparées par des virgules)": {
+  "en": "Skills (comma-separated)",
+  "ar": "المهارات (مفصولة بفواصل)"
+ },
+ "Compétences citées qu'aucun outil n'a renvoyées : {}. Ne t'y fie pas.": {
+  "en": "Skills mentioned that no tool returned: {}. Don't rely on them.",
+  "ar": "مهارات مذكورة لم ترجعها أي أداة: {}. لا تعتمد عليها."
+ },
+ "Compétences essentielles ESCO": {
+  "en": "Essential ESCO skills",
+  "ar": "مهارات ESCO الأساسية"
+ },
+ "Compétences et manques": {
+  "en": "Skills and gaps",
+  "ar": "المهارات والنواقص"
+ },
+ "Compétences lues": {
+  "en": "Skills read",
+  "ar": "المهارات المقروءة"
+ },
+ "Compétences lues dans ton CV": {
+  "en": "Skills read from your CV",
+  "ar": "المهارات المقروءة في سيرتك الذاتية"
+ },
+ "Compétences techniques": {
+  "en": "Technical skills",
+  "ar": "المهارات التقنية"
+ },
+ "Confiance du 1er {} · écart avec le 2e {} · familles ISCO concordantes {}": {
+  "en": "Confidence of 1st {} · gap with 2nd {} · matching ISCO families {}",
+  "ar": "ثقة الأول {} · الفارق مع الثاني {} · عائلات ISCO متطابقة {}"
+ },
+ "Confiant": {
+  "en": "Confident",
+  "ar": "واثق"
+ },
+ "Confidentialité": {
+  "en": "Privacy",
+  "ar": "الخصوصية"
+ },
+ "Confidentialité et sources": {
+  "en": "Privacy and sources",
+  "ar": "الخصوصية والمصادر"
+ },
+ "Connecte d'abord ta boîte mail.": {
+  "en": "Connect your mailbox first.",
+  "ar": "اربط بريدك الإلكتروني أولاً."
+ },
+ "Connecte ta boîte dans la": {
+  "en": "Connect your mailbox in the",
+  "ar": "اربط بريدك في"
+ },
+ "Connecte-toi pour continuer.": {
+  "en": "Sign in to continue.",
+  "ar": "سجّل الدخول للمتابعة."
+ },
+ "Connecter ma boîte mail": {
+  "en": "Connect my mailbox",
+  "ar": "ربط بريدي الإلكتروني"
+ },
+ "Connexion": {
+  "en": "Sign in",
+  "ar": "تسجيل الدخول"
+ },
+ "Connexion refusée : vérifie l'adresse et le mot de passe d'application.": {
+  "en": "Sign-in denied: check the address and app password.",
+  "ar": "تم رفض الاتصال: تحقّق من العنوان وكلمة مرور التطبيق."
+ },
+ "Conseiller": {
+  "en": "Advisor",
+  "ar": "المستشار"
+ },
+ "Conseils": {
+  "en": "Advice",
+  "ar": "نصائح"
+ },
+ "Content de te revoir.": {
+  "en": "Good to see you again.",
+  "ar": "سعيد برؤيتك مجدداً."
+ },
+ "Continuer avec Google": {
+  "en": "Continue with Google",
+  "ar": "متابعة مع Google"
+ },
+ "Copier": {
+  "en": "Copy",
+  "ar": "نسخ"
+ },
+ "Copilote": {
+  "en": "Copilot",
+  "ar": "المساعد"
+ },
+ "Copilote IA": {
+  "en": "AI Copilot",
+  "ar": "المساعد بالذكاء الاصطناعي"
+ },
+ "Correspondance peu sûre : vérifie le métier retenu, ou choisis-en un autre dans la liste.": {
+  "en": "Uncertain match: check the selected job, or pick another from the list.",
+  "ar": "تطابق غير مؤكد: تحقّق من المهنة المختارة، أو اختر أخرى من القائمة."
+ },
+ "Crée ton compte, dépose ton CV : les entreprises de ton domaine t'attendent à l'étape 3.": {
+  "en": "Create your account, upload your CV: companies in your field are waiting for you at step 3.",
+  "ar": "أنشئ حسابك، ارفع سيرتك الذاتية: شركات مجالك بانتظارك في الخطوة 3."
+ },
+ "Créer mon CV": {
+  "en": "Create my CV",
+  "ar": "إنشاء سيرتي الذاتية"
+ },
+ "Créer mon CV en parlant": {
+  "en": "Create my CV by speaking",
+  "ar": "إنشاء سيرتي الذاتية بالكلام"
+ },
+ "Créer mon compte": {
+  "en": "Create my account",
+  "ar": "إنشاء حسابي"
+ },
+ "Créer ton compte": {
+  "en": "Create your account",
+  "ar": "إنشاء حسابك"
+ },
+ "Créer un compte": {
+  "en": "Create an account",
+  "ar": "إنشاء حساب"
+ },
+ "Dans la ligne « {} »": {
+  "en": "In the line \"{}\"",
+  "ar": "في السطر « {} »"
+ },
+ "Dans ton CV": {
+  "en": "In your CV",
+  "ar": "في سيرتك الذاتية"
+ },
+ "Dans ton CV : « {} »": {
+  "en": "In your CV: \"{}\"",
+  "ar": "في سيرتك الذاتية: « {} »"
+ },
+ "Dates": {
+  "en": "Dates",
+  "ar": "التواريخ"
+ },
+ "De l'envoi à la réponse. Sans réponse 10 jours après ton dernier e-mail, une relance t'est proposée (deux au plus). Quand une entreprise répond, note-le ici. Ce suivi est gardé dans ton compte.": {
+  "en": "From sending to reply. No answer 10 days after your last email? A follow-up is suggested (two max). When a company replies, log it here. This tracking is saved in your account.",
+  "ar": "من الإرسال إلى الرد. بدون رد بعد 10 أيام من آخر بريد لك، يُقترح تذكير (اثنان كحد أقصى). عند رد شركة، دوّنه هنا. هذا التتبع يُحفظ في حسابك."
+ },
+ "De ton CV à ta candidature, en quatre étapes.": {
+  "en": "From your CV to your application, in four steps.",
+  "ar": "من سيرتك الذاتية إلى طلبك، في أربع خطوات."
+ },
+ "De vraies entreprises": {
+  "en": "Real companies",
+  "ar": "شركات حقيقية"
+ },
+ "Dernière connexion": {
+  "en": "Last login",
+  "ar": "آخر تسجيل دخول"
+ },
+ "Dernière mise à jour en échec.": {
+  "en": "Last update failed.",
+  "ar": "فشلت آخر عملية تحديث."
+ },
+ "Dernières actions": {
+  "en": "Recent actions",
+  "ar": "آخر الإجراءات"
+ },
+ "Des compétences prouvées": {
+  "en": "Proven skills",
+  "ar": "مهارات مثبتة"
+ },
+ "Descendre": {
+  "en": "Move down",
+  "ar": "إنزال"
+ },
+ "Description (une ligne par puce, 2 au plus)": {
+  "en": "Description (one line per bullet, 2 max)",
+  "ar": "الوصف (سطر واحد لكل نقطة، اثنتان كحد أقصى)"
+ },
+ "Destinations": {
+  "en": "Destinations",
+  "ar": "الوجهات"
+ },
+ "Deux à trois lignes": {
+  "en": "Two to three lines",
+  "ar": "سطران إلى ثلاثة أسطر"
+ },
+ "Dijon · À distance": {
+  "en": "Dijon · Remote",
+  "ar": "ديجون · عن بُعد"
+ },
+ "Diplôme ou cursus": {
+  "en": "Degree or program",
+  "ar": "شهادة أو مسار دراسي"
+ },
+ "Dis comment orienter ton CV : l'IA propose des modifications, tu les appliques ou non, et l'aperçu à droite change aussitôt. Il ne peut rien ajouter que ton CV ou tes réponses ne disent.": {
+  "en": "Tell us how to steer your CV: the AI suggests edits, you apply them or not, and the preview on the right updates instantly. It can't add anything your CV or answers don't say.",
+  "ar": "أخبرنا كيف توجّه سيرتك الذاتية: يقترح الذكاء الاصطناعي تعديلات، تطبّقها أو لا، والمعاينة على اليمين تتغيّر فوراً. لا يمكنه إضافة أي شيء لم تقله سيرتك أو إجاباتك."
+ },
+ "Domaine (en bleu)": {
+  "en": "Field (in blue)",
+  "ar": "المجال (بالأزرق)"
+ },
+ "Donne l'adresse de ton compte : on t'envoie un lien pour en choisir un nouveau.": {
+  "en": "Enter your account email: we'll send a link to set a new one.",
+  "ar": "أدخل عنوان حسابك: سنرسل لك رابطاً لاختيار واحد جديد."
+ },
+ "Donne son site : la plateforme vérifie que c'est bien elle (SIREN ou adresse sur le site, en France) et cherche l'adresse de candidature qu'elle publie. Elle sert ensuite à tous les étudiants.": {
+  "en": "Provide their website: the platform verifies it's really them (SIREN or address on the site, in France) and finds the application address they publish. It then serves all students.",
+  "ar": "أدخل موقعهم: تتحقق المنصة من هويتهم (SIREN أو العنوان على الموقع، في فرنسا) وتجد عنوان التقديم الذي ينشرونه. يصبح بعدها متاحاً لجميع الطلاب."
+ },
+ "Du registre": {
+  "en": "From the register",
+  "ar": "من السجل"
+ },
+ "Dupliquer": {
+  "en": "Duplicate",
+  "ar": "نسخ"
+ },
+ "Décollage": {
+  "en": "Takeoff",
+  "ar": "إقلاع"
+ },
+ "Décoller": {
+  "en": "Take off",
+  "ar": "الإقلاع"
+ },
+ "Déconnecter": {
+  "en": "Sign out",
+  "ar": "تسجيل الخروج"
+ },
+ "Déduites de ton expérience — relis la phrase": {
+  "en": "Inferred from your experience — re-read the sentence",
+  "ar": "مستخلصة من خبرتك — أعد قراءة الجملة"
+ },
+ "Déduites par le modèle, avec leur preuve :": {
+  "en": "Inferred by the model, with their proof:",
+  "ar": "مستخلصة بواسطة النموذج، مع دليلهما:"
+ },
+ "Déjà acquises": {
+  "en": "Already acquired",
+  "ar": "مكتسبة مسبقاً"
+ },
+ "Déjà un compte ?": {
+  "en": "Already have an account?",
+  "ar": "لديك حساب بالفعل؟"
+ },
+ "Démontrées dans le récit de tes expériences": {
+  "en": "Demonstrated in your experience descriptions",
+  "ar": "مثبتة في سرد تجاربك"
+ },
+ "Département": {
+  "en": "Department",
+  "ar": "القسم"
+ },
+ "Département (facultatif)": {
+  "en": "Department (optional)",
+  "ar": "القسم (اختياري)"
+ },
+ "Départements": {
+  "en": "Departments",
+  "ar": "الأقسام"
+ },
+ "Dépose ton CV en PDF": {
+  "en": "Upload your CV as PDF",
+  "ar": "ارفع سيرتك الذاتية بصيغة PDF"
+ },
+ "Dépose ton CV une fois : il sert à tout le reste — tes compétences, les entreprises où postuler, tes lettres. Chaque résultat dit d'où il vient : rien n'est inventé.": {
+  "en": "Upload your CV once: it powers everything else — your skills, where to apply, your letters. Every result shows its source: nothing is made up.",
+  "ar": "ارفع سيرتك مرة واحدة: هي تغذي كل الباقي — مهاراتك، الشركات التي تتقدّم لها، رسائلك. كل نتيجة تبيّن مصدرها: لا شيء مُختلق."
+ },
+ "Dépose ton PDF ou colle le texte. Pas encore de CV ? Raconte ton parcours à voix haute : la plateforme le met en forme.": {
+  "en": "Drop your PDF or paste the text. No CV yet? Tell your story out loud: the platform formats it for you.",
+  "ar": "أفلِت ملف PDF أو الصق النص. لا تملك سيرة ذاتية بعد؟ احكِ مسارك بصوت عالٍ: المنصة تنسّقه لك."
+ },
+ "Désactivé : étape 1 seule, pour comparer": {
+  "en": "Disabled: step 1 only, for comparison",
+  "ar": "مُعطّل: الخطوة 1 فقط، للمقارنة"
+ },
+ "Détail (facultatif)": {
+  "en": "Detail (optional)",
+  "ar": "تفصيل (اختياري)"
+ },
+ "Développement d'une": {
+  "en": "Development of a",
+  "ar": "تطوير"
+ },
+ "E-mail": {
+  "en": "Email",
+  "ar": "بريد إلكتروني"
+ },
+ "ESCO": {
+  "en": "ESCO",
+  "ar": "ESCO"
+ },
+ "ESCO–NACE": {
+  "en": "ESCO–NACE",
+  "ar": "ESCO–NACE"
+ },
+ "Effacer mon profil": {
+  "en": "Delete my profile",
+  "ar": "حذف ملفي الشخصي"
+ },
+ "Elle apparaît dans les listes de son secteur.": {
+  "en": "It appears in its sector's lists.",
+  "ar": "تظهر في قوائم قطاعها."
+ },
+ "Elles viennent du registre officiel des entreprises ; une adresse e-mail n'est donnée que si l'entreprise la publie sur son site.": {
+  "en": "They come from the official business register; an email address is only given if the company publishes it on its site.",
+  "ar": "مصدرها السجل الرسمي للشركات؛ ولا يُعطى عنوان بريد إلكتروني إلا إذا نشرته الشركة على موقعها."
+ },
+ "Embarquement": {
+  "en": "Onboarding",
+  "ar": "الانضمام"
+ },
+ "Embarquement refusé": {
+  "en": "Onboarding declined",
+  "ar": "تم رفض الانضمام"
+ },
+ "En-tête": {
+  "en": "Header",
+  "ar": "رأس الصفحة"
+ },
+ "Encore à acquérir": {
+  "en": "Still to acquire",
+  "ar": "ما يزال يتعين اكتسابها"
+ },
+ "English": {
+  "en": "English",
+  "ar": "الإنجليزية"
+ },
+ "Enregistrer": {
+  "en": "Save",
+  "ar": "حفظ"
+ },
+ "Enregistrer et me connecter": {
+  "en": "Save and sign me in",
+  "ar": "حفظ وتسجيل دخولي"
+ },
+ "Ensuite": {
+  "en": "Next",
+  "ar": "التالي"
+ },
+ "Entreprise": {
+  "en": "Company",
+  "ar": "شركة"
+ },
+ "Entreprise inconnue.": {
+  "en": "Unknown company.",
+  "ar": "شركة غير معروفة."
+ },
+ "Entreprise sans SIREN, adresse ni lien.": {
+  "en": "Company without SIREN, address or link.",
+  "ar": "شركة بدون SIREN، عنوان أو رابط."
+ },
+ "Entreprise, métier, ville…": {
+  "en": "Company, job, city…",
+  "ar": "شركة، مهنة، مدينة…"
+ },
+ "Entreprise, métier…": {
+  "en": "Company, job…",
+  "ar": "شركة، مهنة…"
+ },
+ "Entreprises": {
+  "en": "Companies",
+  "ar": "شركات"
+ },
+ "Entreprises lues dans le graphe :": {
+  "en": "Companies read from the graph:",
+  "ar": "شركات مقروءة من الرسم البياني:"
+ },
+ "Entreprises vérifiées": {
+  "en": "Verified companies",
+  "ar": "شركات موثقة"
+ },
+ "Entretien proposé": {
+  "en": "Interview offered",
+  "ar": "مقابلة مقترحة"
+ },
+ "Entretiens et offres": {
+  "en": "Interviews and offers",
+  "ar": "مقابلات وعروض"
+ },
+ "Environ une minute : l'IA lit tout, puis le code vérifie chaque proposition et lui fait corriger ce qui ajoutait un fait.": {
+  "en": "About a minute: the AI reads everything, then the code verifies each suggestion and makes it correct what added a fact.",
+  "ar": "حوالي دقيقة: الذكاء الاصطناعي يقرأ كل شيء، ثم يتحقق الكود من كل اقتراح ويجعله يصحح ما كان يضيف حقيقة."
+ },
+ "Envoi impossible": {
+  "en": "Sending failed",
+  "ar": "إرسال مستحيل"
+ },
+ "Envoyer": {
+  "en": "Send",
+  "ar": "إرسال"
+ },
+ "Envoyer le lien": {
+  "en": "Send the link",
+  "ar": "إرسال الرابط"
+ },
+ "Envoyé à l'assistant.": {
+  "en": "Sent to the assistant.",
+  "ar": "تم الإرسال إلى المساعد."
+ },
+ "Envoyée depuis ta boîte. Tu suivras la réponse dans la Messagerie.": {
+  "en": "Sent from your inbox. You'll track the reply in the Mailbox.",
+  "ar": "تم الإرسال من بريدك. ستتابع الرد في البريد."
+ },
+ "Envoyée le": {
+  "en": "Sent on",
+  "ar": "أُرسلت في"
+ },
+ "Envoyées : toutes les dates": {
+  "en": "Sent: all dates",
+  "ar": "المرسلة: كل التواريخ"
+ },
+ "Escape": {
+  "en": "Escape",
+  "ar": "Escape"
+ },
+ "Espacement": {
+  "en": "Spacing",
+  "ar": "تباعد"
+ },
+ "Expérience": {
+  "en": "Experience",
+  "ar": "خبرة"
+ },
+ "Expérience professionnelle": {
+  "en": "Professional experience",
+  "ar": "خبرة مهنية"
+ },
+ "Expérience · ligne 1": {
+  "en": "Experience · line 1",
+  "ar": "خبرة · السطر 1"
+ },
+ "Expériences": {
+  "en": "Experiences",
+  "ar": "خبرات"
+ },
+ "Faire relire mon CV": {
+  "en": "Get my CV reviewed",
+  "ar": "مراجعة سيرتي الذاتية"
+ },
+ "Fais une pause : le copilote propose la suite": {
+  "en": "Take a break: the copilot suggests the next step",
+  "ar": "خذ استراحة: المساعد يقترح الخطوة التالية"
+ },
+ "Façon de modifier le CV": {
+  "en": "Way to modify the CV",
+  "ar": "طريقة تعديل السيرة الذاتية"
+ },
+ "Fermer": {
+  "en": "Close",
+  "ar": "إغلاق"
+ },
+ "Fin de la préparation du lot précédent": {
+  "en": "End of previous batch preparation",
+  "ar": "انتهاء إعداد الدفعة السابقة"
+ },
+ "Format : {} conseil(s) après ces changements": {
+  "en": "Format: {} tip(s) after these changes",
+  "ar": "التنسيق: {} نصيحة بعد هذه التغييرات"
+ },
+ "Format respecté": {
+  "en": "Format respected",
+  "ar": "تم احترام التنسيق"
+ },
+ "Formation": {
+  "en": "Education",
+  "ar": "تكوين"
+ },
+ "France": {
+  "en": "France",
+  "ar": "فرنسا"
+ },
+ "Français": {
+  "en": "French",
+  "ar": "فرنسية"
+ },
+ "Fusion des sources et vérification": {
+  "en": "Merging sources and verification",
+  "ar": "دمج المصادر والتحقق"
+ },
+ "Garder mon CV dans mon compte": {
+  "en": "Keep my CV in my account",
+  "ar": "احتفظ بسيرتي الذاتية في حسابي"
+ },
+ "GitHub": {
+  "en": "GitHub",
+  "ar": "GitHub"
+ },
+ "GitHub : pseudo": {
+  "en": "GitHub: username",
+  "ar": "GitHub: اسم المستخدم"
+ },
+ "Gmail": {
+  "en": "Gmail",
+  "ar": "Gmail"
+ },
+ "Google": {
+  "en": "Google",
+  "ar": "Google"
+ },
+ "Google n'a pas donné d'adresse e-mail valide.": {
+  "en": "Google didn't provide a valid email address.",
+  "ar": "لم يوفر Google عنوان بريد إلكتروني صالح."
+ },
+ "Graphe": {
+  "en": "Graph",
+  "ar": "رسم بياني"
+ },
+ "Graphe : compétences essentielles de « {} » comparées à ton CV": {
+  "en": "Graph: essential skills of \"{}\" compared to your CV",
+  "ar": "الرسم البياني: المهارات الأساسية لـ « {} » مقارنة بسيرتك الذاتية"
+ },
+ "Graphe {}": {
+  "en": "Graph {}",
+  "ar": "الرسم البياني {}"
+ },
+ "Greenhouse": {
+  "en": "Greenhouse",
+  "ar": "Greenhouse"
+ },
+ "Guide du site · rien d'inventé": {
+  "en": "Site guide · nothing made up",
+  "ar": "دليل الموقع · لا شيء مُختلق"
+ },
+ "Historique": {
+  "en": "History",
+  "ar": "السجل"
+ },
+ "IA générative et RAG": {
+  "en": "Generative AI and RAG",
+  "ar": "الذكاء الاصطناعي التوليدي و RAG"
+ },
+ "ISCO {} · cos {} · re-ranker {}": {
+  "en": "ISCO {} · cos {} · re-ranker {}",
+  "ar": "ISCO {} · cos {} · إعادة الترتيب {}"
+ },
+ "Ici, ta boîte ne montre que tes candidatures et les réponses des entreprises. Je lis chaque réponse pour toi : ce qu’ils veulent, ce que tu dois faire, et un brouillon. Quand tu écris, fais une pause : je propose la suite (Tab).": {
+  "en": "Here, your inbox shows only your applications and company replies. I read every reply for you: what they want, what you need to do, and a draft. When you write, pause: I suggest the rest (Tab).",
+  "ar": "هنا، صندوقك يعرض فقط طلباتك وردود الشركات. أقرأ كل رد لك: ما يريدونه، ما يجب عليك فعله، ومسودة. عندما تكتب، توقف لحظة: أقترح الباقي (Tab)."
+ },
+ "Ignorer": {
+  "en": "Ignore",
+  "ar": "تجاهل"
+ },
+ "Ignoré": {
+  "en": "Ignored",
+  "ar": "تم التجاهل"
+ },
+ "Ignoré.": {
+  "en": "Ignored.",
+  "ar": "تم التجاهل."
+ },
+ "Il faut un CV : importe-le ou colle son texte dans Mon profil.": {
+  "en": "A CV is required: import it or paste its text in My profile.",
+  "ar": "يلزم وجود سيرة ذاتية: استوردها أو الصق نصها في ملفي الشخصي."
+ },
+ "Ils te demandent quelque chose": {
+  "en": "They're asking you for something",
+  "ar": "يطلبون منك شيئاً"
+ },
+ "Import impossible.": {
+  "en": "Import failed.",
+  "ar": "الاستيراد غير ممكن."
+ },
+ "Import vérifié : chaque ligne écrite par l'IA se retrouve dans ta source. Relis quand même.": {
+  "en": "Import verified: every line written by the AI appears in your source. Still, review it.",
+  "ar": "تم التحقق من الاستيراد: كل سطر كتبته الذكاء الاصطناعي موجود في مصدرك. أعد القراءة على أي حال."
+ },
+ "Incertain — à lire comme des pistes": {
+  "en": "Uncertain — read as leads",
+  "ar": "غير مؤكد — اقرأه كمسارات محتملة"
+ },
+ "Indique les serveurs IMAP et SMTP de ta boîte (dans ses réglages, ou sur le site de ton école).": {
+  "en": "Enter your mailbox's IMAP and SMTP servers (in its settings, or on your school's website).",
+  "ar": "أدخل خوادم IMAP و SMTP لصندوقك (في إعداداته، أو على موقع مدرستك)."
+ },
+ "Indique ton métier visé (et ton département si tu veux) : la liste apparaît aussitôt.": {
+  "en": "Enter your target job (and department if you like): the list appears instantly.",
+  "ar": "أدخل مهنتك المستهدفة (وقسمك إذا أردت): تظهر القائمة فوراً."
+ },
+ "Indique ton métier visé, puis lance la recherche.": {
+  "en": "Enter your target job, then start the search.",
+  "ar": "أدخل مهنتك المستهدفة، ثم ابدأ البحث."
+ },
+ "Indique ton métier visé.": {
+  "en": "Enter your target job.",
+  "ar": "أدخل مهنتك المستهدفة."
+ },
+ "Indique ton nom d'utilisateur GitHub.": {
+  "en": "Enter your GitHub username.",
+  "ar": "أدخل اسم مستخدم GitHub الخاص بك."
+ },
+ "Indique un métier visé pour voir ce qui te manque.": {
+  "en": "Enter a target job to see what you're missing.",
+  "ar": "أدخل مهنة مستهدفة لترى ما ينقصك."
+ },
+ "Inscription": {
+  "en": "Sign up",
+  "ar": "التسجيل"
+ },
+ "Inscription impossible": {
+  "en": "Sign up failed",
+  "ar": "التسجيل غير ممكن"
+ },
+ "Inscrit le": {
+  "en": "Signed up on",
+  "ar": "مسجل منذ"
+ },
+ "J'ai déjà un compte": {
+  "en": "I already have an account",
+  "ar": "لدي حساب بالفعل"
+ },
+ "J'ai postulé": {
+  "en": "I applied",
+  "ar": "لقد تقدمت"
+ },
+ "Je compare ton CV aux compétences de « {} » et je repère celles que ton expérience prouve sans les nommer.": {
+  "en": "I compare your CV to the skills of \"{}\" and spot those your experience proves without naming them.",
+  "ar": "أقارن سيرتك الذاتية بمهارات « {} » وأحدد تلك التي تثبتها خبرتك دون ذكرها."
+ },
+ "Je connais chaque étape de la plateforme. Demande-moi par où commencer, comment faire quelque chose, ou quoi faire ensuite : je te réponds et je te donne le lien.": {
+  "en": "I know every step of the platform. Ask me where to start, how to do something, or what to do next: I'll answer and give you the link.",
+  "ar": "أعرف كل خطوة في المنصة. اسألني من أين تبدأ، كيف تفعل شيئاً، أو ماذا تفعل بعد ذلك: سأجيبك وأعطي الرابط."
+ },
+ "Je lis la réponse de {}…": {
+  "en": "I'm reading {}'s reply…",
+  "ar": "أقرأ رد {}…"
+ },
+ "Je n’ai pas de CV : comment je fais ?": {
+  "en": "I don't have a CV: what do I do?",
+  "ar": "ليس لدي سيرة ذاتية: ماذا أفعل؟"
+ },
+ "Je n’ai pas pu lire cette réponse.": {
+  "en": "I couldn't read this response.",
+  "ar": "لم أتمكن من قراءة هذا الرد."
+ },
+ "Je prépare un … au lycée / à l’IUT / à l’école …, j’ai eu mon bac en …": {
+  "en": "I'm preparing a … in high school / at the IUT / at the school …, I got my baccalaureate in …",
+  "ar": "أحضّر … في الثانوية / في المعهد الجامعي للتكنولوجيا / في المدرسة …، حصلت على البكالوريا في …"
+ },
+ "Je suis tes candidatures et je te dis quand relancer. Avant un entretien, je prépare avec toi les questions probables et des idées de réponse tirées de ton CV.": {
+  "en": "I track your applications and tell you when to follow up. Before an interview, I prepare likely questions and answer ideas from your CV with you.",
+  "ar": "أتابع طلباتك وأقول لك متى ترسل تذكيرًا. قبل المقابلة، أجهّز معك الأسئلة المحتملة وأفكار الإجابات المأخوذة من سيرتك الذاتية."
+ },
+ "J’ai aussi travaillé comme … le week-end : je …": {
+  "en": "I also worked as … on weekends: I …",
+  "ar": "عملت أيضًا كـ … في عطلات نهاية الأسبوع: أنا …"
+ },
+ "J’ai fait un stage de 2 mois l’été dernier chez … à …, je m’occupais de …": {
+  "en": "I did a 2-month internship last summer at … in …, I was in charge of …",
+  "ar": "قمت بتدريب لمدة شهرين الصيف الماضي في … بـ …، كنت أتولى …"
+ },
+ "J’ai lu ton CV. Dis-moi maintenant le métier que tu vises : je compare tes compétences au référentiel européen et je trouve les entreprises qui recrutent dans ce domaine.": {
+  "en": "I've read your CV. Now tell me the job you're targeting: I compare your skills to the European framework and find companies hiring in this field.",
+  "ar": "قرأت سيرتك الذاتية. قل لي الآن المهنة التي تستهدفها: أقارن مهاراتك بالإطار الأوروبي وأجد الشركات التي توظف في هذا المجال."
+ },
+ "L'API ne répond pas. Lance-la avec": {
+  "en": "The API isn't responding. Start it with",
+  "ar": "واجهة برمجة التطبيقات لا تستجيب. شغّلها بـ"
+ },
+ "L'IA a proposé ces lignes, mais leurs chiffres, leurs noms ou leur sens ne se retrouvent pas dans {}. Elles ne sont pas dans le CV ; ajoute-les toi-même si elles sont vraies.": {
+  "en": "The AI suggested these lines, but their figures, names, or meaning aren't found in {}. They're not in the CV; add them yourself if they're true.",
+  "ar": "اقترح الذكاء الاصطناعي هذه الأسطر، لكن أرقامها أو أسماؤها أو معانيها غير موجودة في {}. إنها ليست في السيرة الذاتية؛ أضفها بنفسك إذا كانت صحيحة."
+ },
+ "L'IA prépare ses propositions": {
+  "en": "The AI is preparing its suggestions",
+  "ar": "الذكاء الاصطناعي يحضّر اقتراحاته"
+ },
+ "L'IA relit chaque ligne de ton CV": {
+  "en": "The AI rereads each line of your CV",
+  "ar": "الذكاء الاصطناعي يعيد قراءة كل سطر من سيرتك الذاتية"
+ },
+ "L'architecture GraphRAG": {
+  "en": "The GraphRAG architecture",
+  "ar": "بنية GraphRAG"
+ },
+ "L'assistant cherche la bonne page": {
+  "en": "The assistant is looking for the right page",
+  "ar": "المساعد يبحث عن الصفحة الصحيحة"
+ },
+ "L'entreprise, d'après son site": {
+  "en": "The company, according to its website",
+  "ar": "الشركة، وفقًا لموقعها الإلكتروني"
+ },
+ "L'installation en ce moment": {
+  "en": "Installation in progress",
+  "ar": "التثبيت جارٍ الآن"
+ },
+ "La boîte mail a refusé l'opération ({}).": {
+  "en": "The mailbox refused the operation ({}).",
+  "ar": "صندوق البريد رفض العملية ({})."
+ },
+ "La connexion avec Google n'a pas abouti : réessaie, ou utilise ton e-mail.": {
+  "en": "Sign-in with Google didn't work: try again, or use your email.",
+  "ar": "تسجيل الدخول عبر Google لم ينجح: حاول مرة أخرى، أو استخدم بريدك الإلكتروني."
+ },
+ "La connexion avec Google n'est pas configurée.": {
+  "en": "Sign-in with Google isn't configured.",
+  "ar": "تسجيل الدخول عبر Google غير مهيأ."
+ },
+ "La connexion n’a pas abouti : réessaie, ou choisis une autre boîte.": {
+  "en": "Sign-in didn't work: try again, or choose another mailbox.",
+  "ar": "تسجيل الدخول لم ينجح: حاول مرة أخرى، أو اختر صندوق بريد آخر."
+ },
+ "La lettre s’écrit à partir de ton CV : ajoute-le à l’étape 1.": {
+  "en": "The letter is written from your CV: add it at step 1.",
+  "ar": "الرسالة تُكتب من سيرتك الذاتية: أضفها في الخطوة 1."
+ },
+ "La liste des entreprises est momentanément indisponible : réessaie dans un instant.": {
+  "en": "The company list is temporarily unavailable: try again in a moment.",
+  "ar": "قائمة الشركات غير متاحة مؤقتًا: حاول مرة أخرى بعد قليل."
+ },
+ "La plateforme": {
+  "en": "The platform",
+  "ar": "المنصة"
+ },
+ "La plateforme ne montre que des adresses qu'une entreprise": {
+  "en": "The platform only shows addresses that a company",
+  "ar": "المنصة تعرض فقط العناوين التي تملكها شركة"
+ },
+ "La plateforme visite les sites des entreprises proches pas encore vérifiées": {
+  "en": "The platform visits the websites of nearby companies not yet verified",
+  "ar": "المنصة تزور مواقع الشركات القريبة غير المُتحقّق منها بعد"
+ },
+ "La préparation part de ton CV : ajoute-le à l’étape 1.": {
+  "en": "Preparation starts from your CV: add it at step 1.",
+  "ar": "التحضير ينطلق من سيرتك الذاتية: أضفها في الخطوة 1."
+ },
+ "La réponse de l'entreprise": {
+  "en": "The company's response",
+  "ar": "رد الشركة"
+ },
+ "Lancer ma mission": {
+  "en": "Start my mission",
+  "ar": "ابدأ مهمتي"
+ },
+ "Langue · Language · اللغة": {
+  "en": "Language · Language · اللغة",
+  "ar": "اللغة · Language · اللغة"
+ },
+ "Langues": {
+  "en": "Languages",
+  "ar": "اللغات"
+ },
+ "Le conseiller réfléchit et consulte les outils": {
+  "en": "The advisor thinks and checks the tools",
+  "ar": "المستشار يفكر ويستشير الأدوات"
+ },
+ "Le copilote est momentanément indisponible : réessaie dans un instant.": {
+  "en": "The Copilot is temporarily unavailable: try again in a moment.",
+  "ar": "المساعد غير متاح مؤقتًا: حاول مرة أخرى بعد قليل."
+ },
+ "Le copilote propose, le code vérifie : une ligne qui citerait un chiffre, un outil ou une entreprise absents de ton CV n'arrive jamais jusqu'à toi. Quand il lui manque un fait, il te pose la question.": {
+  "en": "The Copilot proposes, the code verifies: a line citing a figure, a tool, or a company absent from your CV never reaches you. When it lacks a fact, it asks you.",
+  "ar": "المساعد يقترح، والكود يتحقق: أي سطر يذكر رقمًا، أداة، أو شركة غير موجودة في سيرتك الذاتية لن يصل إليك أبدًا. وعندما ينقصه خبر، يطرح عليك السؤال."
+ },
+ "Le copilote réfléchit à la suite…": {
+  "en": "The Copilot is thinking about what's next…",
+  "ar": "المساعد يفكر في الخطوة التالية…"
+ },
+ "Le fournisseur n'a pas donné l'accès demandé : réessaie et accepte toutes les autorisations.": {
+  "en": "The provider did not grant the requested access: try again and accept all permissions.",
+  "ar": "مقدم الخدمة لم يمنح الوصول المطلوب: حاول مرة أخرى واقبل جميع الأذونات."
+ },
+ "Le modèle de langage lit le site de l'entreprise et ton CV, puis écrit la lettre…": {
+  "en": "The language model reads the company website and your CV, then writes the letter…",
+  "ar": "نموذج اللغة يقرأ موقع الشركة وسيرتك الذاتية، ثم يكتب الرسالة…"
+ },
+ "Le modèle n'a pas pu écrire la lettre ({}) : voici la lettre standard.": {
+  "en": "The model could not write the letter ({}): here is the standard letter.",
+  "ar": "النموذج لم يتمكن من كتابة الرسالة ({}): إليك الرسالة القياسية."
+ },
+ "Le mot de passe doit faire au moins {} caractères.": {
+  "en": "The password must be at least {} characters long.",
+  "ar": "يجب أن تتكون كلمة المرور من {} أحرف على الأقل."
+ },
+ "Le métier visé est relié à ses secteurs d'activité par la table ESCO–NACE de la Commission européenne (complétée par le modèle de recherche quand elle est trop étroite), puis à toutes les entreprises actives de 6 salariés et plus de ces secteurs dans le registre SIRENE de l'INSEE. Une adresse n'est montrée que si l'entreprise la publie elle-même sur son site, et si ce site affiche son SIREN ou son adresse : aucune n'est devinée.": {
+  "en": "The target job is linked to its activity sectors via the European Commission's ESCO–NACE table (supplemented by the search model when too narrow), then to all active companies with 6+ employees in those sectors in the INSEE SIRENE register. An address is shown only if the company publishes it on its own site, and if that site displays its SIREN or address: none is guessed.",
+  "ar": "ترتبط المهنة المستهدفة بقطاعات نشاطها عبر جدول ESCO–NACE للمفوضية الأوروبية (مكمل بنموذج البحث عندما يكون ضيقًا جدًا)، ثم بجميع الشركات النشطة التي تضم 6 موظفين فأكثر في هذه القطاعات في سجل SIRENE التابع لـ INSEE. لا يُعرض عنوان إلا إذا نشرته الشركة بنفسها على موقعها، ويعرض هذا الموقع رقم SIREN الخاص بها أو عنوانها: لا يتم تخمين أي منها."
+ },
+ "Le plan de vol": {
+  "en": "The flight plan",
+  "ar": "خطة الرحلة"
+ },
+ "Le suivi de tes candidatures": {
+  "en": "Tracking your applications",
+  "ar": "متابعة طلباتك"
+ },
+ "Le suivi et les relances": {
+  "en": "Tracking and follow-ups",
+  "ar": "المتابعة والتذكيرات"
+ },
+ "Lecture de la réponse de l'entreprise": {
+  "en": "Reading the company's response",
+  "ar": "قراءة رد الشركة"
+ },
+ "Lecture de ton CV, ligne par ligne": {
+  "en": "Reading your CV, line by line",
+  "ar": "قراءة سيرتك الذاتية، سطرًا بسطر"
+ },
+ "Lecture de {} source(s) en parallèle :": {
+  "en": "Reading {} source(s) in parallel:",
+  "ar": "قراءة {} مصدر(مصادر) بالتوازي:"
+ },
+ "Lecture des compétences du CV": {
+  "en": "Reading CV skills",
+  "ar": "قراءة مهارات السيرة الذاتية"
+ },
+ "Lecture des conversations de tes candidatures": {
+  "en": "Reading your application conversations",
+  "ar": "قراءة محادثات طلباتك"
+ },
+ "Lecture des offres publiées par les entreprises du secteur": {
+  "en": "Reading offers published by sector companies",
+  "ar": "قراءة العروض المنشورة من شركات القطاع"
+ },
+ "Lecture du profil": {
+  "en": "Reading the profile",
+  "ar": "قراءة الملف الشخصي"
+ },
+ "Lecture du site {} et préparation des questions": {
+  "en": "Reading the {} site and preparing questions",
+  "ar": "قراءة موقع {} وإعداد الأسئلة"
+ },
+ "Lecture du site {} et rédaction": {
+  "en": "Reading the {} site and drafting",
+  "ar": "قراءة موقع {} والكتابة"
+ },
+ "Lecture impossible.": {
+  "en": "Reading impossible.",
+  "ar": "قراءة مستحيلة."
+ },
+ "Les": {
+  "en": "The",
+  "ar": "ال"
+ },
+ "Les adresses des entreprises": {
+  "en": "Company addresses",
+  "ar": "عناوين الشركات"
+ },
+ "Les candidatures, de l'envoi à la réponse": {
+  "en": "Applications, from sending to response",
+  "ar": "الطلبات، من الإرسال إلى الرد"
+ },
+ "Les compétences de ton CV comparées à ton métier visé, y compris celles que ton expérience démontre.": {
+  "en": "Your CV skills compared to your target job, including those your experience demonstrates.",
+  "ar": "مهارات سيرتك الذاتية مقارنة بمهنتك المستهدفة، بما في ذلك تلك التي تثبتها خبرتك."
+ },
+ "Les entreprises de ton domaine": {
+  "en": "Companies in your field",
+  "ar": "شركات مجالك"
+ },
+ "Les entreprises de ton domaine, les plus proches d'abord, en liste ou sur une carte, avec leur adresse de candidature.": {
+  "en": "Companies in your field, closest first, in a list or on a map, with their application address.",
+  "ar": "شركات مجالك، الأقرب أولاً، في قائمة أو على خريطة، مع عنوان تقديم الطلب الخاص بها."
+ },
+ "Les faits sur l'entreprise viennent de son site, les idées de réponse d'une ligne de ton CV (citée) : rien n'est inventé.": {
+  "en": "Facts about the company come from its site, response ideas from a line of your CV (cited): nothing is made up.",
+  "ar": "الحقائق عن الشركة تأتي من موقعها، وأفكار الرد من سطر في سيرتك الذاتية (مُقتبس): لا شيء مخترع."
+ },
+ "Les métiers de tes expériences s'afficheront ici.": {
+  "en": "The jobs from your experiences will appear here.",
+  "ar": "ستظهر هنا مهن خبراتك."
+ },
+ "Les offres que les entreprises de ton secteur publient elles-mêmes : sur leur page carrières et dans le flux public de leur logiciel de recrutement. Chaque offre est relue : on ne garde que les stages et alternances, et seulement si leur métier est le tien ou un métier proche dans le référentiel ESCO.": {
+  "en": "Offers that companies in your sector publish themselves: on their careers page and in the public feed of their recruiting software. Each offer is reviewed: only internships and apprenticeships are kept, and only if their job is yours or a close match in the ESCO framework.",
+  "ar": "العروض التي تنشرها شركات قطاعك بنفسها: على صفحة التوظيف لديها وفي الخلاصة العامة لبرنامج التوظيف الخاص بها. تتم مراجعة كل عرض: لا يُحتفظ إلا بالتدريبات وعقود التلمذة، وفقط إذا كانت مهنتها هي مهنتك أو مهنة قريبة في مرجع ESCO."
+ },
+ "Les quatre étapes, reliées comme une constellation": {
+  "en": "The four steps, linked like a constellation",
+  "ar": "الخطوات الأربع، مترابطة ككوكبة"
+ },
+ "Les questions probables": {
+  "en": "Likely questions",
+  "ar": "الأسئلة المحتملة"
+ },
+ "Les {} compétences ESCO citées viennent toutes des outils.": {
+  "en": "The {} ESCO skills mentioned all come from the tools.",
+  "ar": "المهارات {} ESCO المذكورة كلها تأتي من الأدوات."
+ },
+ "Lesquelles acquérir en premier ?": {
+  "en": "Which ones to acquire first?",
+  "ar": "أيها تكتسب أولاً؟"
+ },
+ "Lettre copiée.": {
+  "en": "Letter copied.",
+  "ar": "تم نسخ الرسالة."
+ },
+ "Lettre envoyée": {
+  "en": "Letter sent",
+  "ar": "تم إرسال الرسالة"
+ },
+ "Lettre longue : certaines messageries la coupent. Si elle arrive tronquée, utilise « Copier ».": {
+  "en": "Long letter: some mailboxes cut it off. If it arrives truncated, use \"Copy\".",
+  "ar": "رسالة طويلة: بعض خدمات البريد تقطعها. إذا وصلت مقطوعة، استخدم \"نسخ\"."
+ },
+ "Lettre personnalisée": {
+  "en": "Personalized letter",
+  "ar": "رسالة مخصصة"
+ },
+ "Lettre pour {}": {
+  "en": "Letter for {}",
+  "ar": "رسالة لـ {}"
+ },
+ "Lettre standard": {
+  "en": "Standard letter",
+  "ar": "رسالة قياسية"
+ },
+ "Lever": {
+  "en": "Raise",
+  "ar": "رفع"
+ },
+ "Licence Ouverte 2.0": {
+  "en": "Open License 2.0",
+  "ar": "الرخصة المفتوحة 2.0"
+ },
+ "Lien (texte affiché)": {
+  "en": "Link (displayed text)",
+  "ar": "رابط (النص المعروض)"
+ },
+ "Lien refusé": {
+  "en": "Link rejected",
+  "ar": "تم رفض الرابط"
+ },
+ "Lieu": {
+  "en": "Location",
+  "ar": "المكان"
+ },
+ "Lire les réponses": {
+  "en": "Read replies",
+  "ar": "قراءة الردود"
+ },
+ "Liste": {
+  "en": "List",
+  "ar": "قائمة"
+ },
+ "M44 28 C 64 58, 72 92, 60 118 S 22 176, 30 208 S 62 266, 50 298": {
+  "en": "M44 28 C 64 58, 72 92, 60 118 S 22 176, 30 208 S 62 266, 50 298",
+  "ar": "M44 28 C 64 58, 72 92, 60 118 S 22 176, 30 208 S 62 266, 50 298"
+ },
+ "Masquer le copilote sur cette page": {
+  "en": "Hide the copilot on this page",
+  "ar": "إخفاء المساعد في هذه الصفحة"
+ },
+ "Merci : l’entreprise a été revérifiée sur son site.": {
+  "en": "Thanks: the company has been re-verified on its website.",
+  "ar": "شكراً: تم إعادة التحقق من الشركة على موقعها."
+ },
+ "Merci, ton avis est enregistré.": {
+  "en": "Thanks, your feedback is saved.",
+  "ar": "شكراً، تم حفظ رأيك."
+ },
+ "Mes CV": {
+  "en": "My CVs",
+  "ar": "سيرتي الذاتية"
+ },
+ "Mes CV mis en forme": {
+  "en": "My formatted CVs",
+  "ar": "سيرتي الذاتية المنسقة"
+ },
+ "Mes candidatures": {
+  "en": "My applications",
+  "ar": "طلباتي"
+ },
+ "Mes compétences": {
+  "en": "My skills",
+  "ar": "مهاراتي"
+ },
+ "Mes expériences en métiers": {
+  "en": "My job experiences",
+  "ar": "خبراتي في المهن"
+ },
+ "Messagerie": {
+  "en": "Mailbox",
+  "ar": "البريد"
+ },
+ "Mets à jour mon CV avec cette information, sans rien ajouter d’autre.": {
+  "en": "Update my CV with this information, without adding anything else.",
+  "ar": "حدّث سيرتي الذاتية بهذه المعلومة، دون إضافة أي شيء آخر."
+ },
+ "Mettre à jour": {
+  "en": "Update",
+  "ar": "تحديث"
+ },
+ "Mise en page": {
+  "en": "Layout",
+  "ar": "التنسيق"
+ },
+ "Mise en page impossible : {}": {
+  "en": "Layout impossible: {}",
+  "ar": "تعذر التنسيق: {}"
+ },
+ "Mise en page…": {
+  "en": "Layout…",
+  "ar": "التنسيق…"
+ },
+ "Mobilité France entière": {
+  "en": "Mobility nationwide",
+  "ar": "تنقل في كامل فرنسا"
+ },
+ "Modifiable : corrige ce que le PDF a mal lu.": {
+  "en": "Editable: fix what the PDF misread.",
+  "ar": "قابل للتعديل: صحح ما قرأه الـ PDF خطأ."
+ },
+ "Modifier": {
+  "en": "Edit",
+  "ar": "تعديل"
+ },
+ "Modifié le {}": {
+  "en": "Modified on {}",
+  "ar": "تم التعديل في {}"
+ },
+ "Modèle de langage": {
+  "en": "Language model",
+  "ar": "نموذج لغوي"
+ },
+ "Modèle de langage {}": {
+  "en": "Language model {}",
+  "ar": "نموذج لغوي {}"
+ },
+ "Mon CV": {
+  "en": "My CV",
+  "ar": "سيرتي الذاتية"
+ },
+ "Mon compte": {
+  "en": "My account",
+  "ar": "حسابي"
+ },
+ "Mon e-mail est revenu : adresse invalide": {
+  "en": "My email bounced: invalid address",
+  "ar": "عاد إيميلي: عنوان غير صالح"
+ },
+ "Monter": {
+  "en": "Move up",
+  "ar": "رفع"
+ },
+ "Mot de passe": {
+  "en": "Password",
+  "ar": "كلمة المرور"
+ },
+ "Mot de passe d’application": {
+  "en": "App password",
+  "ar": "كلمة مرور التطبيق"
+ },
+ "Mot de passe oublié": {
+  "en": "Forgot password",
+  "ar": "نسيت كلمة المرور"
+ },
+ "Mot de passe oublié ?": {
+  "en": "Forgot password?",
+  "ar": "نسيت كلمة المرور؟"
+ },
+ "Métier": {
+  "en": "Job",
+  "ar": "مهنة"
+ },
+ "Métier ESCO :": {
+  "en": "ESCO job:",
+  "ar": "مهنة ESCO:"
+ },
+ "Métier ESCO retenu": {
+  "en": "Selected ESCO job",
+  "ar": "المهنة المختارة في ESCO"
+ },
+ "Métier ESCO retenu :": {
+  "en": "Selected ESCO job:",
+  "ar": "المهنة المختارة في ESCO:"
+ },
+ "Métier visé": {
+  "en": "Target job",
+  "ar": "المهنة المستهدفة"
+ },
+ "Métiers": {
+  "en": "Jobs",
+  "ar": "مهن"
+ },
+ "Métiers affichés": {
+  "en": "Jobs displayed",
+  "ar": "المهن المعروضة"
+ },
+ "Métiers les plus visés": {
+  "en": "Most targeted jobs",
+  "ar": "أكثر المهن استهدافاً"
+ },
+ "Métiers partageant ses compétences": {
+  "en": "Jobs sharing its skills",
+  "ar": "مهن تشاركه مهاراته"
+ },
+ "NLP": {
+  "en": "NLP",
+  "ar": "NLP"
+ },
+ "Navigation": {
+  "en": "Navigation",
+  "ar": "التنقل"
+ },
+ "Neo4j ne répond pas : lance Neo4j Desktop. En attendant, l'écart de compétences est approximatif et les entreprises indisponibles.": {
+  "en": "Neo4j not responding: launch Neo4j Desktop. Meanwhile, the skill gap is approximate and companies unavailable.",
+  "ar": "Neo4j لا يستجيب: شغّل Neo4j Desktop. في الانتظار، فجوة المهارات تقريبية والشركات غير متاحة."
+ },
+ "Ni dans ESCO ni dans O*NET": {
+  "en": "Neither in ESCO nor in O*NET",
+  "ar": "لا في ESCO ولا في O*NET"
+ },
+ "Nom (facultatif)": {
+  "en": "Name (optional)",
+  "ar": "الاسم (اختياري)"
+ },
+ "Nom GitHub": {
+  "en": "GitHub username",
+  "ar": "اسم المستخدم على GitHub"
+ },
+ "Nom du CV (pour toi)": {
+  "en": "CV name (for you)",
+  "ar": "اسم السيرة الذاتية (لك)"
+ },
+ "Non enregistré": {
+  "en": "Not saved",
+  "ar": "غير محفوظ"
+ },
+ "Normale": {
+  "en": "Normal",
+  "ar": "عادية"
+ },
+ "Note (facultatif)": {
+  "en": "Note (optional)",
+  "ar": "ملاحظة (اختياري)"
+ },
+ "Nouveau CV vide": {
+  "en": "New empty CV",
+  "ar": "سيرة ذاتية جديدة فارغة"
+ },
+ "Nouveau mot de passe": {
+  "en": "New password",
+  "ar": "كلمة مرور جديدة"
+ },
+ "Nouvel équipage": {
+  "en": "New crew",
+  "ar": "طاقم جديد"
+ },
+ "Nouvelle conversation": {
+  "en": "New conversation",
+  "ar": "محادثة جديدة"
+ },
+ "Nouvelle trajectoire": {
+  "en": "New trajectory",
+  "ar": "مسار جديد"
+ },
+ "Nouvelle visite du site de l'entreprise": {
+  "en": "New visit to the company website",
+  "ar": "زيارة جديدة لموقع الشركة"
+ },
+ "Objet": {
+  "en": "Subject",
+  "ar": "الموضوع"
+ },
+ "Offre": {
+  "en": "Offer",
+  "ar": "عرض"
+ },
+ "Offres de stage": {
+  "en": "Internship offers",
+  "ar": "عروض تدريب"
+ },
+ "Offres de stage et d'alternance": {
+  "en": "Internship and apprenticeship offers",
+  "ar": "عروض تدريب وتناوب"
+ },
+ "Ordre": {
+  "en": "Order",
+  "ar": "الترتيب"
+ },
+ "Orientation": {
+  "en": "Orientation",
+  "ar": "Orientation"
+ },
+ "Orientation · stages et emplois": {
+  "en": "Orientation · internships and jobs",
+  "ar": "Orientation · تدريب ووظائف"
+ },
+ "Orientation, accueil de ton parcours": {
+  "en": "Orientation, welcome to your journey",
+  "ar": "Orientation، مرحباً بمسارك"
+ },
+ "Oriente mon CV vers le développement : va chercher ce que j’ai fait en dev (autres CV, GitHub).": {
+  "en": "Steer my CV toward development: fetch what I've done in dev (other CVs, GitHub).",
+  "ar": "وجّه سيرتي الذاتية نحو التطوير: ابحث عما فعلته في التطوير (سير ذاتية أخرى، GitHub)."
+ },
+ "Oriente mon CV vers un stage de data scientist et garde mes 4 projets les plus pertinents.": {
+  "en": "Steer my CV toward a data scientist internship and keep my 4 most relevant projects.",
+  "ar": "وجّه سيرتي الذاتية نحو تدريب عالم بيانات واحتفظ بأكثر 4 مشاريع ذات صلة."
+ },
+ "Ou colle ici le texte de ton CV": {
+  "en": "Or paste your CV text here",
+  "ar": "أو الصق نص سيرتك الذاتية هنا"
+ },
+ "Outils appelés :": {
+  "en": "Tools called:",
+  "ar": "الأدوات المستدعاة:"
+ },
+ "Outlook": {
+  "en": "Outlook",
+  "ar": "Outlook"
+ },
+ "Outlook · Hotmail · Office 365": {
+  "en": "Outlook · Hotmail · Office 365",
+  "ar": "Outlook · Hotmail · Office 365"
+ },
+ "Ouvre un CV : je le relis ligne par ligne, je note chaque section et je te propose une meilleure version de chaque ligne — sans rien inventer. Tu acceptes ce qui te plaît.": {
+  "en": "Open a CV: I'll reread it line by line, note each section, and suggest a better version of each line — without making anything up. You accept what you like.",
+  "ar": "افتح سيرة ذاتية: سأعيد قراءتها سطراً بسطر، وأدّون كل قسم، وأقترح نسخة أفضل لكل سطر — دون اختراع أي شيء. أنت تقبل ما يعجبك."
+ },
+ "Ouvrir le PDF": {
+  "en": "Open PDF",
+  "ar": "فتح ملف PDF"
+ },
+ "Où postuler": {
+  "en": "Where to apply",
+  "ar": "أين تتقدّم"
+ },
+ "PDF": {
+  "en": "PDF",
+  "ar": "PDF"
+ },
+ "PDF trop lourd (10 Mo au plus).": {
+  "en": "PDF too large (10 MB max).",
+  "ar": "ملف PDF كبير جداً (10 ميغابايت كحد أقصى)."
+ },
+ "Page précédente": {
+  "en": "Previous page",
+  "ar": "الصفحة السابقة"
+ },
+ "Page suivante": {
+  "en": "Next page",
+  "ar": "الصفحة التالية"
+ },
+ "Page {} / {}": {
+  "en": "Page {} / {}",
+  "ar": "صفحة {} / {}"
+ },
+ "Par e-mail": {
+  "en": "By email",
+  "ar": "عبر البريد الإلكتروني"
+ },
+ "Par entreprise (A → Z)": {
+  "en": "By company (A → Z)",
+  "ar": "حسب الشركة (أ → ي)"
+ },
+ "Par le sens — à vérifier": {
+  "en": "By meaning — to verify",
+  "ar": "حسب المعنى — للتحقق"
+ },
+ "Par leur libellé": {
+  "en": "By their label",
+  "ar": "حسب تسميتهم"
+ },
+ "Par où je commence ?": {
+  "en": "Where do I start?",
+  "ar": "من أين أبدأ؟"
+ },
+ "Parmi les compétences qui me manquent pour {}, lesquelles acquérir en premier, et comment ?": {
+  "en": "Among the skills I'm missing for {}, which ones should I acquire first, and how?",
+  "ar": "من بين المهارات التي تنقصني لـ {}، أيها يجب اكتسابها أولاً، وكيف؟"
+ },
+ "Participation au développement d'une application pour les stocks.": {
+  "en": "Participated in developing an application for inventory.",
+  "ar": "المشاركة في تطوير تطبيق للمخزون."
+ },
+ "Partir de l'exemple": {
+  "en": "Start from the example",
+  "ar": "البدء من المثال"
+ },
+ "Partir de mon brouillon": {
+  "en": "Start from my draft",
+  "ar": "البدء من مسودتي"
+ },
+ "Pas de CV ? Crée-le en parlant.": {
+  "en": "No CV? Create it by speaking.",
+  "ar": "لا تملك سيرة ذاتية؟ أنشئها بالتحدث."
+ },
+ "Pas de réponse depuis plus de 10 jours : c’est le bon moment pour une relance courte et polie.": {
+  "en": "No reply for over 10 days: it's the right time for a short, polite follow-up.",
+  "ar": "لا رد منذ أكثر من 10 أيام: إنه الوقت المناسب لتذكير قصير ومهذب."
+ },
+ "Pas encore de compte ?": {
+  "en": "No account yet?",
+  "ar": "ليس لديك حساب بعد؟"
+ },
+ "Pas encore de recherche.": {
+  "en": "No search yet.",
+  "ar": "لا توجد بحث بعد."
+ },
+ "Pas utile": {
+  "en": "Not useful",
+  "ar": "غير مفيد"
+ },
+ "Passer au thème clair": {
+  "en": "Switch to light theme",
+  "ar": "التبديل إلى المظهر الفاتح"
+ },
+ "Passer au thème sombre": {
+  "en": "Switch to dark theme",
+  "ar": "التبديل إلى المظهر الداكن"
+ },
+ "Passer en « {} »": {
+  "en": "Switch to \"{}\"",
+  "ar": "التبديل إلى \"{}\""
+ },
+ "Pays": {
+  "en": "Country",
+  "ar": "البلد"
+ },
+ "Photo affichée en haut à droite du CV.": {
+  "en": "Photo displayed at the top right of the CV.",
+  "ar": "الصورة معروضة في أعلى يسار السيرة الذاتية."
+ },
+ "Photo du CV": {
+  "en": "CV photo",
+  "ar": "صورة السيرة الذاتية"
+ },
+ "Photo facultative : en France elle n'est pas exigée, beaucoup d'écoles conseillent de s'en passer.": {
+  "en": "Optional photo: in France it's not required, many schools advise against it.",
+  "ar": "الصورة اختيارية: في فرنسا ليست مطلوبة، وكثير من المدارس تنصح بالاستغناء عنها."
+ },
+ "Photo trop lourde (8 Mo au plus).": {
+  "en": "Photo too large (8 MB max).",
+  "ar": "الصورة كبيرة جداً (8 ميغابايت كحد أقصى)."
+ },
+ "Plateforme de démonstration d'un projet de fin d'études (Polytech Dijon). Voici ce qu'elle garde, où, et ce qu'elle réutilise.": {
+  "en": "Demo platform for a final-year project (Polytech Dijon). Here's what it keeps, where, and what it reuses.",
+  "ar": "منصة عرض لمشروع تخرج (Polytech Dijon). إليك ما تحتفظ به، وأين، وما تعيد استخدامه."
+ },
+ "Plus anciennes d'abord": {
+  "en": "Oldest first",
+  "ar": "الأقدم أولاً"
+ },
+ "Plus récentes d'abord": {
+  "en": "Newest first",
+  "ar": "الأحدث أولاً"
+ },
+ "Port SMTP": {
+  "en": "SMTP Port",
+  "ar": "منفذ SMTP"
+ },
+ "Pose tes questions": {
+  "en": "Ask your questions",
+  "ar": "اطرح أسئلتك"
+ },
+ "Pose une question sur ton parcours, ou commence par l'une de celles-ci :": {
+  "en": "Ask a question about your background, or start with one of these:",
+  "ar": "اطرح سؤالاً عن مسارك، أو ابدأ بأحد هذه الأسئلة:"
+ },
+ "Poste": {
+  "en": "Position",
+  "ar": "منصب"
+ },
+ "Postes repérés dans ton CV": {
+  "en": "Positions identified in your CV",
+  "ar": "المناصب المحددة في سيرتك الذاتية"
+ },
+ "Postuler sur leur site": {
+  "en": "Apply on their website",
+  "ar": "التقديم على موقعهم"
+ },
+ "Postulé": {
+  "en": "Applied",
+  "ar": "تم التقديم"
+ },
+ "Pour Gmail, Yahoo, iCloud ou Outlook, crée un « mot de passe d’application » dans les réglages de sécurité de ta boîte. Pour la boîte de ton école, c’est en général ton mot de passe habituel. Il est chiffré et ne sert qu’à envoyer et lire tes candidatures.": {
+  "en": "For Gmail, Yahoo, iCloud, or Outlook, create an \"app password\" in your mailbox security settings. For your school mailbox, it's usually your regular password. It is encrypted and only used to send and read your applications.",
+  "ar": "لـ Gmail و Yahoo و iCloud و Outlook، أنشئ \"كلمة مرور تطبيق\" في إعدادات أمان بريدك. بالنسبة لبريد مدرستك، فغالباً هي كلمة مرورك المعتادة. إنها مشفرة وتستخدم فقط لإرسال وقراءة طلباتك."
+ },
+ "Pour analyser ton CV, déduire tes compétences, te conseiller, proposer des modifications de CV et rédiger des lettres, des extraits de ton CV et tes messages sont envoyés au modèle": {
+  "en": "To analyze your CV, infer your skills, advise you, suggest CV edits, and draft letters, excerpts from your CV and your messages are sent to the model",
+  "ar": "لتحليل سيرتك الذاتية، واستنتاج مهاراتك، ونصحك، واقتراح تعديلات على السيرة الذاتية، وكتابة الرسائل، يتم إرسال مقتطفات من سيرتك الذاتية ورسائلك إلى النموذج"
+ },
+ "Pour l'analyse de ton CV, les conseils et les lettres, des extraits de ton CV et tes messages sont traités par un service d'intelligence artificielle externe (par API). Tu peux supprimer ton compte et toutes tes données à tout moment.": {
+  "en": "For your CV analysis, advice, and letters, excerpts from your CV and your messages are processed by an external AI service (via API). You can delete your account and all your data at any time.",
+  "ar": "لأجل تحليل سيرتك الذاتية، والنصائح، والرسائل، تتم معالجة مقتطفات من سيرتك الذاتية ورسائلك بواسطة خدمة ذكاء اصطناعي خارجية (عبر واجهة برمجة التطبيقات). يمكنك حذف حسابك وجميع بياناتك في أي وقت."
+ },
+ "Pour le jury": {
+  "en": "For the jury",
+  "ar": "للجنة التحكيم"
+ },
+ "Pour le jury : chiffres et fonctionnement": {
+  "en": "For the jury: figures and operations",
+  "ar": "للجنة التحكيم: أرقام وسير العمل"
+ },
+ "Pour le retrouver sur un autre ordinateur. Sinon, il reste seulement dans ce navigateur. Tu peux changer d'avis à tout moment.": {
+  "en": "To find it on another computer. Otherwise, it stays only in this browser. You can change your mind at any time.",
+  "ar": "للعثور عليه على جهاز كمبيوتر آخر. وإلا، سيبقى فقط في هذا المتصفح. يمكنك تغيير رأيك في أي وقت."
+ },
+ "Pour les entreprises : celles qui ont un établissement dans ce département.": {
+  "en": "For companies: those with an establishment in this department.",
+  "ar": "للشركات: تلك التي لديها منشأة في هذا القسم."
+ },
+ "Pour mesurer tes compétences, il me faut ton CV et le métier que tu vises.": {
+  "en": "To assess your skills, I need your CV and the job you're targeting.",
+  "ar": "لقياس مهاراتي، أحتاج إلى سيرتك الذاتية والمهنة التي تستهدفها."
+ },
+ "Pourquoi cette entreprise": {
+  "en": "Why this company",
+  "ar": "لماذا هذه الشركة"
+ },
+ "Probablement acquises — à confirmer": {
+  "en": "Probably acquired — to confirm",
+  "ar": "من المرجح اكتسابها — للتأكيد"
+ },
+ "Profil": {
+  "en": "Profile",
+  "ar": "الملف الشخصي"
+ },
+ "Profil effacé de ce navigateur.": {
+  "en": "Profile erased from this browser.",
+  "ar": "تم مسح الملف الشخصي من هذا المتصفح."
+ },
+ "Projet": {
+  "en": "Project",
+  "ar": "مشروع"
+ },
+ "Projet ou mission (en bleu)": {
+  "en": "Project or mission (in blue)",
+  "ar": "مشروع أو مهمة (بالأزرق)"
+ },
+ "Projets GitHub ajoutés : relis-les puis enregistre.": {
+  "en": "GitHub projects added: review them then save.",
+  "ar": "تم إضافة مشاريع GitHub: راجعها ثم احفظ."
+ },
+ "Propositions": {
+  "en": "Suggestions",
+  "ar": "اقتراحات"
+ },
+ "Précise ton métier visé : il ne correspond encore à aucun métier.": {
+  "en": "Specify your target job: it doesn't match any job yet.",
+  "ar": "حدّد مهنتك المستهدفة: فهي لا تتطابق مع أي مهنة بعد."
+ },
+ "Précise ton métier visé d’abord.": {
+  "en": "Specify your target job first.",
+  "ar": "حدّد مهنتك المستهدفة أولاً."
+ },
+ "Prénom (facultatif)": {
+  "en": "First name (optional)",
+  "ar": "الاسم الأول (اختياري)"
+ },
+ "Prénom et nom": {
+  "en": "First and last name",
+  "ar": "الاسم الأول واللقب"
+ },
+ "Préparation impossible.": {
+  "en": "Preparation impossible.",
+  "ar": "التحضير غير ممكن."
+ },
+ "Prépare tes entretiens": {
+  "en": "Prepare your interviews",
+  "ar": "حضّر مقابلاتك"
+ },
+ "Préparer l'entretien — {}": {
+  "en": "Prepare the interview — {}",
+  "ar": "التحضير للمقابلة — {}"
+ },
+ "Préparer l’entretien": {
+  "en": "Prepare the interview",
+  "ar": "التحضير للمقابلة"
+ },
+ "Prêt pour": {
+  "en": "Ready for",
+  "ar": "جاهز لـ"
+ },
+ "Python": {
+  "en": "Python",
+  "ar": "Python"
+ },
+ "Période": {
+  "en": "Period",
+  "ar": "الفترة"
+ },
+ "Période d'envoi": {
+  "en": "Sending period",
+  "ar": "فترة الإرسال"
+ },
+ "Qu'est-ce que mon expérience démontre que je n'ai pas écrit ?": {
+  "en": "What does my experience show that I haven't written?",
+  "ar": "ماذا تُظهر خبرتي مما لم أكتبه؟"
+ },
+ "Quatre étapes,": {
+  "en": "Four steps,",
+  "ar": "أربع خطوات،"
+ },
+ "Quel métier viser avec mon CV ?": {
+  "en": "Which job to target with my CV?",
+  "ar": "أي مهنة أستهدف بسيرتي الذاتية؟"
+ },
+ "Quel que soit le choix, le CV est resserré s'il dépasse une page.": {
+  "en": "Whatever the choice, the CV is tightened if it exceeds one page.",
+  "ar": "مهما كان الخيار، تُضغط السيرة الذاتية إذا تجاوزت صفحة واحدة."
+ },
+ "Quelles compétences me manquent pour devenir {} ?": {
+  "en": "What skills am I missing to become {}?",
+  "ar": "ما المهارات التي تنقصني لأصبح {}؟"
+ },
+ "Quelles entreprises {}pourraient m'accueillir en stage de {} ?": {
+  "en": "Which companies {}could host me for a {} internship?",
+  "ar": "ما الشركات {}التي يمكن أن تستقبلني في تدريب {}؟"
+ },
+ "Quels métiers correspondent le mieux à mon CV ?": {
+  "en": "Which jobs best match my CV?",
+  "ar": "ما المهن التي تناسب سيرتي الذاتية أكثر؟"
+ },
+ "Qui a répondu, qui relancer et quand.": {
+  "en": "Who replied, who to follow up with and when.",
+  "ar": "من رد، من أذكرّ ومتى."
+ },
+ "Qui traite tes textes": {
+  "en": "Who processes your texts",
+  "ar": "من يعالج نصوصك"
+ },
+ "Qui utilise la plateforme, ce qu'ils y font, et ce que ça donne. Le tableau compte les actions ; il ne lit jamais un CV ni une lettre.": {
+  "en": "Who uses the platform, what they do there, and what it yields. The dashboard counts actions; it never reads a CV or a letter.",
+  "ar": "من يستخدم المنصة، وماذا يفعلون فيها، وماذا تُنتج. الجدول يحسب الإجراءات؛ ولا يقرأ أبداً سيرة ذاتية ولا رسالة."
+ },
+ "Qu’est-ce que mon expérience démontre que je n’ai pas écrit ?": {
+  "en": "What does my experience show that I haven't written?",
+  "ar": "ماذا تُظهر خبرتي مما لم أكتبه؟"
+ },
+ "Qu’est-ce que mon expérience prouve ?": {
+  "en": "What does my experience prove?",
+  "ar": "ماذا تثبت خبرتي؟"
+ },
+ "Raccourcis les lignes trop longues et mets en gras les outils importants.": {
+  "en": "Shorten overly long lines and bold key tools.",
+  "ar": "اختصر الأسطر الطويلة جداً واجعل الأدوات المهمة بخط عريض."
+ },
+ "Raconte ton parcours (au micro ou au clavier) : l'assistant écrit le CV et te pose les questions qui manquent.": {
+  "en": "Tell your story (by voice or keyboard): the assistant writes the CV and asks the missing questions.",
+  "ar": "احكِ مسارك (عبر الميكروفون أو لوحة المفاتيح): المساعد يكتب السيرة الذاتية ويسألك الأسئلة الناقصة."
+ },
+ "Re-ranker": {
+  "en": "Re-ranker",
+  "ar": "Re-ranker"
+ },
+ "Recevoir un nouveau lien": {
+  "en": "Receive a new link",
+  "ar": "تلقّي رابط جديد"
+ },
+ "Recherche de ce que tu as fait ailleurs (autres CV, GitHub)": {
+  "en": "Search for what you've done elsewhere (other CVs, GitHub)",
+  "ar": "البحث عما فعلته في مكان آخر (سير ذاتية أخرى، GitHub)"
+ },
+ "Recherche des réponses des entreprises": {
+  "en": "Search for company responses",
+  "ar": "البحث عن ردود الشركات"
+ },
+ "Recherche du métier…": {
+  "en": "Searching for the job…",
+  "ar": "جاري البحث عن المهنة…"
+ },
+ "Recherche du verbe, de l’outil et du résultat de chaque ligne": {
+  "en": "Search for the verb, tool, and result of each line",
+  "ar": "البحث عن الفعل والأداة والنتيجة في كل سطر"
+ },
+ "Recherche sur les sites des entreprises du secteur": {
+  "en": "Search on company websites in the sector",
+  "ar": "البحث على مواقع شركات القطاع"
+ },
+ "Recruitee": {
+  "en": "Recruitee",
+  "ar": "Recruitee"
+ },
+ "Refus": {
+  "en": "Rejection",
+  "ar": "رفض"
+ },
+ "Registre officiel": {
+  "en": "Official register",
+  "ar": "السجل الرسمي"
+ },
+ "Registre à jour au {} · {} adresses et {} sites vérifiés.": {
+  "en": "Register updated as of {} · {} addresses and {} verified sites.",
+  "ar": "سجل محدث حتى {} · {} عنوان و{} موقع تم التحقق منها."
+ },
+ "Relance": {
+  "en": "Follow-up",
+  "ar": "تذكير"
+ },
+ "Relance envoyée depuis ta boîte.": {
+  "en": "Follow-up sent from your inbox.",
+  "ar": "تم إرسال التذكير من صندوق بريدك."
+ },
+ "Relance notée.": {
+  "en": "Follow-up noted.",
+  "ar": "تم تسجيل التذكير."
+ },
+ "Relance possible à partir du {}.": {
+  "en": "Follow-up possible from {}.",
+  "ar": "التذكير ممكن ابتداءً من {}."
+ },
+ "Relancer la relecture": {
+  "en": "Restart review",
+  "ar": "إعادة المراجعة"
+ },
+ "Relancer par e-mail": {
+  "en": "Follow up by email",
+  "ar": "المتابعة عبر البريد الإلكتروني"
+ },
+ "Relations métier–compétence": {
+  "en": "Job–skill relations",
+  "ar": "علاقات المهنة–المهارة"
+ },
+ "Relecture IA": {
+  "en": "AI review",
+  "ar": "مراجعة بالذكاء الاصطناعي"
+ },
+ "Relecture de ton e-mail": {
+  "en": "Review of your email",
+  "ar": "مراجعة بريدك الإلكتروني"
+ },
+ "Relecture impossible.": {
+  "en": "Review impossible.",
+  "ar": "المراجعة غير ممكنة."
+ },
+ "Relire": {
+  "en": "Reread",
+  "ar": "إعادة القراءة"
+ },
+ "Relire mon CV": {
+  "en": "Reread my CV",
+  "ar": "إعادة قراءة سيرتي الذاتية"
+ },
+ "Relire à nouveau": {
+  "en": "Reread again",
+  "ar": "إعادة القراءة مرة أخرى"
+ },
+ "Relit ton CV ligne par ligne": {
+  "en": "Rereads your CV line by line",
+  "ar": "يعيد قراءة سيرتك الذاتية سطراً بسطر"
+ },
+ "Reprendre les postes de mon CV": {
+  "en": "Retake my CV positions",
+  "ar": "استئناف مناصب سيرتي الذاتية"
+ },
+ "Reprendre mon CV analysé": {
+  "en": "Retake my analyzed CV",
+  "ar": "استئناف سيرتي الذاتية المحللة"
+ },
+ "Resserre l’espacement et ajoute le lien de mon portfolio : https://mon-portfolio.fr": {
+  "en": "Tighten spacing and add my portfolio link: https://mon-portfolio.fr",
+  "ar": "قلص التباعد وأضف رابط معرض أعمالي: https://mon-portfolio.fr"
+ },
+ "Retirer": {
+  "en": "Remove",
+  "ar": "إزالة"
+ },
+ "Retirer cette ligne": {
+  "en": "Remove this line",
+  "ar": "إزالة هذا السطر"
+ },
+ "Retirée du suivi.": {
+  "en": "Removed from tracking.",
+  "ar": "أُزيلت من المتابعة."
+ },
+ "Retour à la connexion": {
+  "en": "Back to login",
+  "ar": "العودة لتسجيل الدخول"
+ },
+ "Retour à la plateforme": {
+  "en": "Back to platform",
+  "ar": "العودة للمنصة"
+ },
+ "Rien : ton CV couvre ce métier.": {
+  "en": "Nothing: your CV covers this job.",
+  "ar": "لا شيء: سيرتك الذاتية تغطي هذه المهنة."
+ },
+ "Rien d'inventé": {
+  "en": "Nothing made up",
+  "ar": "لا شيء مخترع"
+ },
+ "Rien dans ce dossier avec ces filtres.": {
+  "en": "Nothing in this folder with these filters.",
+  "ar": "لا شيء في هذا المجلد مع هذه الفلاتر."
+ },
+ "Rien pour l'instant.": {
+  "en": "Nothing for now.",
+  "ar": "لا شيء حالياً."
+ },
+ "Rien à corriger : ton e-mail est clair et poli.": {
+  "en": "Nothing to correct: your email is clear and polite.",
+  "ar": "لا شيء لتصحيحه: بريدك الإلكتروني واضح ومهذب."
+ },
+ "Rien à reprendre ligne par ligne : ton CV suit déjà la grille. Regarde les questions ci-dessous.": {
+  "en": "Nothing to retake line by line: your CV already follows the grid. Look at the questions below.",
+  "ar": "لا شيء لإعادة قراءته سطراً بسطر: سيرتك الذاتية تتبع الشبكة بالفعل. انظر الأسئلة أدناه."
+ },
+ "Rubrique": {
+  "en": "Section",
+  "ar": "قسم"
+ },
+ "Rédige tes lettres": {
+  "en": "Write your letters",
+  "ar": "اكتب رسائلك"
+ },
+ "Rédiger ma lettre": {
+  "en": "Write my letter",
+  "ar": "كتابة رسالتي"
+ },
+ "Réessayer": {
+  "en": "Try again",
+  "ar": "حاول مرة أخرى"
+ },
+ "Référentiel européen": {
+  "en": "European framework",
+  "ar": "الإطار الأوروبي"
+ },
+ "Réglages": {
+  "en": "Settings",
+  "ar": "الإعدادات"
+ },
+ "Réponse": {
+  "en": "Reply",
+  "ar": "رد"
+ },
+ "Réponse envoyée depuis ta boîte.": {
+  "en": "Reply sent from your inbox.",
+  "ar": "تم إرسال الرد من صندوق بريدك."
+ },
+ "Réponse impossible.": {
+  "en": "Cannot reply.",
+  "ar": "تعذر الرد."
+ },
+ "Réponses reçues": {
+  "en": "Replies received",
+  "ar": "الردود الواردة"
+ },
+ "Réserve : {} projet(s) ou expérience(s) hors de ce CV (tes autres CV, ton GitHub) que l'IA peut ajouter": {
+  "en": "Reserve: {} project(s) or experience(s) outside this CV (your other CVs, your GitHub) that the AI can add",
+  "ar": "احتياط: {} مشروع(مشاريع) أو تجربة(تجارب) خارج هذه السيرة الذاتية (سيرك الذاتية الأخرى، GitHub الخاص بك) يمكن للذكاء الاصطناعي إضافتها"
+ },
+ "Réservé aux administrateurs.": {
+  "en": "Reserved for administrators.",
+  "ar": "مخصص للمديرين."
+ },
+ "Rôle": {
+  "en": "Role",
+  "ar": "الدور"
+ },
+ "Rôle mis à jour.": {
+  "en": "Role updated.",
+  "ar": "تم تحديث الدور."
+ },
+ "Sans réponse": {
+  "en": "No reply",
+  "ar": "بدون رد"
+ },
+ "Sans réponse depuis 10 jours : c'est le moment de relancer.": {
+  "en": "No reply for 10 days: time to follow up.",
+  "ar": "بدون رد منذ 10 أيام: حان وقت المتابعة."
+ },
+ "Se connecter": {
+  "en": "Sign in",
+  "ar": "تسجيل الدخول"
+ },
+ "Se déconnecter": {
+  "en": "Sign out",
+  "ar": "تسجيل الخروج"
+ },
+ "Serrée": {
+  "en": "Compact",
+  "ar": "مكثفة"
+ },
+ "Serveur IMAP": {
+  "en": "IMAP server",
+  "ar": "خادم IMAP"
+ },
+ "Serveur SMTP": {
+  "en": "SMTP server",
+  "ar": "خادم SMTP"
+ },
+ "Serveur injoignable : vérifie les adresses IMAP et SMTP.": {
+  "en": "Server unreachable: check IMAP and SMTP addresses.",
+  "ar": "تعذر الوصول للخادم: تحقق من عناوين IMAP و SMTP."
+ },
+ "Seuil d'abstention : {}": {
+  "en": "Abstention threshold: {}",
+  "ar": "عتبة الامتناع: {}"
+ },
+ "Si tu donnes ton nom GitHub, la plateforme lit tes dépôts": {
+  "en": "If you provide your GitHub username, the platform reads your repositories",
+  "ar": "إذا قدمت اسم مستخدم GitHub الخاص بك، تقرأ المنصة مستودعاتك"
+ },
+ "Si un compte existe avec": {
+  "en": "If an account exists with",
+  "ar": "إذا كان هناك حساب موجود مع"
+ },
+ "Signal de détresse": {
+  "en": "Distress signal",
+  "ar": "إشارة استغاثة"
+ },
+ "Site de l'entreprise": {
+  "en": "Company website",
+  "ar": "موقع الشركة"
+ },
+ "Sites des entreprises : {}/{}": {
+  "en": "Company websites: {}/{}",
+  "ar": "مواقع الشركات: {}/{}"
+ },
+ "Son site n'a pas pu être lu : regarde sa page « à propos » avant l'entretien.": {
+  "en": "Its site could not be read: check its \"About\" page before the interview.",
+  "ar": "تعذر قراءة موقعه: انظر صفحته \"من نحن\" قبل المقابلة."
+ },
+ "Source(s) non lue(s)": {
+  "en": "Unread source(s)",
+  "ar": "مصدر(مصادر) غير مقروء(ة)"
+ },
+ "Sources et confidentialité": {
+  "en": "Sources and privacy",
+  "ar": "المصادر والخصوصية"
+ },
+ "Sources réutilisées": {
+  "en": "Reused sources",
+  "ar": "مصادر مُعاد استخدامها"
+ },
+ "Sources utilisées par le modèle": {
+  "en": "Sources used by the model",
+  "ar": "المصادر المستخدمة من قبل النموذج"
+ },
+ "Sous-parties": {
+  "en": "Sub-sections",
+  "ar": "الأقسام الفرعية"
+ },
+ "Spécialité (en bleu)": {
+  "en": "Specialty (in blue)",
+  "ar": "التخصص (بالأزرق)"
+ },
+ "Stage de 6 mois dès février 2027": {
+  "en": "6-month internship starting February 2027",
+  "ar": "تدريب لمدة 6 أشهر ابتداءً من فبراير 2027"
+ },
+ "Stages et emplois": {
+  "en": "Internships and jobs",
+  "ar": "التدريبات والوظائف"
+ },
+ "Stagiaire Data": {
+  "en": "Data Intern",
+  "ar": "متدرب بيانات"
+ },
+ "Statut": {
+  "en": "Status",
+  "ar": "الحالة"
+ },
+ "Statut mis à jour.": {
+  "en": "Status updated.",
+  "ar": "تم تحديث الحالة."
+ },
+ "Supprime ton propre compte depuis ton profil.": {
+  "en": "Delete your own account from your profile.",
+  "ar": "احذف حسابك الخاص من ملفك الشخصي."
+ },
+ "Supprimer ton compte": {
+  "en": "Delete your account",
+  "ar": "حذف حسابك"
+ },
+ "Supprimer ton compte efface ton profil, ton CV enregistré, tes candidatures et ton historique.": {
+  "en": "Deleting your account erases your profile, your saved CV, your applications, and your history.",
+  "ar": "حذف حسابك يمسح ملفك الشخصي، وسيرتك الذاتية المحفوظة، وطلباتك، وسجلك."
+ },
+ "Sur le site de l'entreprise": {
+  "en": "On the company website",
+  "ar": "على موقع الشركة"
+ },
+ "Sur leur site": {
+  "en": "On their site",
+  "ar": "على موقعهم"
+ },
+ "T − 10 · 9 · 8 …": {
+  "en": "T − 10 · 9 · 8 …",
+  "ar": "ت − 10 · 9 · 8 …"
+ },
+ "Ta boîte a refusé l'envoi : reconnecte-la avec un mot de passe d'application valide.": {
+  "en": "Your mailbox rejected sending: reconnect it with a valid app password.",
+  "ar": "صندوق بريدك رفض الإرسال: أعد ربطه بكلمة مرور تطبيق صالحة."
+ },
+ "Ta boîte mail est connectée.": {
+  "en": "Your mailbox is connected.",
+  "ar": "صندوق بريدك متصل."
+ },
+ "Ta candidature": {
+  "en": "Your application",
+  "ar": "طلبك"
+ },
+ "Ta question… (Entrée pour envoyer)": {
+  "en": "Your question… (Enter to send)",
+  "ar": "سؤالك… (إدخال للإرسال)"
+ },
+ "Ta réponse…": {
+  "en": "Your answer…",
+  "ar": "إجابتك…"
+ },
+ "Tab": {
+  "en": "Tab",
+  "ar": "تبويب"
+ },
+ "Table NAF 2025 – NAF rév. 2": {
+  "en": "NAF 2025 Table – NAF rev. 2",
+  "ar": "جدول NAF 2025 – NAF مراجعة 2"
+ },
+ "Taux de réponse": {
+  "en": "Response rate",
+  "ar": "معدل الرد"
+ },
+ "Te guide à chaque étape": {
+  "en": "Guides you at every step",
+  "ar": "يرشدك في كل خطوة"
+ },
+ "Technologies (O*NET)": {
+  "en": "Technologies (O*NET)",
+  "ar": "التقنيات (O*NET)"
+ },
+ "Tes CV de « Mes CV »": {
+  "en": "Your CVs from \"My CVs\"",
+  "ar": "سيراتك الذاتية من « سيرتي الذاتية »"
+ },
+ "Tes CV mis en forme": {
+  "en": "Your formatted CVs",
+  "ar": "سيراتك الذاتية المنسقة"
+ },
+ "Tes candidatures": {
+  "en": "Your applications",
+  "ar": "طلباتك"
+ },
+ "Tes candidatures suivies": {
+  "en": "Your tracked applications",
+  "ar": "طلباتك المتتبعة"
+ },
+ "Tes candidatures,": {
+  "en": "Your applications,",
+  "ar": "طلباتك،"
+ },
+ "Tes compétences": {
+  "en": "Your skills",
+  "ar": "مهاراتك"
+ },
+ "Tes compétences comparées au métier que tu vises : ce que tu as, ce que ton expérience prouve, ce qui manque encore.": {
+  "en": "Your skills compared to the job you're targeting: what you have, what your experience proves, what's still missing.",
+  "ar": "مهاراتك مقارنة بالمهنة التي تستهدفها: ما تملكه، وما تثبته خبرتك، وما لا يزال ناقصًا."
+ },
+ "Tes compétences comparées à celles que demande ton métier visé. Celles que ton expérience montre sans les nommer sont ajoutées avec la phrase de ton CV qui le prouve : relis-la.": {
+  "en": "Your skills compared to those required by your target job. Skills your experience shows without naming them are added with the CV sentence that proves it: reread it.",
+  "ar": "مهاراتك مقارنةً بتلك التي تطلبها مهنتك المستهدفة. المهارات التي يُظهرها خبرتك دون تسميتها تُضاف مع جملة سيرتك الذاتية التي تثبتها: أعد قراءتها."
+ },
+ "Tes données restent à toi": {
+  "en": "Your data stays yours",
+  "ar": "بياناتك تبقى ملكك"
+ },
+ "Tes données sont gardées tant que ton compte existe.": {
+  "en": "Your data is kept as long as your account exists.",
+  "ar": "تُحفظ بياناتك طالما يوجد حسابك."
+ },
+ "Tes dépôts publics deviennent des projets, leurs langages des compétences.": {
+  "en": "Your public repositories become projects, their languages become skills.",
+  "ar": "مستودعاتك العامة تصبح مشاريع، ولغاتها تصبح مهارات."
+ },
+ "Tes e-mails partent de ta propre adresse. Ici, seulement ce qui compte : les candidatures spontanées que tu as envoyées et les réponses des entreprises, lues avec toi par le copilote.": {
+  "en": "Your emails are sent from your own address. Here, only what matters: the unsolicited applications you sent and companies' replies, read with you by the Copilot.",
+  "ar": "رسائلك الإلكترونية تُرسل من عنوانك الخاص. هنا، فقط ما يهم: طلبات التوظيف التلقائية التي أرسلتها وردود الشركات، تُقرأ معك من قبل المساعد."
+ },
+ "Tes envois et leurs réponses": {
+  "en": "Your sent messages and their replies",
+  "ar": "إرسالاتك وردودها"
+ },
+ "Tes expériences, en métiers ESCO": {
+  "en": "Your experiences, as ESCO occupations",
+  "ar": "خبراتك، كمهن ESCO"
+ },
+ "Tes expériences, traduites en métiers": {
+  "en": "Your experiences, translated into occupations",
+  "ar": "خبراتك، مترجمة إلى مهن"
+ },
+ "Texte": {
+  "en": "Text",
+  "ar": "نص"
+ },
+ "Texte du CV": {
+  "en": "CV text",
+  "ar": "نص السيرة الذاتية"
+ },
+ "Texte libre": {
+  "en": "Free text",
+  "ar": "نص حر"
+ },
+ "Titre": {
+  "en": "Title",
+  "ar": "عنوان"
+ },
+ "Titre de la section projets": {
+  "en": "Projects section title",
+  "ar": "عنوان قسم المشاريع"
+ },
+ "Toi": {
+  "en": "You",
+  "ar": "أنت"
+ },
+ "Ton": {
+  "en": "Your",
+  "ar": "الخاص بك"
+ },
+ "Ton CV": {
+  "en": "Your CV",
+  "ar": "سيرتك الذاتية"
+ },
+ "Ton CV a changé depuis cette relecture : relance-la pour des suggestions à jour.": {
+  "en": "Your CV has changed since this review: run it again for up-to-date suggestions.",
+  "ar": "سيرتك الذاتية تغيرت منذ هذه المراجعة: أعد تشغيلها للحصول على اقتراحات محدثة."
+ },
+ "Ton CV a été retiré de ton compte.": {
+  "en": "Your CV has been removed from your account.",
+  "ar": "تمت إزالة سيرتك الذاتية من حسابك."
+ },
+ "Ton CV actuel, le CV téléchargé depuis Indeed (Profil → Télécharger le CV), Europass… 5 au plus.": {
+  "en": "Your current CV, the CV downloaded from Indeed (Profile → Download CV), Europass… 5 max.",
+  "ar": "سيرتك الذاتية الحالية، السيرة المحملة من Indeed (الملف الشخصي → تحميل السيرة)، Europass… 5 كحد أقصى."
+ },
+ "Ton CV analysé (étape 1)": {
+  "en": "Your CV analyzed (step 1)",
+  "ar": "سيرتك الذاتية المحللة (الخطوة 1)"
+ },
+ "Ton CV couvre {} % des compétences essentielles de « {} ». Les phrases citées sous chaque compétence déduite viennent de ton CV : relis-les.": {
+  "en": "Your CV covers {} % of the essential skills for \"{}\". The sentences quoted under each inferred skill come from your CV: reread them.",
+  "ar": "سيرتك الذاتية تغطي {} % من المهارات الأساسية لـ « {} ». الجمل المقتبسة تحت كل مهارة مستنبطة تأتي من سيرتك الذاتية: أعد قراءتها."
+ },
+ "Ton CV est encore vide : remplis-le à la main ou raconte ton parcours à l'assistant, puis lance la relecture.": {
+  "en": "Your CV is still empty: fill it in manually or tell the assistant your background, then run the review.",
+  "ar": "سيرتك الذاتية لا تزال فارغة: املأها يدويًا أو احكِ مسارك للمساعد، ثم ابدأ المراجعة."
+ },
+ "Ton CV est gardé dans ton compte.": {
+  "en": "Your CV is kept in your account.",
+  "ar": "سيرتك الذاتية محفوظة في حسابك."
+ },
+ "Ton CV et le métier que tu vises": {
+  "en": "Your CV and the job you're targeting",
+  "ar": "سيرتك الذاتية والمهنة التي تستهدفها"
+ },
+ "Ton CV et le métier visé": {
+  "en": "Your CV and the target job",
+  "ar": "سيرتك الذاتية والمهنة المستهدفة"
+ },
+ "Ton CV n'est gardé que si tu le choisis. Supprime ton compte : tout part avec.": {
+  "en": "Your CV is only kept if you choose to. Delete your account: everything goes with it.",
+  "ar": "سيرتك الذاتية لا تُحفظ إلا إذا اخترت ذلك. احذف حسابك: كل شيء سيذهب معه."
+ },
+ "Ton adresse e-mail": {
+  "en": "Your email address",
+  "ar": "عنوان بريدك الإلكتروني"
+ },
+ "Ton cap est fixé : {}. Je peux relire ton CV ligne par ligne comme un recruteur, ou te montrer ce que": {
+  "en": "Your goal is set: {}. I can review your CV line by line like a recruiter, or show you what",
+  "ar": "هدفك محدد: {}. يمكنني مراجعة سيرتك الذاتية سطرًا بسطر مثل المجند، أو أريك ما"
+ },
+ "Ton compte": {
+  "en": "Your account",
+  "ar": "حسابك"
+ },
+ "Ton conseiller": {
+  "en": "Your Advisor",
+  "ar": "مستشارك"
+ },
+ "Ton copilote": {
+  "en": "Your copilot",
+  "ar": "مساعدك"
+ },
+ "Ton copilote IA": {
+  "en": "Your AI copilot",
+  "ar": "مساعدك الذكي"
+ },
+ "Ton copilote IA relit chaque ligne et te propose mieux ; tu gardes ce qui te plaît. L'aperçu à droite suit, au format d'une page.": {
+  "en": "Your AI copilot re-reads every line and suggests improvements; you keep what you like. The preview on the right updates live, in a one-page format.",
+  "ar": "يعيد مساعدك الذكي قراءة كل سطر ويقترح الأفضل؛ أنت تحتفظ بما يعجبك. المعاينة على اليمين تتحدّث، بصيغة صفحة واحدة."
+ },
+ "Ton copilote relit ton CV": {
+  "en": "Your copilot re-reads your CV",
+  "ar": "يعيد مساعدك قراءة سيرتك الذاتية"
+ },
+ "Ton département": {
+  "en": "Your department",
+  "ar": "قسمك"
+ },
+ "Ton fournisseur a retiré l'accès à ta boîte : reconnecte-la.": {
+  "en": "Your provider revoked access to your mailbox: reconnect it.",
+  "ar": "ألغى مزوّدك الوصول إلى بريدك: أعِد ربطه."
+ },
+ "Ton message": {
+  "en": "Your message",
+  "ar": "رسالتك"
+ },
+ "Ton message… fais une pause, le copilote propose la suite.": {
+  "en": "Your message… take a break, the copilot suggests the rest.",
+  "ar": "رسالتك… خذ قسطًا من الراحة، المساعد يقترح الباقي."
+ },
+ "Ton objectif": {
+  "en": "Your goal",
+  "ar": "هدفك"
+ },
+ "Ton objectif, lu dans ton CV": {
+  "en": "Your goal, read from your CV",
+  "ar": "هدفك، مقروء من سيرتك الذاتية"
+ },
+ "Ton parcours": {
+  "en": "Your background",
+  "ar": "مسارك"
+ },
+ "Ton profil et tes candidatures te suivent d'un ordinateur à l'autre.": {
+  "en": "Your profile and applications follow you from one computer to another.",
+  "ar": "ملفك وطلباتك ترافقك من جهاز إلى آخر."
+ },
+ "Tous les chiffres ci-dessous sont mesurés, jamais estimés. Les intervalles de confiance, la méthode et les limites sont dans le rapport.": {
+  "en": "All figures below are measured, never estimated. Confidence intervals, methodology, and limitations are in the report.",
+  "ar": "جميع الأرقام أدناه مقاسة، لا مُقدّرة. فترات الثقة، المنهجية والحدود موجودة في التقرير."
+ },
+ "Tout": {
+  "en": "All",
+  "ar": "الكل"
+ },
+ "Tout accepter ({})": {
+  "en": "Accept all ({})",
+  "ar": "قبول الكل ({})"
+ },
+ "Tout appliquer ({})": {
+  "en": "Apply all ({})",
+  "ar": "تطبيق الكل ({})"
+ },
+ "Tout cela est stocké sur le serveur de la plateforme (base MongoDB). Le graphe Neo4j ne contient aucune donnée d'étudiant : seulement les métiers, les compétences et les entreprises.": {
+  "en": "All this is stored on the platform server (MongoDB database). The Neo4j graph contains no student data: only jobs, skills, and companies.",
+  "ar": "كل هذا مخزّن على خادم المنصة (قاعدة MongoDB). رسم Neo4j لا يحتوي على أي بيانات طالب: فقط المهن والمهارات والشركات."
+ },
+ "Toutes": {
+  "en": "All",
+  "ar": "الكل"
+ },
+ "Toutes les entreprises de ton domaine, les plus proches d'abord. Celles « par e-mail » publient une adresse de candidature sur leur site : tu peux leur écrire tout de suite.": {
+  "en": "All companies in your field, closest first. Those \"by email\" publish an application address on their site: you can write to them right away.",
+  "ar": "جميع شركات مجالك، الأقرب أولاً. تلك « بالبريد الإلكتروني » تنشر عنوان توظيف على موقعها: يمكنك مراسلتهم فورًا."
+ },
+ "Tri de {} offres de stage ou d'alternance par métier": {
+  "en": "Sorting {} internship or apprenticeship offers by job",
+  "ar": "فرز {} عروض تدريب أو تناوب حسب المهنة"
+ },
+ "Trop d'essais : réessaie dans quelques minutes.": {
+  "en": "Too many attempts: try again in a few minutes.",
+  "ar": "محاولات كثيرة: أعد المحاولة بعد بضع دقائق."
+ },
+ "Trouver des entreprises": {
+  "en": "Find companies",
+  "ar": "العثور على شركات"
+ },
+ "Trouver les métiers": {
+  "en": "Find jobs",
+  "ar": "العثور على المهن"
+ },
+ "Trouver où postuler": {
+  "en": "Find where to apply",
+  "ar": "العثور على أين تتقدّم"
+ },
+ "Trouver plus d'adresses": {
+  "en": "Find more addresses",
+  "ar": "العثور على المزيد من العناوين"
+ },
+ "Très serrée": {
+  "en": "Very tight",
+  "ar": "ضيقة جدًا"
+ },
+ "Tu ne peux pas retirer ton propre rôle d'administrateur.": {
+  "en": "You cannot remove your own administrator role.",
+  "ar": "لا يمكنك إزالة دورك كمسؤول."
+ },
+ "Tu te connectes ici, sans quitter la plateforme. Nous ne lisons que les échanges avec les entreprises auxquelles tu as écrit ; tu peux te déconnecter à tout moment.": {
+  "en": "You connect here, without leaving the platform. We only read exchanges with companies you've written to; you can disconnect at any time.",
+  "ar": "تتصل هنا، دون مغادرة المنصة. نقرأ فقط المراسلات مع الشركات التي راسلتها؛ يمكنك قطع الاتصال في أي وقت."
+ },
+ "Tâche inconnue ou expirée.": {
+  "en": "Unknown or expired task.",
+  "ar": "مهمة غير معروفة أو منتهية الصلاحية."
+ },
+ "Téléphone": {
+  "en": "Phone",
+  "ar": "هاتف"
+ },
+ "Un agent appuyé sur un modèle de langage. Il lit ton CV, compare tes compétences au métier que tu vises et cherche des entreprises dans le graphe. Sous chaque réponse, l'audit montre ce qu'il a consulté et vérifie qu'il n'a rien inventé.": {
+  "en": "An agent powered by a language model. It reads your CV, compares your skills to the job you target, and searches for companies in the graph. Below each answer, the audit shows what it consulted and verifies it didn't make anything up.",
+  "ar": "وكيل مدعوم بنموذج لغوي. يقرأ سيرتك الذاتية، يقارن مهاراتك بالمهنة التي تستهدفها، ويبحث عن شركات في الرسم البياني. تحت كل إجابة، يُظهر التدقيق ما تم الاطلاع عليه ويتحقق من عدم اختلاق أي شيء."
+ },
+ "Un commentaire ? (facultatif)": {
+  "en": "A comment? (optional)",
+  "ar": "تعليق؟ (اختياري)"
+ },
+ "Un compte existe déjà avec cette adresse.": {
+  "en": "An account already exists with this address.",
+  "ar": "يوجد حساب بالفعل بهذا العنوان."
+ },
+ "Un instant…": {
+  "en": "One moment…",
+  "ar": "لحظة…"
+ },
+ "Une IA à chaque étape,": {
+  "en": "AI at every step,",
+  "ar": "ذكاء اصطناعي في كل خطوة،"
+ },
+ "Une autre boîte": {
+  "en": "Another mailbox",
+  "ar": "صندوق بريد آخر"
+ },
+ "Une copie à adapter pour un autre métier ou une autre entreprise": {
+  "en": "A copy to adapt for another job or another company",
+  "ar": "نسخة للتعديل لمهنة أخرى أو شركة أخرى"
+ },
+ "Une lettre écrite à partir de ton CV et du site de l'entreprise, le suivi, les relances et la préparation de l'entretien.": {
+  "en": "A letter written from your CV and the company website, tracking, follow-ups, and interview preparation.",
+  "ar": "رسالة مكتوبة من سيرتك الذاتية وموقع الشركة، المتابعة، التذكيرات، والتحضير للمقابلة."
+ },
+ "Utile": {
+  "en": "Useful",
+  "ar": "مفيد"
+ },
+ "Utilisateurs et activité": {
+  "en": "Users and activity",
+  "ar": "المستخدمون والنشاط"
+ },
+ "Ville": {
+  "en": "City",
+  "ar": "المدينة"
+ },
+ "Vingt entreprises par lot, avec l’adresse qu’elles publient et une lettre écrite pour chacune.": {
+  "en": "Twenty companies per batch, with the address they publish and a letter written for each.",
+  "ar": "عشرون شركة في كل دفعة، مع العنوان الذي تنشره ورسالة مكتوبة لكل منها."
+ },
+ "Viser « {} »": {
+  "en": "Target \"{}\"",
+  "ar": "استهداف « {} »"
+ },
+ "Visé : {}": {
+  "en": "Targeted: {}",
+  "ar": "مستهدف: {}"
+ },
+ "Voir l'offre": {
+  "en": "View the offer",
+  "ar": "عرض العرض"
+ },
+ "Voir la fiche officielle": {
+  "en": "View the official profile",
+  "ar": "عرض البطاقة الرسمية"
+ },
+ "Voir le suivi": {
+  "en": "View tracking",
+  "ar": "عرض المتابعة"
+ },
+ "Voir les réponses dans la Messagerie": {
+  "en": "View replies in the Mailbox",
+  "ar": "عرض الردود في البريد"
+ },
+ "Voir mes compétences": {
+  "en": "View my skills",
+  "ar": "عرض مهاراتي"
+ },
+ "Vérification : chaque ligne doit venir de la source": {
+  "en": "Verification: every line must come from the source",
+  "ar": "التحقق: يجب أن يأتي كل سطر من المصدر"
+ },
+ "Vérification : rien d’inventé": {
+  "en": "Verification: nothing made up",
+  "ar": "التحقق: لا شيء مختلق"
+ },
+ "Vérification du site de l'entreprise": {
+  "en": "Company website verification",
+  "ar": "التحقق من موقع الشركة"
+ },
+ "Vérification impossible.": {
+  "en": "Verification impossible.",
+  "ar": "التحقق غير ممكن."
+ },
+ "Vérifier et ajouter": {
+  "en": "Verify and add",
+  "ar": "تحقق وأضف"
+ },
+ "Wikidata": {
+  "en": "Wikidata",
+  "ar": "ويكي بيانات"
+ },
+ "abandonnée": {
+  "en": "abandoned",
+  "ar": "متروكة"
+ },
+ "adresse générale": {
+  "en": "general address",
+  "ar": "عنوان عام"
+ },
+ "adresse ou site contrôlé": {
+  "en": "verified address or website",
+  "ar": "عنوان أو موقع موثق"
+ },
+ "analyses, recherches, lettres…": {
+  "en": "analyses, searches, letters…",
+  "ar": "تحليلات، بحث، رسائل…"
+ },
+ "après 10 jours sans réponse": {
+  "en": "after 10 days without a reply",
+  "ar": "بعد 10 أيام دون رد"
+ },
+ "aujourd'hui": {
+  "en": "today",
+  "ar": "اليوم"
+ },
+ "circle(0px at {}px {}px)": {
+  "en": "circle(0px at {}px {}px)",
+  "ar": "circle(0px at {}px {}px)"
+ },
+ "circle({}px at {}px {}px)": {
+  "en": "circle({}px at {}px {}px)",
+  "ar": "circle({}px at {}px {}px)"
+ },
+ "compétences reconnues": {
+  "en": "recognized skills",
+  "ar": "مهارات معترف بها"
+ },
+ "copilote IA": {
+  "en": "AI Copilot",
+  "ar": "المساعد بالذكاء الاصطناعي"
+ },
+ "cubic-bezier(0.22, 1, 0.36, 1)": {
+  "en": "cubic-bezier(0.22, 1, 0.36, 1)",
+  "ar": "cubic-bezier(0.22, 1, 0.36, 1)"
+ },
+ "d'où il vient.": {
+  "en": "where it comes from.",
+  "ar": "من أين أتى."
+ },
+ "dans l'ordre.": {
+  "en": "in order.",
+  "ar": "بالترتيب."
+ },
+ "dans ta boîte": {
+  "en": "in your inbox",
+  "ar": "في صندوق بريدك"
+ },
+ "dans ton CV": {
+  "en": "in your CV",
+  "ar": "في سيرتك الذاتية"
+ },
+ "data scientist, stage développeur web, cuisinier…": {
+  "en": "data scientist, web developer internship, chef…",
+  "ar": "عالم بيانات، تدريب مطور ويب، طاهٍ…"
+ },
+ "depuis {}": {
+  "en": "since {}",
+  "ar": "منذ {}"
+ },
+ "dès {}": {
+  "en": "from {}",
+  "ar": "ابتداءً من {}"
+ },
+ "déduites de ton expérience": {
+  "en": "deduced from your experience",
+  "ar": "مستخلصة من خبرتك"
+ },
+ "d’après la réponse lue par le copilote": {
+  "en": "based on the answer read by the Copilot",
+  "ar": "وفقاً للرد الذي قرأه المساعد"
+ },
+ "en {}": {
+  "en": "in {}",
+  "ar": "في {}"
+ },
+ "entretien jeudi 10 h…": {
+  "en": "interview Thursday 10 am…",
+  "ar": "مقابلة الخميس 10 صباحاً…"
+ },
+ "envoyée": {
+  "en": "sent",
+  "ar": "مُرسلَة"
+ },
+ "est respecté. Une entreprise qui souhaite qu'une adresse soit retirée peut le demander à l'équipe du projet.": {
+  "en": "is respected. A company that wishes to have an address removed can request it from the project team.",
+  "ar": "مُحترَم. يمكن لشركة ترغب في حذف عنوان أن تطلب ذلك من فريق المشروع."
+ },
+ "et sa géolocalisation : INSEE, via data.gouv.fr et l'API Sirene, sous": {
+  "en": "and its geolocation: INSEE, via data.gouv.fr and the Sirene API, under",
+  "ar": "و تحديد موقعه الجغرافي: INSEE، عبر data.gouv.fr و API Sirene، تحت"
+ },
+ "ex. Oriente mon CV vers un poste de data scientist": {
+  "en": "e.g. Tailor my CV for a data scientist position",
+  "ar": "مثال: وجّه سيرتي الذاتية لوظيفة عالم بيانات"
+ },
+ "haché": {
+  "en": "hashed",
+  "ar": "مُشفّر"
+ },
+ "https://…": {
+  "en": "https://…",
+  "ar": "https://…"
+ },
+ "il te dit quoi faire ensuite et répond à tes questions, avec le lien vers la bonne page.": {
+  "en": "it tells you what to do next and answers your questions, with a link to the right page.",
+  "ar": "يخبرك بما يجب فعله تالياً ويجيب على أسئلتك، مع رابط للصفحة المناسبة."
+ },
+ "juil. – août 2026": {
+  "en": "Jul – Aug 2026",
+  "ar": "يوليو – أغسطس 2026"
+ },
+ "le décollage ?": {
+  "en": "takeoff?",
+  "ar": "الانطلاق؟"
+ },
+ "le métier visé": {
+  "en": "the target job",
+  "ar": "المهنة المستهدفة"
+ },
+ "les questions probables, des idées de réponse tirées d’une ligne de ton CV, quoi leur demander.": {
+  "en": "likely questions, answer ideas drawn from a line of your CV, what to ask them.",
+  "ar": "الأسئلة المحتملة، أفكار إجابة مستمدة من سطر في سيرتك الذاتية، ما تسألهم عنه."
+ },
+ "liens métier ↔ compétence": {
+  "en": "job ↔ skill links",
+  "ar": "روابط مهارة ↔ مهنة"
+ },
+ "lit ton CV, le relit ligne par ligne comme un recruteur, te montre ce qui te manque pour le métier que tu vises, trouve les entreprises où postuler, écrit tes lettres et prépare tes entretiens.": {
+  "en": "reads your CV, re-reads it line by line like a recruiter, shows you what you're missing for the job you're targeting, finds companies to apply to, writes your letters and prepares your interviews.",
+  "ar": "يقرأ سيرتك الذاتية، ويعيد قراءتها سطراً سطراً مثل مسؤول التوظيف، يريك ما ينقصك للمهنة التي تستهدفها، يجد الشركات التي تتقدم إليها، يكتب رسائلك ويجهز مقابلاتك."
+ },
+ "métier voisin": {
+  "en": "neighboring job",
+  "ar": "مهنة مجاورة"
+ },
+ "métiers du référentiel ESCO": {
+  "en": "jobs from the ESCO reference framework",
+  "ar": "مهن من المرجع ESCO"
+ },
+ "même famille": {
+  "en": "same family",
+  "ar": "نفس العائلة"
+ },
+ "même métier": {
+  "en": "same job",
+  "ar": "نفس المهنة"
+ },
+ "near doit être « latitude,longitude ».": {
+  "en": "near must be \"latitude,longitude\".",
+  "ar": "يجب أن يكون near « خط العرض، خط الطول »."
+ },
+ "nom, ville, activité": {
+  "en": "name, city, activity",
+  "ar": "الاسم، المدينة، النشاط"
+ },
+ "oct. 2026 – présent": {
+  "en": "Oct. 2026 – present",
+  "ar": "أكتوبر ٢٠٢٦ – الحاضر"
+ },
+ "ou clique pour le choisir · il est lu puis supprimé du serveur": {
+  "en": "or click to pick it · it is read then deleted from the server",
+  "ar": "أو انقر لاختياره · يُقرأ ثم يُحذف من الخادم"
+ },
+ "ou écrire une relance": {
+  "en": "or write a follow-up",
+  "ar": "أو اكتب تذكيراً"
+ },
+ "page carrières / contact": {
+  "en": "careers / contact page",
+  "ar": "صفحة التوظيف / الاتصال"
+ },
+ "par l'API de GitHub. La plateforme ne lit pas LinkedIn.": {
+  "en": "via the GitHub API. The platform does not read LinkedIn.",
+  "ar": "عبر واجهة برمجة تطبيقات GitHub. المنصة لا تقرأ LinkedIn."
+ },
+ "pas de fichier ? Raconte ton parcours au micro, il le met en forme et te demande ce qui manque.": {
+  "en": "no file? Tell your story into the mic, it formats it and asks you what's missing.",
+  "ar": "لا يوجد ملف؟ احكِ مسارك عبر الميكروفون، فينسّقه ويسألك عما ينقصك."
+ },
+ "pour accepter la suggestion ·": {
+  "en": "to accept the suggestion ·",
+  "ar": "لقبول الاقتراح ·"
+ },
+ "pour l'ignorer": {
+  "en": "to ignore it",
+  "ar": "لتجاهله"
+ },
+ "publie elle-même sur son site": {
+  "en": "publishes on its own site",
+  "ar": "تنشر بنفسها على موقعها"
+ },
+ "publiée le {}": {
+  "en": "published on {}",
+  "ar": "نُشرت في {}"
+ },
+ "qui ne t'invente rien.": {
+  "en": "that doesn't make anything up for you.",
+  "ar": "الذي لا يخترع لك شيئاً."
+ },
+ "relancée": {
+  "en": "followed up",
+  "ar": "تمت متابعتها"
+ },
+ "rgb(226, 88, 11)": {
+  "en": "rgb(226, 88, 11)",
+  "ar": "rgb(226, 88, 11)"
+ },
+ "rgba(0, 0, 0, 0)": {
+  "en": "rgba(0, 0, 0, 0)",
+  "ar": "rgba(0, 0, 0, 0)"
+ },
+ "référentiel ESCO": {
+  "en": "ESCO reference framework",
+  "ar": "المرجع ESCO"
+ },
+ "site de l’entreprise": {
+  "en": "company website",
+  "ar": "موقع الشركة"
+ },
+ "sur {} comptes (choix de l'étudiant)": {
+  "en": "on {} accounts (student's choice)",
+  "ar": "على {} حسابات (اختيار الطالب)"
+ },
+ "ton département": {
+  "en": "your department",
+  "ar": "إدارتك"
+ },
+ "translate({}px, {}px)": {
+  "en": "translate({}px, {}px)",
+  "ar": "translate({}px، {}px)"
+ },
+ "tu as déjà et ce qui te manque.": {
+  "en": "what you already have and what you're missing.",
+  "ar": "ما تملكه بالفعل وما ينقصك."
+ },
+ "un service d'intelligence artificielle externe": {
+  "en": "an external AI service",
+  "ar": "خدمة ذكاء اصطناعي خارجية"
+ },
+ "une note par section, une meilleure version de chaque ligne ; tu acceptes, modifies ou ignores.": {
+  "en": "one note per section, a better version of each line; you accept, edit or ignore.",
+  "ar": "ملاحظة لكل قسم، نسخة أفضل لكل سطر؛ أنت تقبل، تعدل أو تتجاهل."
+ },
+ "{} (réglages avancés)": {
+  "en": "{} (advanced settings)",
+  "ar": "{} (إعدادات متقدمة)"
+ },
+ "{} / {} CV": {
+  "en": "{} / {} CVs",
+  "ar": "{} / {} سيرة ذاتية"
+ },
+ "{} autre{} écartée{} (fait inventé, doublon ou sans changement).": {
+  "en": "{} other{} discarded{} (made up, duplicate or unchanged).",
+  "ar": "{} أُخرى {} مُستبعدة{} (مُختلقة، مكرّرة أو دون تغيير)."
+ },
+ "{} avec une lettre personnalisée": {
+  "en": "{} with a personalized letter",
+  "ar": "{} مع رسالة مخصصة"
+ },
+ "{} compétences ESCO · {} technologies": {
+  "en": "{} ESCO skills · {} technologies",
+  "ar": "{} مهارات ESCO · {} تقنيات"
+ },
+ "{} compétences générales (langues, développement professionnel…) exigées par plus de 22 métiers sont mises à part : elles ne distinguent pas ce métier.": {
+  "en": "{} general skills (languages, professional development…) required by more than 22 jobs are set aside: they do not distinguish this job.",
+  "ar": "{} مهارات عامة (لغات، تطوير مهني…) مطلوبة في أكثر من 22 مهنة تُوضع جانباً: فهي لا تميّز هذه المهنة."
+ },
+ "{} conseil(s)": {
+  "en": "{} tip(s)",
+  "ar": "{} نصيحة(ات)"
+ },
+ "{} des {} compétences essentielles sont dans ton CV ({})": {
+  "en": "{} of {} essential skills are in your CV ({})",
+  "ar": "{} من {} مهارات أساسية موجودة في سيرتك الذاتية ({})"
+ },
+ "{} du registre": {
+  "en": "{} from the register",
+  "ar": "{} من السجل"
+ },
+ "{} en attente de réponse": {
+  "en": "{} awaiting response",
+  "ar": "{} في انتظار رد"
+ },
+ "{} entreprises": {
+  "en": "{} companies",
+  "ar": "{} شركات"
+ },
+ "{} entreprises dans le graphe": {
+  "en": "{} companies in the graph",
+  "ar": "{} شركات في الرسم البياني"
+ },
+ "{} erreur(s)": {
+  "en": "{} error(s)",
+  "ar": "{} خطأ(أخطاء)"
+ },
+ "{} idée(s) écartée(s) car elles citaient un outil ou un nom absent de ton CV.": {
+  "en": "{} idea(s) discarded because they cited a tool or name missing from your CV.",
+  "ar": "{} فكرة(أفكار) مستبعدة لأنها ذكرت أداة أو اسماً غير موجود في سيرتك الذاتية."
+ },
+ "{} km": {
+  "en": "{} km",
+  "ar": "{} كم"
+ },
+ "{} métiers · {} compétences": {
+  "en": "{} jobs · {} skills",
+  "ar": "{} مهن · {} مهارات"
+ },
+ "{} offre(s)": {
+  "en": "{} offer(s)",
+  "ar": "{} عرض(عروض)"
+ },
+ "{} offres lues": {
+  "en": "{} offers read",
+  "ar": "{} عروض مقروءة"
+ },
+ "{} par e-mail": {
+  "en": "{} by email",
+  "ar": "{} عبر البريد الإلكتروني"
+ },
+ "{} refus": {
+  "en": "{} rejection(s)",
+  "ar": "{} رفض"
+ },
+ "{} réponse(s)": {
+  "en": "{} response(s)",
+  "ar": "{} رد(ردود)"
+ },
+ "{} réponse(s) des entreprises": {
+  "en": "{} response(s) from companies",
+  "ar": "{} رد(ردود) من الشركات"
+ },
+ "{} s": {
+  "en": "{} s",
+  "ar": "{} ث"
+ },
+ "{} s · 15 à 40 s en général": {
+  "en": "{} s · 15 to 40 s typically",
+  "ar": "{} ث · 15 إلى 40 ث بشكل عام"
+ },
+ "{} s · {} outil(s) · voir l'audit": {
+  "en": "{} s · {} tool(s) · see audit",
+  "ar": "{} ث · {} أداة(أدوات) · عرض التدقيق"
+ },
+ "{} session(s) ouverte(s)": {
+  "en": "{} session(s) open",
+  "ar": "{} جلسة(جلسات) مفتوحة"
+ },
+ "{} source(s)": {
+  "en": "{} source(s)",
+  "ar": "{} مصدر(مصادر)"
+ },
+ "{} suggestion{}": {
+  "en": "{} suggestion{}",
+  "ar": "{} اقتراح{}"
+ },
+ "{} sur leur site": {
+  "en": "{} on their site",
+  "ar": "{} على موقعهم"
+ },
+ "{} · source ·": {
+  "en": "{} · source ·",
+  "ar": "{} · مصدر ·"
+ },
+ "{} · {} s (jusqu'à 2 min)": {
+  "en": "{} · {} s (up to 2 min)",
+  "ar": "{} · {} ث (حتى 2 دقيقة)"
+ },
+ "{} · {} · envoyée le {}": {
+  "en": "{} · {} · sent on {}",
+  "ar": "{} · {} · أُرسلت في {}"
+ },
+ "{} à {}": {
+  "en": "{} at {}",
+  "ar": "{} في {}"
+ },
+ "{}… (environ 30 secondes)": {
+  "en": "{}… (about 30 seconds)",
+  "ar": "{}… (حوالي 30 ثانية)"
+ },
+ "© contributeurs <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a>": {
+  "en": "© contributors <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a>",
+  "ar": "© المساهمون <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a>"
+ },
+ "« {} » ne dit pas quel métier : indique-le, par exemple": {
+  "en": "« {} » doesn't say which job: specify it, for example",
+  "ar": "« {} » لا يحدّد المهنة: حدّدها، مثلاً"
+ },
+ "« {} » ne dit pas quel métier : précise-le (par exemple « stage data scientist »).": {
+  "en": "« {} » doesn't say which job: specify it (e.g. \"data scientist internship\").",
+  "ar": "« {} » لا يحدّد المهنة: حدّدها (مثلاً « تدريب عالم بيانات »)."
+ },
+ "· complété par des métiers proches : {}": {
+  "en": "· completed with related jobs: {}",
+  "ar": "· مكمّل بمهن قريبة: {}"
+ },
+ "· manquantes : {}…": {
+  "en": "· missing: {}…",
+  "ar": "· ناقصة: {}…"
+ },
+ "· ton CV couvre {} de ses compétences essentielles": {
+  "en": "· your CV covers {} of its essential skills",
+  "ar": "· سيرتك الذاتية تغطي {} من مهاراته الأساسية"
+ },
+ "· {} appliquée{}": {
+  "en": "· {} applied{}",
+  "ar": "· {} مطبّقة{}"
+ },
+ "· {} km": {
+  "en": "· {} km",
+  "ar": "· {} كم"
+ },
+ "· {}, publiée sur": {
+  "en": "· {}, posted on",
+  "ar": "· {}، منشورة على"
+ },
+ "À : {}": {
+  "en": "To: {}",
+  "ar": "إلى: {}"
+ },
+ "À la main": {
+  "en": "Manually",
+  "ar": "يدوياً"
+ },
+ "À relancer": {
+  "en": "To follow up",
+  "ar": "للتذكير"
+ },
+ "À relancer aujourd'hui": {
+  "en": "To follow up today",
+  "ar": "للتذكير اليوم"
+ },
+ "À vérifier": {
+  "en": "To verify",
+  "ar": "للتحقق"
+ },
+ "À vérifier :": {
+  "en": "To verify:",
+  "ar": "للتحقق:"
+ },
+ "Écarté car absent de ta source": {
+  "en": "Discarded as absent from your source",
+  "ar": "مستبعد لغيابه من مصدرك"
+ },
+ "Écarté par la vérification": {
+  "en": "Discarded by verification",
+  "ar": "مستبعد بعد التحقق"
+ },
+ "Échap": {
+  "en": "Esc",
+  "ar": "إسك"
+ },
+ "École (Zimbra), Yahoo, Orange, Free, iCloud…": {
+  "en": "School (Zimbra), Yahoo, Orange, Free, iCloud…",
+  "ar": "مدرسة (Zimbra)، Yahoo، Orange، Free، iCloud…"
+ },
+ "Écrire la relance": {
+  "en": "Write the follow-up",
+  "ar": "اكتب التذكير"
+ },
+ "Écris ce que tu veux changer.": {
+  "en": "Write what you want to change.",
+  "ar": "اكتب ما تريد تغييره."
+ },
+ "Écris ton message…": {
+  "en": "Write your message…",
+  "ar": "اكتب رسالتك…"
+ },
+ "Écrit ton CV avec toi": {
+  "en": "Writes your CV with you",
+  "ar": "يكتب سيرتك الذاتية معك"
+ },
+ "Élève-ingénieur Data & IA": {
+  "en": "Student Engineer Data & AI",
+  "ar": "طالب مهندس بيانات وذكاء اصطناعي"
+ },
+ "Établissement": {
+  "en": "Institution",
+  "ar": "المؤسسة"
+ },
+ "Étape 1 sur 4": {
+  "en": "Step 1 of 4",
+  "ar": "الخطوة 1 من 4"
+ },
+ "Étape 2 sur 4": {
+  "en": "Step 2 of 4",
+  "ar": "الخطوة 2 من 4"
+ },
+ "Étape 3 sur 4": {
+  "en": "Step 3 of 4",
+  "ar": "الخطوة 3 من 4"
+ },
+ "Étape 4 sur 4": {
+  "en": "Step 4 of 4",
+  "ar": "الخطوة 4 من 4"
+ },
+ "à acquérir": {
+  "en": "to acquire",
+  "ar": "للاكتساب"
+ },
+ "à partir de ton CV et du site de l’entreprise, chaque fait cité vient de l’un ou de l’autre.": {
+  "en": "Based on your CV and the company website, each cited fact comes from one or the other.",
+  "ar": "بناءً على سيرتك الذاتية وموقع الشركة، كل حقيقة مذكورة مأخوذة من أحدهما."
+ },
+ "à relancer": {
+  "en": "to follow up",
+  "ar": "للتذكير"
+ },
+ "— ces mots ne sont ni dans ton CV ni sur le site de l'entreprise.": {
+  "en": "— these words are neither in your CV nor on the company website.",
+  "ar": "— هذه الكلمات غير موجودة لا في سيرتك الذاتية ولا على موقع الشركة."
+ },
+ "— {} écartées (ni stage ni alternance), {} écartées (autre métier).": {
+  "en": "— {} excluded (neither internship nor apprenticeship), {} excluded (other job).",
+  "ar": "— {} مستبعدة (لا تدريب ولا تناوب)، {} مستبعدة (مهنة أخرى)."
+ },
+ "→ commence par l'action et dit l'outil": {
+  "en": "→ start with the action and name the tool",
+  "ar": "→ ابدأ بالفعل واذكر الأداة"
+ },
+ "Réécris CETTE ligne avec cette information, sans rien ajouter d’autre.": {
+  "en": "Rewrite THIS line with this information, without adding anything else.",
+  "ar": "أعد كتابة هَذا السطر بهذه المعلومة، دون إضافة أي شيء آخر."
+ },
+ "= said().length\">": {
+  "en": "= said().length\">",
+  "ar": "= said().length\">"
+ },
+ "Ton cap est fixé : {}. Je peux relire ton CV ligne par ligne comme un recruteur, ou te montrer ce que tu as déjà et ce qui te manque.": {
+  "en": "Your goal is set: {}. I can review your CV line by line like a recruiter, or show you what you already have and what you're missing.",
+  "ar": "هدفك محدد: {}. يمكنني مراجعة سيرتك الذاتية سطراً سطراً كما يفعل مسؤول التوظيف، أو أريك ما تملكه بالفعل وما ينقصك."
+ }
+}

@@ -462,7 +462,7 @@ def search_offers(report, target_job: str, departement: str | None = None,
 
 
 # --------------------------------------------------------------------- CVs
-IMPORT_STEPS = {"text": "Nemotron range ton CV dans les sections",
+IMPORT_STEPS = {"text": "L'IA range ton CV dans les sections",
                 "github": "Lecture de tes dépôts GitHub publics, puis une ligne par projet"}
 
 
@@ -661,7 +661,7 @@ def resume_review(report, cv: dict, target_job: str = "") -> dict:
         encoder = runtime.extractor().encoder
     except Exception:                                    # noqa: BLE001
         encoder = None
-    report({"step": "Nemotron relit chaque ligne de ton CV"})
+    report({"step": "L'IA relit chaque ligne de ton CV"})
     out = review(cv, reasoner, target_job, graph, encoder, report)
     out["coverage"] = (graph or {}).get("coverage")
     out["occupation"] = (graph or {}).get("occupation")
@@ -703,7 +703,7 @@ def resume_chat(report, cv: dict, history: list, target_job: str = "", graph: di
     except Exception:                                    # noqa: BLE001
         logging.exception("CV chat reserve failed")
         pool = []
-    report({"step": "Nemotron prépare ses propositions"})
+    report({"step": "L'IA prépare ses propositions"})
     out = propose(cv, history, reasoner, graph, target_job, encoder, pool)
     out["reserve"] = [{"id": r["id"], "origin": r["origin"],
                        "title": r["item"].get("title") or r["item"].get("role")} for r in pool]
