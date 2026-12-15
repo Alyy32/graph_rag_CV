@@ -2,8 +2,11 @@ import { Injectable, signal } from '@angular/core';
 
 export type Lang = 'fr' | 'en' | 'ar';
 /** for dates and numbers: Angular's locale, and Intl's (Latin digits in Arabic, as the rest of the page) */
-export const LOCALES: Record<Lang, { angular: string; intl: string }> = {
-  fr: { angular: 'fr-FR', intl: 'fr-FR' }, en: { angular: 'en-GB', intl: 'en-GB' }, ar: { angular: 'ar', intl: 'ar-u-nu-latn' },
+export const LOCALES: Record<Lang, { angular: string; intl: string; numbers: string }> = {
+  fr: { angular: 'fr-FR', intl: 'fr-FR', numbers: 'fr-FR' },
+  en: { angular: 'en-GB', intl: 'en-GB', numbers: 'en-GB' },
+  // Arabic words and months, numbers written the French way (4 324, 58 %, 0,75)
+  ar: { angular: 'ar-FR', intl: 'ar-u-nu-latn', numbers: 'fr-FR' },
 };
 export function storedLang(): Lang {
   try {
@@ -13,6 +16,7 @@ export function storedLang(): Lang {
   return 'fr';
 }
 export const intlLocale = () => LOCALES[storedLang()].intl;
+export const numberLocale = () => LOCALES[storedLang()].numbers;
 
 export const LANGS: { id: Lang; label: string; short: string }[] = [
   { id: 'fr', label: 'Français', short: 'FR' },

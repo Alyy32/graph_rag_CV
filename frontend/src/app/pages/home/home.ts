@@ -2,7 +2,7 @@ import { computed, Component, DestroyRef, ElementRef, afterNextRender, effect, i
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { I18n, intlLocale } from '../../core/i18n';
+import { I18n, numberLocale } from '../../core/i18n';
 import { LangSwitch } from '../../shared/lang-switch';
 import { ThemeToggle } from '../../shared/theme-toggle';
 import { RouterLink } from '@angular/router';
@@ -169,5 +169,5 @@ export class HomePage {
     this.cinema.play('aurora', () => section.scrollIntoView({ behavior: 'auto', block: 'start' }));
   }
 
-  protected format(n: number) { return n.toLocaleString(intlLocale()); }
+  protected format(n: number) { return n.toLocaleString(numberLocale()); }
 }
