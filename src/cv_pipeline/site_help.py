@@ -24,7 +24,7 @@ PAGES = {
     "cv_editor": ("/cv", "Éditeur de CV",
                   "Ouvrir un CV depuis l'étape 1, onglet « Mes CV mis en forme ». À gauche les champs (en-tête, photo facultative, profil, compétences, "
                   "expériences, projets, formation, autres), l'espacement, le métier visé ; à droite l'aperçu PDF, "
-                  "le bouton PDF pour télécharger, Enregistrer pour garder. Le panneau « Discuter avec l'IA » "
+                  "le bouton PDF pour télécharger, Enregistrer pour garder. Le panneau « Assistant » (on peut y joindre photos, PDF, présentations, Word, Excel) "
                   "oriente le CV vers un métier : il propose des modifications (Appliquer / Ignorer), peut modifier "
                   "tous les champs, les liens et l'espacement, va chercher les projets des autres CV et de GitHub, "
                   "construit un CV vide à partir de ce que l'étudiant raconte (bouton micro pour parler), "

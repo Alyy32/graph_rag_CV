@@ -41,10 +41,16 @@
       <!-- ------------------------------------------------------------ form -->
       <div class="form">
         <nav class="modes" aria-label="Façon de modifier le CV">
-          <button [class.on]="mode() === 'review'" (click)="mode.set('review')" class="ai"><mat-icon class="spark" aria-hidden="true">rocket_launch</mat-icon> Relecture</button>
-          <button [class.on]="mode() === 'chat'" (click)="mode.set('chat')"><mat-icon>forum</mat-icon> Assistant
+          <button [class.on]="mode() === 'review'" (click)="mode.set('review')" [attr.aria-pressed]="mode() === 'review'">
+            <span class="mi"><mat-icon aria-hidden="true">rocket_launch</mat-icon></span>
+            <span class="mt"><strong>Relecture</strong><small>La plateforme relit chaque ligne</small></span></button>
+          <button [class.on]="mode() === 'chat'" (click)="mode.set('chat')" [attr.aria-pressed]="mode() === 'chat'">
+            <span class="mi"><mat-icon aria-hidden="true">forum</mat-icon></span>
+            <span class="mt"><strong>Assistant</strong><small>Demande, joins un fichier, il modifie</small></span>
             @if (openProposals()) { <span class="badge">{{ openProposals() }}</span> }</button>
-          <button [class.on]="mode() === 'form'" (click)="mode.set('form')"><mat-icon>edit</mat-icon> À la main</button>
+          <button [class.on]="mode() === 'form'" (click)="mode.set('form')" [attr.aria-pressed]="mode() === 'form'">
+            <span class="mi"><mat-icon aria-hidden="true">edit</mat-icon></span>
+            <span class="mt"><strong>À la main</strong><small>Tu remplis chaque champ toi-même</small></span></button>
         </nav>
         <!-- kept alive when hidden: leaving the tab must not lose the review and its accepted cards -->
         <section class="panel" [hidden]="mode() !== 'review'">
