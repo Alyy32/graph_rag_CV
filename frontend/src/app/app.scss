@@ -123,7 +123,8 @@
   .rail { top: auto; left: 10px; right: 10px; bottom: 10px; width: auto; height: 72px; flex-direction: row; align-items: center;
     padding: 0 10px; border-radius: 22px; overflow: visible; }
   .open .rail { width: auto; }
-  .logo, .orbit .path, .rocket, .rl, .capsule .who, .badge { display: none; }
+  .logo, .orbit .path, .rocket, .rl, .badge { display: none; }
+  .who { padding: 0; gap: 0; }   /* the avatar alone: Mon profil stays one tap away */
   .orbit { display: flex; flex: 1; justify-content: space-around; height: auto; margin: 0; }
   .planet { position: static; }
   .satellite { padding: 0; margin: 0; }
@@ -132,18 +133,24 @@
   .tools { flex-direction: row; padding: 0; }
   .content { margin-left: 0; padding-bottom: 150px; }   /* the bar and the guide above it */
 }
-/* a phone (≤ 560 px): nine buttons in one bar, so each one is a little smaller, all on one line */
+/* a phone (≤ 560 px): up to eleven buttons in one bar (steps, messaging, advisor, admin, profile, theme,
+   logout), so each one is a little smaller, all on one line */
 @media (max-width: 560px) {
-  .rail { left: 8px; right: 8px; bottom: 8px; height: 62px; padding: 0 8px; gap: 4px; }
+  .rail { left: 8px; right: 8px; bottom: 8px; height: 60px; padding: 0 6px; gap: 2px; }
   .orbit { min-width: 0; gap: 2px; justify-content: space-between; }
   .planet { gap: 0; }
-  .planet .body { width: 34px; height: 34px; }
-  .p3 .body::after { left: -6px; right: -6px; top: 13px; height: 7px; }
-  .satellite > mat-icon { width: 34px; height: 34px; font-size: 18px; }
-  .capsule { gap: 4px; }
-  .tools, .open .tools { flex-wrap: nowrap !important; gap: 4px; padding: 0; justify-content: flex-end; }
-  .tools .out { width: 32px; height: 32px; }
-  :host ::ng-deep .rail app-theme-toggle .toggle { width: 32px; height: 32px; }
+  .planet .body { width: 32px; height: 32px; }
+  .planet .num { font-size: 12px; }
+  .planet.active .body { transform: scale(1.06); }   /* the orange ring says « here »; less growth, no neighbour hidden */
+  .p3 .body::after { left: -5px; right: -5px; top: 12px; height: 7px; }
+  .satellite > mat-icon { width: 30px; height: 30px; font-size: 16px; }
+  .capsule { gap: 2px; }
+  .avatar { width: 30px; height: 30px; border-radius: 10px; }
+  .avatar > mat-icon { font-size: 18px; width: 18px; height: 18px; }
+  .tools, .open .tools { flex-wrap: nowrap !important; gap: 2px; padding: 0; justify-content: flex-end; }
+  .rail .tools .out { width: 30px; height: 30px; }      /* .rail: wins over the 36 px set for the open rail below */
+  :host ::ng-deep .rail .tools app-theme-toggle .toggle { width: 30px; height: 30px; }
+  .rail .satellite > mat-icon { box-sizing: border-box; }
   .top-tools { top: 10px; right: 10px; }
 }
 
