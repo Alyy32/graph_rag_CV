@@ -1,5 +1,5 @@
 import { PercentPipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatExpansionModule } from '@angular/material/expansion';
@@ -34,8 +34,11 @@ export class SkillsPage {
   protected readonly error = signal('');
 
   constructor() {
-    // computed once per profile and target, then kept while the student moves around
-    if (this.profile.hasCv() && !this.profile.skills()) this.run();
+    // computed once per profile and target, then kept while the student moves around;
+    // also starts on its own when a CV arrives on this page (the example CV button)
+    effect(() => {
+      if (this.profile.hasCv() && !this.profile.skills() && !untracked(this.running)) untracked(() => this.run());
+    });
   }
 
   protected run() {

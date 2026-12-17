@@ -196,7 +196,7 @@ def skills_report(report, cv_text: str, target_job: str = "", target_uri: str | 
     if not target and not target_uri:
         return out
     top = resolve_job(target, target_uri)
-    report({"step": f"Comparaison avec « {top.display_title} » (et déduction par le modèle de langage)"})
+    report({"step": f"Comparaison avec « {top.display_title} » (et ce que ton expérience démontre)"})
     with GPU:
         gap = extractor.gap_against(runtime.graph(), top.uri, found, hops=1)
 

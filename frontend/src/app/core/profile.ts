@@ -1,5 +1,7 @@
 import { Injectable, computed, effect, signal } from '@angular/core';
 
+import { EXAMPLE_CV, EXAMPLE_JOB } from './example-cv';
+
 import { AdvisorAnswer, CompanyBatch, CompanyRow, ExperienceResult, Objective, OfferSearch, SkillsReport } from './models';
 
 const KEY = 'orientation-graphrag:';
@@ -40,6 +42,16 @@ export class Profile {
   readonly objective = signal<Objective | null>(load('objective', null));
 
   readonly hasCv = computed(() => this.cvText().trim().length > 0);
+
+  /** Fill the profile with the example CV, to see each step working before adding one's own. */
+  useExample() {
+    this.cvText.set(EXAMPLE_CV);
+    this.titles.set(['Stagiaire Data']);
+    if (!this.targetJob().trim()) { this.targetJob.set(EXAMPLE_JOB); this.targetUri.set(null); this.targetTitle.set(''); }
+    this.fileName.set('');
+    this.skills.set(null);
+    this.occupations.set(null);
+  }
   readonly ready = computed(() => this.hasCv() && this.targetJob().trim().length > 0);
 
   // results, per page, for this session
