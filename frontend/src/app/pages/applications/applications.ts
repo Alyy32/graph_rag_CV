@@ -14,6 +14,7 @@ import { RouterLink } from '@angular/router';
 
 import { Api, errorText, openMail } from '../../core/api';
 import { Application, ApplicationsView, AppStatus, STATUSES } from '../../core/models';
+import { Celebrate } from '../../core/celebrate';
 import { Profile } from '../../core/profile';
 import { InterviewDialog } from './interview-dialog';
 
@@ -33,6 +34,7 @@ export class ApplicationsPage {
   private snack = inject(MatSnackBar);
   private dialog = inject(MatDialog);
   private profile = inject(Profile);
+  private celebrate = inject(Celebrate);
 
   /** Questions likely at the interview, answers drawn from the CV, the company from its site. */
   protected prepare(a: Application) {
@@ -100,7 +102,12 @@ export class ApplicationsPage {
     const status = this.newStatus();
     if (!item || !status) return;
     this.api.updateApplication(item.id, status, this.note()).subscribe({
-      next: () => { this.note.set(''); this.load(item.id); this.snack.open('Statut mis à jour.', undefined, { duration: 2500 }); },
+      next: () => {
+        this.note.set(''); this.load(item.id);
+        if (status === 'entretien') this.celebrate.once('interview', item.id);
+        else if (status === 'offre') this.celebrate.once('offer', item.id);
+        else this.snack.open('Statut mis à jour.', undefined, { duration: 2500 });
+      },
       error: e => this.snack.open(errorText(e), 'OK', { duration: 6000 }),
     });
   }

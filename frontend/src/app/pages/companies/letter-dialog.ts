@@ -8,6 +8,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 
 import { Api, errorText, openMail } from '../../core/api';
+import { Celebrate } from '../../core/celebrate';
 import { CompanyRow, Letter, MailStatus, ResumeSummary } from '../../core/models';
 import { AiComposer } from '../../shared/ai-composer';
 import { RouterLink } from '@angular/router';
@@ -99,6 +100,7 @@ export class LetterDialog {
   private api = inject(Api);
   private clipboard = inject(Clipboard);
   private snack = inject(MatSnackBar);
+  private celebrate = inject(Celebrate);
 
   protected readonly writing = signal(true);
   protected readonly seconds = signal(0);
@@ -146,6 +148,7 @@ export class LetterDialog {
       this.api.mailSend(this.data.row.company, this.data.targetJob, this.subject(), this.text(), this.resumeId(), personalisedLetter).subscribe({
         next: () => {
           this.snack.open('Envoyée depuis ta boîte. Tu suivras la réponse dans la Messagerie.', 'OK', { duration: 5000 });
+          this.celebrate.once('first-application');
           this.ref.close(true);
         },
         error: e => { this.sending.set(false); this.snack.open(errorText(e), 'OK', { duration: 8000 }); },
@@ -157,6 +160,7 @@ export class LetterDialog {
     this.api.addApplication(this.data.row, this.data.targetJob, this.text(), personalised).subscribe({
       next: () => {
         this.snack.open('Ajoutée à tes candidatures. Relance proposée dans 10 jours sans réponse.', 'OK', { duration: 5000 });
+        this.celebrate.once('first-application');
         this.ref.close(true);
       },
       error: e => { this.sending.set(false); this.snack.open(errorText(e), 'OK', { duration: 6000 }); },

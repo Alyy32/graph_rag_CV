@@ -16,6 +16,7 @@ import { Subscription } from 'rxjs';
 
 import { Api, errorText } from '../../core/api';
 import { Catalogue, CatalogueRow, CompanyRow, Freshness } from '../../core/models';
+import { Celebrate } from '../../core/celebrate';
 import { Profile } from '../../core/profile';
 import { Scout } from '../../core/scout';
 import { Feedback } from '../../shared/feedback';
@@ -47,6 +48,7 @@ export class CompaniesPage {
   private api = inject(Api);
   private dialog = inject(MatDialog);
   private snack = inject(MatSnackBar);
+  private celebrate = inject(Celebrate);
 
   // ------------------------------------------------------------ the list
   protected readonly catalogue = signal<Catalogue | null>(null);
@@ -137,7 +139,10 @@ export class CompaniesPage {
 
   protected markSent(r: CatalogueRow) {
     this.api.addApplication(this.asCompanyRow(r), this.profile.targetJob().trim() || 'stage').subscribe({
-      next: () => { this.loadApplied(); this.snack.open('Ajoutée à tes candidatures.', 'OK', { duration: 3500 }); },
+      next: () => {
+        this.loadApplied(); this.snack.open('Ajoutée à tes candidatures.', 'OK', { duration: 3500 });
+        this.celebrate.once('first-application');
+      },
       error: e => this.snack.open(errorText(e), 'OK', { duration: 6000 }),
     });
   }

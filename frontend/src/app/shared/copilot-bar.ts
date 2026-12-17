@@ -10,6 +10,31 @@ import { Scout } from '../core/scout';
 import { Auth } from '../core/auth';
 import { Profile } from '../core/profile';
 
+const LAST_SEEN = 'orientation-graphrag:lastSeen';
+const GREETED = 'orientation-graphrag:greeted';
+
+/**
+ * How the copilot says hello, once per visit: by first name, as the hour asks
+ * (or « content de te revoir » after a long absence). Empty when it already did.
+ */
+function greeting(name: string | undefined): string {
+  const first = (name ?? '').trim().split(/\s+/)[0] ?? '';
+  const n = first && !first.includes('@') ? first : '';
+  let last = 0, greeted = false;
+  try {
+    last = Number(localStorage.getItem(LAST_SEEN) ?? 0);
+    localStorage.setItem(LAST_SEEN, String(Date.now()));
+    greeted = sessionStorage.getItem(GREETED) === '1';
+    sessionStorage.setItem(GREETED, '1');
+  } catch { /* private mode: say hello anyway */ }
+  if (greeted) return '';
+  const hour = new Date().getHours();
+  if (last && Date.now() - last > 12 * 3600 * 1000) return n ? `Content de te revoir, ${n} !` : 'Content de te revoir !';
+  if (hour >= 23 || hour < 5) return n ? `Encore debout, ${n} ?` : 'Encore debout ?';
+  if (hour >= 18) return n ? `Bonsoir ${n} !` : 'Bonsoir !';
+  return n ? `Bonjour ${n} !` : 'Bonjour !';
+}
+
 interface Guidance {
   text: string;
   action?: { label: string; icon: string; go: () => void };
@@ -86,13 +111,20 @@ export class CopilotBar {
   private auth = inject(Auth);
   private i18n = inject(I18n);
   /** the sentence in the interface's language: translated whole, then typed (a half-typed sentence matches nothing) */
-  protected readonly said = computed(() => this.i18n.t(this.guidance()?.text ?? ''));
+  protected readonly said = computed(() => {
+    const text = this.i18n.t(this.guidance()?.text ?? '');
+    // on the first page of the visit, the copilot says hello first, by name
+    const hello = this.hello && this.page() === this.firstPage ? this.i18n.t(this.hello) : '';
+    return text && hello ? `${hello} ${text}` : text;
+  });
 
   private readonly url = toSignal(this.router.events.pipe(
     filter((e): e is NavigationEnd => e instanceof NavigationEnd), map(e => e.urlAfterRedirects)),
     { initialValue: this.router.url });
   private readonly page = computed(() => this.url().split(/[?#]/)[0].split('/')[1] ?? '');
   private readonly hidden = signal<Set<string>>(new Set());
+  private readonly firstPage = this.page();
+  private readonly hello = greeting(this.auth.user()?.name);
 
   /** What the scout found in the background, said while the student is still on their CV. */
   private readonly scouted = computed<Guidance | null>(() => {

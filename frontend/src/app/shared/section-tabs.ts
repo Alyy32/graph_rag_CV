@@ -20,11 +20,11 @@ export interface SectionTab { path: string; label: string; icon: string; }
     .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: -8px 0 20px; }
     a { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; text-decoration: none; white-space: nowrap;
       color: var(--mat-sys-on-surface); border: 1.5px solid var(--mat-sys-outline-variant); border-radius: 999px;
-      background: var(--mat-sys-surface-container-low); font: var(--mat-sys-label-large); font-weight: 600;
+      background: var(--card-bg); font: var(--mat-sys-label-large); font-weight: 600;
       transition: border-color .2s, background .2s, transform .2s; }
     a:hover { border-color: color-mix(in srgb, var(--signal, #e2580b) 60%, transparent); transform: translateY(-1px); }
     a.on { border-color: var(--signal, #e2580b); color: var(--signal-text, var(--mat-sys-primary));
-      background: color-mix(in srgb, var(--signal, #e2580b) 10%, var(--mat-sys-surface-container-low));
+      background: color-mix(in srgb, var(--signal, #e2580b) 10%, var(--card-bg));
       box-shadow: 2px 2px 0 color-mix(in srgb, var(--signal, #e2580b) 40%, transparent); }
     mat-icon { font-size: 18px; width: 18px; height: 18px; }
   `,

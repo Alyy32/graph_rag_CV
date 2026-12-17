@@ -13,6 +13,7 @@ import { Auth } from './core/auth';
 import { Profile } from './core/profile';
 import { Status } from './core/status';
 import { Theme } from './core/theme';
+import { Celebration } from './shared/celebration';
 import { CopilotBar } from './shared/copilot-bar';
 import { SiteHelp } from './shared/site-help';
 import { LangSwitch } from './shared/lang-switch';
@@ -23,7 +24,7 @@ const GUEST_PAGES = new Set(['', 'connexion', 'inscription', 'mot-de-passe-oubli
 @Component({
   selector: 'app-root',
   imports: [LangSwitch, RouterOutlet, RouterLink, RouterLinkActive, MatIconModule,
-    MatButtonModule, MatTooltipModule, CopilotBar, SiteHelp, ThemeToggle],
+    MatButtonModule, MatTooltipModule, Celebration, CopilotBar, SiteHelp, ThemeToggle],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
