@@ -18,7 +18,6 @@
       @if (profile.titles().length) {
         <button mat-button (click)="useCv()"><mat-icon>description</mat-icon> Reprendre les postes de mon CV</button>
       }
-      <div class="label">Réglages</div>
       <div class="settings">
         <mat-form-field appearance="outline">
           <mat-label>Métiers affichés</mat-label>
@@ -26,14 +25,16 @@
             @for (n of [3, 5, 7, 10]; track n) { <mat-option [value]="n">{{ n }}</mat-option> }
           </mat-select>
         </mat-form-field>
-        <mat-slide-toggle [checked]="reranker()" (change)="reranker.set($event.checked)"
-                          matTooltip="Désactivé : étape 1 seule, pour comparer">Re-ranker</mat-slide-toggle>
-        <div class="slider">
-          <span class="small muted">Seuil d'abstention : {{ threshold() | percent }}</span>
-          <mat-slider min="0" max="0.9" step="0.05" discrete>
-            <input matSliderThumb [value]="threshold()" (valueChange)="threshold.set($event)">
-          </mat-slider>
-        </div>
+        @if (auth.isAdmin()) {
+          <mat-slide-toggle [checked]="reranker()" (change)="reranker.set($event.checked)"
+                            matTooltip="Désactivé : étape 1 seule, pour comparer">Re-ranker</mat-slide-toggle>
+          <div class="slider">
+            <span class="small muted">Seuil d'abstention : {{ threshold() | percent }}</span>
+            <mat-slider min="0" max="0.9" step="0.05" discrete>
+              <input matSliderThumb [value]="threshold()" (valueChange)="threshold.set($event)">
+            </mat-slider>
+          </div>
+        }
       </div>
       <button mat-flat-button class="full" (click)="run()" [disabled]="running()">
         <mat-icon>auto_awesome</mat-icon> Trouver les métiers
@@ -51,15 +52,19 @@
               <span class="chip" [class.ok]="r.verdict === 'confiant'" [class.warn]="r.verdict === 'ambigu'"
                     [class.bad]="r.verdict === 'incertain'">{{ verdictText(r.verdict, r.matches[1]?.title) }}</span>
             </div>
-            <div class="small muted facts">
-              Confiance du 1er {{ r.confidence | percent:'1.0-0' }} · écart avec le 2e {{ r.margin | percent:'1.0-0' }}
-              · familles ISCO concordantes {{ r.isco_consensus | percent:'1.0-0' }}
-            </div>
+            @if (auth.isAdmin()) {
+              <div class="small muted facts">
+                Confiance du 1er {{ r.confidence | percent:'1.0-0' }} · écart avec le 2e {{ r.margin | percent:'1.0-0' }}
+                · familles ISCO concordantes {{ r.isco_consensus | percent:'1.0-0' }}
+              </div>
+            }
             <ol class="matches">
               @for (m of r.matches; track m.uri; let first = $first) {
                 <li [class.top]="first">
                   <div class="m-title">{{ m.title }}
-                    <span class="small muted">ISCO {{ m.isco }} · cos {{ m.cosine | number:'1.3-3' }} · re-ranker {{ m.reranker | number:'1.2-2' }}</span>
+                    @if (auth.isAdmin()) {
+                      <span class="small muted">ISCO {{ m.isco }} · cos {{ m.cosine | number:'1.3-3' }} · re-ranker {{ m.reranker | number:'1.2-2' }}</span>
+                    }
                   </div>
                   <div class="m-conf">
                     <div class="meter"><div [style.width.%]="m.confidence * 100"

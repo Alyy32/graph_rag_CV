@@ -13,6 +13,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 
 import { Api, errorText } from '../../core/api';
+import { Auth } from '../../core/auth';
 import { Profile } from '../../core/profile';
 import { STRENGTH_TABS, SectionTabs } from '../../shared/section-tabs';
 
@@ -31,6 +32,8 @@ Infirmière | Surveillance post-opératoire et administration des traitements pr
 export class OccupationsPage {
   protected readonly tabs = STRENGTH_TABS;
   protected readonly profile = inject(Profile);
+  /** The tuning (re-ranker, threshold, raw scores) is for the admin and the jury, not for students. */
+  protected readonly auth = inject(Auth);
   private api = inject(Api);
   private snack = inject(MatSnackBar);
 
