@@ -55,7 +55,7 @@ export class ProfilePage {
     { path: '/competences', icon: 'psychology', title: 'Ce que tu sais faire, ce qui te manque',
       text: 'Les compétences de ton CV comparées à ton métier visé, y compris celles que ton expérience démontre.' },
     { path: '/entreprises', icon: 'apartment', title: 'Les entreprises de ton domaine',
-      text: 'Vingt entreprises par lot, avec l’adresse qu’elles publient et une lettre écrite pour chacune.' },
+      text: 'Vingt entreprises par lot, avec l’adresse qu’elles publient et un e-mail écrit pour chacune.' },
     { path: '/candidatures', icon: 'outgoing_mail', title: 'Le suivi de tes candidatures',
       text: 'Qui a répondu, qui relancer et quand.' },
   ];

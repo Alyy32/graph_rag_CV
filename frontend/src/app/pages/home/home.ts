@@ -47,7 +47,7 @@ export class HomePage {
     { title: 'Où postuler', stage: 'Destinations', x: 318, y: 262, lx: 18, ly: 30,
       text: 'Les entreprises de ton domaine, les plus proches d\'abord, en liste ou sur une carte, avec leur adresse de candidature.' },
     { title: 'Ta candidature', stage: 'Atterrissage', x: 410, y: 92, lx: -150, ly: -12,
-      text: 'Une lettre écrite à partir de ton CV et du site de l\'entreprise, le suivi, les relances et la préparation de l\'entretien.' },
+      text: 'Un e-mail écrit à partir de ton CV et du site de l\'entreprise, le suivi, les relances et la préparation de l\'entretien.' },
   ];
   protected readonly route = this.steps.map((s, i) => `${i ? 'L' : 'M'}${s.x} ${s.y}`).join(' ');
   /** Small stars that are not steps: the rest of the sky. */
@@ -60,7 +60,7 @@ export class HomePage {
       text: 'une note par section, une meilleure version de chaque ligne ; tu acceptes, modifies ou ignores.' },
     { icon: 'record_voice_over', title: 'Écrit ton CV avec toi',
       text: 'pas de fichier ? Raconte ton parcours au micro, il le met en forme et te demande ce qui manque.' },
-    { icon: 'edit_note', title: 'Rédige tes lettres',
+    { icon: 'edit_note', title: 'Écris tes e-mails',
       text: 'à partir de ton CV et du site de l’entreprise, chaque fait cité vient de l’un ou de l’autre.' },
     { icon: 'psychology_alt', title: 'Prépare tes entretiens',
       text: 'les questions probables, des idées de réponse tirées d’une ligne de ton CV, quoi leur demander.' },

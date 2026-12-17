@@ -37,15 +37,16 @@ from dataclasses import asdict, dataclass, field
 
 MAX_SITE_FACTS = 10
 MAX_CV_LINES = 28
-MAX_WORDS = 170
+MAX_WORDS = 130
 # Beyond about 2,000 characters some mail apps cut a mailto: link short, so the
 # letter is also given as text the student can copy.
 MAILTO_SAFE_LENGTH = 1900
 ABOUT_PAGES = ["", "/qui-sommes-nous", "/a-propos", "/about", "/notre-entreprise",
                "/l-entreprise", "/entreprise", "/societe", "/presentation"]
 
-SYSTEM = """Tu rédiges, à la première personne, la lettre de candidature spontanée
-d'un étudiant à une entreprise, pour un stage.
+SYSTEM = """Tu rédiges, à la première personne, l'e-mail de candidature spontanée
+d'un étudiant à une entreprise, pour un stage. C'est l'e-mail lui-même qui fait
+la candidature : il n'y a pas de lettre de motivation à côté, le CV est en pièce jointe.
 
 On te donne des FAITS SUR L'ENTREPRISE (tirés de son site) et des LIGNES DU CV,
 numérotés.
@@ -56,8 +57,11 @@ Règles absolues :
 - Cite dans "faits_entreprise" les numéros des faits utilisés (1 ou 2), et dans
   "lignes_cv" les numéros des lignes du CV utilisées (2 à 4).
 - Si aucun fait sur l'entreprise n'est fourni, parle seulement de son secteur.
-- 110 à 170 mots. Vouvoiement. Commence par « Madame, Monsieur, ».
-  Termine par une formule de politesse, sans signature ni crochets à remplir.
+- Un e-mail, pas une lettre : 80 à 130 mots, trois courts paragraphes. Vouvoiement.
+  Commence par « Bonjour, ». 1) pourquoi cette entreprise, 2) ce que le candidat apporte,
+  tiré du CV, 3) une phrase qui dit que le CV est en pièce jointe et propose un échange.
+  Termine par « Bien cordialement, », sans signature ni crochets à remplir, sans
+  « Je vous prie d'agréer » ni aucune formule de lettre.
 - Pas d'adresse e-mail, pas de téléphone, pas de lien.
 - N'attribue jamais au candidat ce que dit le site de l'entreprise : les faits
   sur l'entreprise décrivent l'entreprise, pas l'expérience du candidat.
@@ -67,8 +71,8 @@ Réponds uniquement par l'objet JSON demandé."""
 # ordinary words. Each sentence the letter says about the student is put to the
 # same model as a yes/no question against the CV -- the framing measured as
 # reliable for deduction (one pair, no chain of thought, schema-constrained).
-JUDGE_SYSTEM = """Tu vérifies une lettre de candidature.
-On te donne les LIGNES DU CV d'un candidat et UNE PHRASE de sa lettre.
+JUDGE_SYSTEM = """Tu vérifies un e-mail de candidature.
+On te donne les LIGNES DU CV d'un candidat et UNE PHRASE de son e-mail.
 
 1. "nature" : la phrase affirme-t-elle un FAIT sur le parcours du candidat
    (une expérience, une mission, un poste, un stage, un outil, une compétence
@@ -281,13 +285,12 @@ class Letter:
 
 
 def generic_body(company_name: str, target_job: str) -> str:
-    return (f"Madame, Monsieur,\n\n"
-            f"Étudiant(e) intéressé(e) par l'activité de {company_name}, je me permets de "
-            f"vous adresser ma candidature spontanée pour un stage en tant que "
-            f"{target_job}.\n\n"
-            f"Vous trouverez mon CV en pièce jointe. Je serais heureux(se) d'échanger "
-            f"avec vous sur les besoins de votre équipe.\n\n"
-            f"Je vous prie d'agréer, Madame, Monsieur, mes salutations distinguées.\n")
+    return (f"Bonjour,\n\n"
+            f"Intéressé(e) par l'activité de {company_name}, je vous adresse ma candidature "
+            f"spontanée pour un stage en tant que {target_job}.\n\n"
+            f"Mon CV est en pièce jointe. Je serais heureux(se) d'échanger avec vous sur les "
+            f"besoins de votre équipe.\n\n"
+            f"Bien cordialement,\n")
 
 
 def build_prompt(company: dict, path: dict, target_job: str, facts: list, lines: list,
@@ -323,7 +326,7 @@ def write_letter(reasoner, company: dict, path: dict, target_job: str, cv_text: 
     letter = Letter(text=generic_body(name, target_job), company=name, target_job=target_job,
                     site_facts_offered=len(facts), generic=True)
     if not lines:
-        letter.error = "CV vide : la lettre générique est utilisée"
+        letter.error = "CV vide : l'e-mail standard est utilisé"
         return letter
     skills = skills or []
     prompt = build_prompt(company, path, target_job, facts, lines, skills,
@@ -342,12 +345,12 @@ def write_letter(reasoner, company: dict, path: dict, target_job: str, cv_text: 
         reasoner._format, reasoner.think = previous
     text = str(reply.get("lettre", "")).strip()
     if len(text.split()) < 40:
-        letter.error = "réponse trop courte : la lettre générique est utilisée"
+        letter.error = "réponse trop courte : l'e-mail standard est utilisé"
         letter.seconds = time.time() - started
         return letter
     words = text.split()
     if len(words) > MAX_WORDS + 40:
-        letter.error = f"lettre trop longue ({len(words)} mots)"
+        letter.error = f"e-mail trop long ({len(words)} mots)"
     used_facts = sorted({i for i in reply.get("faits_entreprise", []) if 1 <= i <= len(facts)})
     used_lines = sorted({i for i in reply.get("lignes_cv", []) if 1 <= i <= len(lines)})
     sources = facts + lines + [name, company.get("name", ""), company.get("city", ""), target_job,

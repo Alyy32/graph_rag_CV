@@ -201,7 +201,7 @@ export class CopilotBar {
       case 'entreprises':
         return {
           text: 'Commence par les entreprises « par e-mail » : elles publient une adresse de candidature. Ouvre-en une, '
-            + 'j’écris ta lettre à partir de ton CV et de leur site.',
+            + 'j’écris ton e-mail à partir de ton CV et de leur site.',
           action: { label: 'Connecter ma boîte mail', icon: 'forward_to_inbox', go: go('/messagerie') },
           ask: { label: 'Comment postuler ?', go: ask('Comment trouver des entreprises et leur envoyer une candidature ?') } };
       case 'candidatures':

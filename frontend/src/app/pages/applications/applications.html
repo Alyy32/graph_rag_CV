@@ -25,7 +25,7 @@
     @if (!v.items.length) {
       <div class="panel empty">
         <mat-icon>outgoing_mail</mat-icon>
-        <p>Aucune candidature pour l'instant. Elles s'ajoutent quand tu envoies une lettre depuis Entreprises.</p>
+        <p>Aucune candidature pour l'instant. Elles s'ajoutent quand tu envoies un e-mail depuis Où postuler.</p>
         <a mat-flat-button routerLink="/entreprises">Trouver des entreprises</a>
       </div>
     } @else {
@@ -61,7 +61,7 @@
             </ng-container>
             <ng-container matColumnDef="job">
               <th mat-header-cell *matHeaderCellDef>Métier</th>
-              <td mat-cell *matCellDef="let i">{{ i.target_job }}@if (i.personalised) { <mat-icon class="tiny" matTooltip="Lettre personnalisée">auto_awesome</mat-icon> }</td>
+              <td mat-cell *matCellDef="let i">{{ i.target_job }}@if (i.personalised) { <mat-icon class="tiny" matTooltip="E-mail personnalisé">auto_awesome</mat-icon> }</td>
             </ng-container>
             <ng-container matColumnDef="sent">
               <th mat-header-cell *matHeaderCellDef>Envoyée le</th>
@@ -129,7 +129,7 @@
             <button mat-flat-button class="full" (click)="save()"><mat-icon>save</mat-icon> Mettre à jour</button>
 
             @if (s.letter) {
-              <details class="letter small"><summary>Lettre envoyée</summary><pre>{{ s.letter }}</pre></details>
+              <details class="letter small"><summary>E-mail envoyé</summary><pre>{{ s.letter }}</pre></details>
             }
             <button mat-button class="remove" (click)="remove()"><mat-icon>delete</mat-icon>
               {{ confirmRemove() ? 'Confirmer le retrait' : 'Retirer du suivi' }}</button>

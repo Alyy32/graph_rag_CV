@@ -3,7 +3,7 @@
     <div>
       <h1>Administration</h1>
       <p>Qui utilise la plateforme, ce qu'ils y font, et ce que ça donne. Le tableau compte les actions ; il
-        ne lit jamais un CV ni une lettre.</p>
+        ne lit jamais un CV ni un e-mail.</p>
     </div>
     <div class="row">
       <mat-button-toggle-group [value]="days()" (change)="setDays($event.value)" hideSingleSelectionIndicator>
@@ -22,9 +22,9 @@
       <div class="kpi"><div class="value">{{ d.users.active_7d }}</div><div class="name">Actifs sur 7 jours</div>
         <div class="note">{{ d.sessions_open }} session(s) ouverte(s)</div></div>
       <div class="kpi"><div class="value">{{ totalEvents() }}</div><div class="name">Actions sur {{ d.activity.days }} jours</div>
-        <div class="note">analyses, recherches, lettres…</div></div>
+        <div class="note">analyses, recherches, e-mails…</div></div>
       <div class="kpi"><div class="value">{{ d.applications.total }}</div><div class="name">Candidatures suivies</div>
-        <div class="note">{{ d.applications.personalised }} avec une lettre personnalisée</div></div>
+        <div class="note">{{ d.applications.personalised }} avec un e-mail personnalisé</div></div>
       <div class="kpi"><div class="value">{{ d.applications.answer_rate === null ? '—' : (d.applications.answer_rate | percent:'1.0-0') }}</div>
         <div class="name">Taux de réponse</div><div class="note">{{ d.applications.answered }} réponse(s) des entreprises</div></div>
       <div class="kpi"><div class="value">{{ d.users.keep_cv }}</div><div class="name">CV gardés en compte</div>

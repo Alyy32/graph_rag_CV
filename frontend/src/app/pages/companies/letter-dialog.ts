@@ -26,12 +26,12 @@ export function mailtoWith(email: string, targetJob: string, body: string): stri
   selector: 'app-letter-dialog',
   imports: [FormsModule, MatButtonModule, MatDialogModule, MatIconModule, MatProgressBarModule, AiComposer, RouterLink],
   template: `
-    <h2 mat-dialog-title>Lettre pour {{ data.row.company.display_name }}</h2>
+    <h2 mat-dialog-title>E-mail pour {{ data.row.company.display_name }}</h2>
     <mat-dialog-content class="content">
       @if (writing()) {
         <div class="writing">
           <mat-icon>edit_note</mat-icon>
-          <p>La plateforme lit le site de l'entreprise et ton CV, puis écrit la lettre…</p>
+          <p>La plateforme lit le site de l'entreprise et ton CV, puis écrit l'e-mail…</p>
           <mat-progress-bar mode="indeterminate" />
           <span class="small muted">{{ seconds() }} s · 15 à 40 s en général</span>
         </div>
@@ -39,7 +39,7 @@ export function mailtoWith(email: string, targetJob: string, body: string): stri
         <div class="notice bad"><mat-icon>error</mat-icon>{{ error() }}</div>
       } @else if (letter(); as l) {
         @if (l.generic) {
-          <div class="notice warn small"><mat-icon>info</mat-icon>Le modèle n'a pas pu écrire la lettre ({{ l.error }}) : voici la lettre standard.</div>
+          <div class="notice warn small"><mat-icon>info</mat-icon>Le modèle n'a pas pu écrire l'e-mail ({{ l.error }}) : voici l'e-mail standard.</div>
         } @else if (l.unsupported.length) {
           <div class="notice warn small"><mat-icon>warning</mat-icon>
             <span>À vérifier : <strong>{{ l.unsupported.join(', ') }}</strong> — ces mots ne sont ni dans ton CV ni sur le site de l'entreprise.</span></div>
@@ -58,16 +58,16 @@ export function mailtoWith(email: string, targetJob: string, body: string): stri
           </div>
         } @else if (mail()) {
           <div class="notice small"><mat-icon>forward_to_inbox</mat-icon>
-            <span>Connecte ta boîte dans la <a routerLink="/messagerie" mat-dialog-close>Messagerie</a> : la lettre partira de ton adresse avec ton CV en PDF, et les réponses seront suivies pour toi.</span></div>
+            <span>Connecte ta boîte dans la <a routerLink="/messagerie" mat-dialog-close>Messagerie</a> : l'e-mail partira de ton adresse avec ton CV en PDF, et les réponses seront suivies pour toi.</span></div>
         }
         @if (!mail()?.connected && tooLong()) {
-          <div class="small warn-text">Lettre longue : certaines messageries la coupent. Si elle arrive tronquée, utilise « Copier ».</div>
+          <div class="small warn-text">E-mail long : certaines messageries le coupent. S'il arrive tronqué, utilise « Copier ».</div>
         }
         @if (!l.generic) {
           <details class="sources small">
             <summary>Sources utilisées par le modèle</summary>
             <strong>Sur le site de l'entreprise</strong>
-            <ul>@for (f of l.site_facts_used; track f) { <li>{{ f }}</li> } @empty { <li class="muted">aucune phrase lisible : la lettre parle du secteur</li> }</ul>
+            <ul>@for (f of l.site_facts_used; track f) { <li>{{ f }}</li> } @empty { <li class="muted">aucune phrase lisible : l'e-mail parle du secteur</li> }</ul>
             <strong>Dans ton CV</strong>
             <ul>@for (f of l.cv_lines_used; track f) { <li>{{ f }}</li> }</ul>
           </details>
@@ -137,7 +137,7 @@ export class LetterDialog {
 
   protected copy() {
     this.clipboard.copy(this.text());
-    this.snack.open('Lettre copiée.', undefined, { duration: 2500 });
+    this.snack.open('E-mail copié.', undefined, { duration: 2500 });
   }
 
   /** From the connected mailbox (with the CV attached) when there is one, else the mail app; tracked either way. */

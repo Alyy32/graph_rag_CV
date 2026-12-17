@@ -130,7 +130,7 @@ export class CompaniesPage {
 
   protected write(r: CatalogueRow) {
     if (!this.profile.hasCv()) {
-      this.snack.open('La lettre s’écrit à partir de ton CV : ajoute-le à l’étape 1.', 'OK', { duration: 5000 });
+      this.snack.open('L’e-mail s’écrit à partir de ton CV : ajoute-le à l’étape 1.', 'OK', { duration: 5000 });
       return;
     }
     this.dialog.open(LetterDialog, {

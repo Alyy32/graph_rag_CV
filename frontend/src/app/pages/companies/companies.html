@@ -194,8 +194,8 @@
 
       <div class="actions">
         @if (r.level === 1) {
-          <button mat-flat-button (click)="write(r)"><mat-icon>edit_note</mat-icon> Rédiger ma lettre</button>
-          <a mat-stroked-button [href]="r.mailto"><mat-icon>mail</mat-icon> Lettre standard</a>
+          <button mat-flat-button (click)="write(r)"><mat-icon>edit_note</mat-icon> Écrire mon e-mail</button>
+          <a mat-stroked-button [href]="r.mailto"><mat-icon>mail</mat-icon> E-mail standard</a>
         } @else {
           <a mat-flat-button [href]="r.apply_page || r.website" target="_blank" rel="noopener">
             <mat-icon>open_in_new</mat-icon> Postuler sur leur site</a>
