@@ -11,6 +11,7 @@ import { Api, errorText } from '../core/api';
 import { HelpLink } from '../core/models';
 import { Copilot } from '../core/copilot';
 import { Profile } from '../core/profile';
+import { Tour } from '../core/tour';
 
 interface HelpTurn { role: 'user' | 'assistant'; content: string; links?: HelpLink[]; error?: boolean; }
 
@@ -23,12 +24,14 @@ interface HelpTurn { role: 'user' | 'assistant'; content: string; links?: HelpLi
       <section class="help-panel" role="dialog" aria-label="Guide du site">
         <header>
           <mat-icon class="spark" aria-hidden="true">rocket_launch</mat-icon><span class="title"><strong>Ton guide</strong><small>Guide du site</small></span>
+          <button mat-icon-button (click)="visit()" matTooltip="Revoir la visite guidée" aria-label="Revoir la visite guidée"><mat-icon>explore</mat-icon></button>
           <button mat-icon-button (click)="open.set(false)" aria-label="Fermer"><mat-icon>close</mat-icon></button>
         </header>
         <div class="turns">
           @if (!turns().length) {
             <p class="intro">Je connais chaque étape de la plateforme. Demande-moi par où commencer, comment faire quelque
               chose, ou quoi faire ensuite : je te réponds et je te donne le lien.</p>
+            <button class="chip tour-chip" (click)="visit()"><mat-icon>explore</mat-icon> Fais-moi visiter le site</button>
             @for (q of examples; track q) { <button class="chip" (click)="ask(q)">{{ q }}</button> }
           }
           @for (t of turns(); track $index) {
@@ -81,6 +84,8 @@ interface HelpTurn { role: 'user' | 'assistant'; content: string; links?: HelpLi
     header button { color: var(--paper); }
     .turns { flex: 1; overflow: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
     .intro { margin: 0; color: var(--ink-soft); line-height: 1.5; }
+    .tour-chip { display: inline-flex; align-items: center; gap: 6px; border-style: solid !important; font-weight: 600; }
+    .tour-chip mat-icon { font-size: 18px; width: 18px; height: 18px; color: var(--signal); }
     .chip { text-align: left; border: 1px dashed var(--signal); background: transparent; color: var(--ink);
       border-radius: 6px; padding: 7px 10px; cursor: pointer; font: inherit; font-size: 13px; transition: background .2s; }
     .chip:hover { background: color-mix(in srgb, var(--signal) 10%, transparent); }
@@ -114,7 +119,11 @@ export class SiteHelp {
   private profile = inject(Profile);
 
   private copilot = inject(Copilot);
+  private tour = inject(Tour);
   protected readonly open = this.copilot.open;
+
+  /** Cosmo's guided visit, again: the guide closes and the tour starts from the beginning. */
+  protected visit() { this.open.set(false); this.tour.start(); }
 
   constructor() {
     // a page asked something on the student's behalf: ask it now
