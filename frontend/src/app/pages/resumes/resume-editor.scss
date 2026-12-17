@@ -65,7 +65,7 @@ mat-form-field { width: 100%; }
 .bubble { max-width: 88%; padding: 8px 12px; border-radius: 14px; white-space: pre-wrap;
   background: var(--mat-sys-surface-container); font: var(--mat-sys-body-medium); }
 .turn.user .bubble { background: var(--mat-sys-primary-container); color: var(--mat-sys-on-primary-container); }
-.proposal { width: 100%; border: 1px solid var(--mat-sys-outline-variant); border-radius: 12px; padding: 10px 12px; }
+.proposal { width: 100%; box-sizing: border-box; border: 1px solid var(--mat-sys-outline-variant); border-radius: 12px; padding: 10px 12px; }
 .proposal.done { opacity: .75; }
 .ops { margin: 4px 0 8px; padding-left: 18px; font: var(--mat-sys-body-small); }
 .rejected { color: var(--warn); display: flex; align-items: center; gap: 4px; }
@@ -103,7 +103,9 @@ details.more[open] summary { color: var(--signal-text); }
 .badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; display: inline-grid; place-items: center;
   background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); font: var(--mat-sys-label-small); }
 .chat .target { margin: 6px 0 2px; }
-.chat .turns { max-height: calc(100vh - 360px); min-height: 220px; }
+/* a chat zone keeps its size: the messages scroll inside it, the newest at the bottom */
+.chat .turns { height: clamp(300px, calc(100vh - 380px), 680px); max-height: none; min-height: 0;
+  overflow-y: auto; overflow-x: hidden; overflow-wrap: anywhere; overscroll-behavior: contain; }
 .fields { display: flex; flex-direction: column; }
 .fields > .panel + .panel { margin-top: var(--gap); }
 
@@ -119,3 +121,18 @@ details.more[open] summary { color: var(--signal-text); }
   background: var(--field-bg); color: var(--ink); font: inherit; font-size: 14px; }
 .link-try input:focus { outline: none; border-color: var(--signal); }
 .bad-text { color: var(--bad); margin: 0; }
+
+/* the platform at work: a rocket getting ready, a phrase that changes, three dots */
+.thinking { align-self: flex-start; display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 14px;
+  background: var(--mat-sys-surface-container-low); border: 1px dashed color-mix(in srgb, var(--signal, #e2580b) 45%, transparent); }
+.thinking .ship { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+  background: var(--signal, #e2580b); color: #fff; animation: ship-shake .5s ease-in-out infinite alternate; }
+.thinking .ship mat-icon { font-size: 18px; width: 18px; height: 18px; }
+.thinking .phrase { font-weight: 600; animation: phrase-in .45s ease; }
+.thinking .dots { display: inline-flex; gap: 4px; }
+.thinking .dots i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .3; animation: dot 1.2s infinite; }
+.thinking .dots i:nth-child(2) { animation-delay: .2s; } .thinking .dots i:nth-child(3) { animation-delay: .4s; }
+@keyframes ship-shake { from { transform: translateY(1px) rotate(-4deg); } to { transform: translateY(-2px) rotate(4deg); } }
+@keyframes phrase-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes dot { 0%, 80%, 100% { opacity: .25; transform: none; } 40% { opacity: 1; transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .thinking .ship, .thinking .phrase, .thinking .dots i { animation: none; } }

@@ -65,7 +65,7 @@
             <div class="graph small" [matTooltip]="reserveTitles()"><mat-icon>inventory_2</mat-icon>
               Réserve : {{ reserve().length }} projet(s) ou expérience(s) hors de ce CV (tes autres CV, ton GitHub) que la plateforme peut ajouter</div>
           }
-          <div class="turns">
+          <div class="turns" #turns>
             @if (!chat().length) {
               <div class="examples">
                 @for (e of examples; track e) { <button class="chip" (click)="chatInput = e">{{ e }}</button> }
@@ -110,7 +110,13 @@
                 @for (e of talkExamples; track e) { <button class="chip" (click)="chatInput = e">{{ e }}</button> }
               </div>
             }
-            @if (thinking()) { <mat-progress-bar mode="indeterminate" /><p class="small muted">{{ thinkStep() || 'La plateforme réfléchit' }}…</p> }
+            @if (thinking()) {
+              <div class="thinking" aria-live="polite">
+                <span class="ship" aria-hidden="true"><mat-icon>rocket_launch</mat-icon></span>
+                <span class="phrase">{{ phrase() }}</span>
+                <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              </div>
+            }
           </div>
           <div class="ask">
             <mat-form-field subscriptSizing="dynamic" class="grow"><mat-label>Ton message</mat-label>

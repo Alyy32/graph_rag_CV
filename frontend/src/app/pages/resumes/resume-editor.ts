@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, afterRenderEffect, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -40,6 +40,18 @@ const BLANK: Record<ListSection, () => object> = {
 };
 
 /** One CV: the fields on the left, the PDF in the recommended format on the right. */
+/** What the chat says while the platform works on a request: the trip to the stars, one phrase at a time. */
+const TAKE_OFF = [
+  'Préparation au décollage…',
+  "J'assemble ta fusée…",
+  'Je fais le plein de carburant…',
+  'Je trace la trajectoire de ton CV…',
+  'Je règle les propulseurs…',
+  'Je consulte la carte des étoiles…',
+  'Je vérifie chaque ligne avant le lancement…',
+  'Compte à rebours lancé…',
+];
+
 @Component({
   selector: 'app-resume-editor',
   imports: [FormsModule, NgTemplateOutlet, PercentPipe, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule,
@@ -88,7 +100,10 @@ export class ResumeEditorPage {
   protected readonly openProposals = computed(() => this.chat().filter(t => t.state === 'open').length);
   protected chatInput = '';
   protected readonly thinking = signal(false);
+  private readonly turns = viewChild<ElementRef<HTMLElement>>('turns');
   protected readonly thinkStep = signal('');
+  private readonly phraseAt = signal(0);
+  protected readonly phrase = computed(() => TAKE_OFF[this.phraseAt() % TAKE_OFF.length]);
   private graph: ResumeGraphContext | null = null;
   protected readonly graphInfo = signal<ResumeGraphContext | null>(null);
   protected readonly spacings = [
@@ -240,6 +255,19 @@ export class ResumeEditorPage {
   }
 
   constructor() {
+    // while it thinks, a new phrase every 2.4 s; back to « Préparation au décollage » next time
+    effect(onCleanup => {
+      if (!this.thinking()) return;
+      untracked(() => this.phraseAt.set(0));
+      const timer = setInterval(() => this.phraseAt.update(n => n + 1), 2400);
+      onCleanup(() => clearInterval(timer));
+    });
+    // like any chat: after each new message (or while the platform is thinking), show the bottom
+    afterRenderEffect(() => {
+      this.chat(); this.thinking();
+      const box = this.turns()?.nativeElement;
+      if (box) box.scrollTop = box.scrollHeight;
+    });
     if (history.state?.talk) {
       // opened from "Crée-le en parlant": straight to the conversation, which opens with a question
       this.mode.set('chat');
