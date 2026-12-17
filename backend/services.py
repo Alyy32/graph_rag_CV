@@ -669,7 +669,7 @@ def resume_review(report, cv: dict, target_job: str = "") -> dict:
 
 
 def resume_chat(report, cv: dict, history: list, target_job: str = "", graph: dict | None = None,
-                others: list | None = None) -> dict:
+                others: list | None = None, files: list | None = None) -> dict:
     """One turn of the CV chat: the graph context for the target job, then
     Nemotron's proposal, applied and checked by code (nothing saved yet)."""
     from src.cv_pipeline.reasoner import Reasoner
@@ -704,7 +704,7 @@ def resume_chat(report, cv: dict, history: list, target_job: str = "", graph: di
         logging.exception("CV chat reserve failed")
         pool = []
     report({"step": "L'IA prépare ses propositions"})
-    out = propose(cv, history, reasoner, graph, target_job, encoder, pool)
+    out = propose(cv, history, reasoner, graph, target_job, encoder, pool, files)
     out["reserve"] = [{"id": r["id"], "origin": r["origin"],
                        "title": r["item"].get("title") or r["item"].get("role")} for r in pool]
     from src.cv_pipeline.resume import check

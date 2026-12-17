@@ -166,9 +166,40 @@ export class ResumeEditorPage {
     'Adapte mon CV pour une entreprise qui fait de l’IA générative.',
   ];
 
+  /** Files the student hands the assistant (photo, PDF, slides, Word, Excel…), read as text; they go with every message. */
+  protected readonly files = signal<{ name: string; kind: string; text: string }[]>([]);
+  protected readonly reading = signal<string[]>([]);
+  protected readonly fileTypes = '.pdf,.png,.jpg,.jpeg,.webp,.gif,.bmp,.tif,.tiff,.docx,.pptx,.odt,.odp,.xlsx,.txt,.md,.csv,.json';
+
+  protected attach(input: HTMLInputElement) {
+    const picked = Array.from(input.files ?? []).slice(0, 6 - this.files().length);
+    input.value = '';
+    for (const file of picked) {
+      this.reading.update(r => [...r, file.name]);
+      this.api.readResumeFile(file).subscribe({
+        next: out => {
+          this.reading.update(r => r.filter(n => n !== file.name));
+          this.files.update(f => [...f.filter(x => x.name !== out.name), out]);
+          if (!this.chatInput.trim()) this.chatInput = 'Ajoute à mon CV ce qui est utile dans ce document.';
+        },
+        error: e => {
+          this.reading.update(r => r.filter(n => n !== file.name));
+          this.snack.open(errorText(e), 'OK', { duration: 6000 });
+        },
+      });
+    }
+  }
+
+  protected detach(name: string) { this.files.update(f => f.filter(x => x.name !== name)); }
+
+  protected fileIcon(kind: string) {
+    return kind === 'image' ? 'image' : kind === 'pdf' ? 'picture_as_pdf' : kind === 'pptx' || kind === 'odp' ? 'slideshow'
+      : kind === 'xlsx' || kind === 'ods' ? 'table_chart' : 'description';
+  }
+
   protected send(text = this.chatInput) {
     const message = text.trim();
-    if (!message || !this.d || this.thinking()) return;
+    if (!message || !this.d || this.thinking() || this.reading().length) return;
     this.chatInput = '';
     this.chat.update(turns => [...turns, { role: 'user', content: message }]);
     const history = this.chat().map(t => ({
@@ -177,7 +208,8 @@ export class ResumeEditorPage {
         ? `${t.content} Questions : ${t.proposal.questions.join(' ')}` : t.content,
     }));
     this.thinking.set(true);
-    this.api.resumeChat(this.d, history, this.targetJob, this.graph, this.resume()?.id ?? '').subscribe({
+    this.api.resumeChat(this.d, history, this.targetJob, this.graph, this.resume()?.id ?? '',
+                        this.files().map(f => ({ name: f.name, text: f.text }))).subscribe({
       next: state => {
         if (state.progress?.step) this.thinkStep.set(state.progress.step);
         if (state.status === 'error') {

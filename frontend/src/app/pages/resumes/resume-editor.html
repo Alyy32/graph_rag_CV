@@ -118,7 +118,22 @@
               </div>
             }
           </div>
+          @if (files().length || reading().length) {
+            <div class="attached">
+              @for (f of files(); track f.name) {
+                <span class="file" [matTooltip]="f.text.length + ' caractères lus'"><mat-icon>{{ fileIcon(f.kind) }}</mat-icon>{{ f.name }}
+                  <button type="button" (click)="detach(f.name)" [attr.aria-label]="'Retirer ' + f.name"><mat-icon>close</mat-icon></button></span>
+              }
+              @for (n of reading(); track n) {
+                <span class="file reading"><mat-icon>hourglass_top</mat-icon>{{ n }} · lecture…</span>
+              }
+            </div>
+          }
           <div class="ask">
+            <input #picker type="file" hidden multiple [accept]="fileTypes" (change)="attach(picker)">
+            <button mat-icon-button (click)="picker.click()" [disabled]="thinking() || files().length >= 6"
+                    matTooltip="Joindre une photo, un PDF, une présentation, un fichier Word ou Excel"
+                    aria-label="Joindre un fichier"><mat-icon>attach_file</mat-icon></button>
             <mat-form-field subscriptSizing="dynamic" class="grow"><mat-label>Ton message</mat-label>
               <textarea matInput rows="2" [(ngModel)]="chatInput" (keydown.enter)="$event.preventDefault(); send()"
                         [disabled]="thinking()" placeholder="ex. Oriente mon CV vers un poste de data scientist"></textarea>
@@ -128,7 +143,7 @@
                       [matTooltip]="listening() ? 'J’écoute… (clique pour arrêter)' : 'Parler au lieu d’écrire'"
                       [attr.aria-label]="listening() ? 'Arrêter le micro' : 'Parler'"><mat-icon>{{ listening() ? 'stop_circle' : 'mic' }}</mat-icon></button>
             }
-            <button mat-flat-button (click)="send()" [disabled]="thinking() || !chatInput.trim()"><mat-icon>send</mat-icon></button>
+            <button mat-flat-button (click)="send()" [disabled]="thinking() || reading().length || !chatInput.trim()"><mat-icon>send</mat-icon></button>
           </div>
         </section>
 

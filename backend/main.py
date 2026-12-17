@@ -845,12 +845,33 @@ def site_help(request: SiteHelp, user: Me):
                       [m.model_dump() for m in request.history], state, owner=str(user["_id"]))
 
 
+class ChatFile(BaseModel):
+    name: str = Field(..., max_length=200)
+    text: str = Field(..., max_length=20_000)
+
+
 class ResumeChat(BaseModel):
     data: dict
     history: list[ChatMessage] = Field(..., min_length=1, max_length=30)
     target_job: str = Field("", max_length=200)
     graph: dict | None = None                     # the context the first turn computed
     resume_id: str = Field("", max_length=40)     # this CV: the others make the reserve
+    files: list[ChatFile] = Field(default=[], max_length=6)   # what the student attached, read as text
+
+
+@app.post("/api/resumes/read-file")
+async def read_resume_file(user: Me, file: UploadFile = File(...)):
+    """A file the student gives the CV assistant (photo, PDF, slides, Word, Excel, text),
+    returned as text: it becomes a source for the chat, nothing is stored."""
+    from fastapi.concurrency import run_in_threadpool
+    from src.cv_pipeline import file_text
+    data = await file.read(file_text.MAX_BYTES + 1)
+    try:
+        out = await run_in_threadpool(file_text.read, file.filename or "fichier", data)
+    except file_text.Unreadable as problem:
+        raise HTTPException(415, str(problem)) from None
+    accounts.log("resume", user, kind="fichier " + out["kind"])
+    return out
 
 
 @app.post("/api/resumes/chat")
@@ -867,7 +888,7 @@ def resume_chat(request: ResumeChat, user: Me):
     others = accounts.other_resumes(user, current)
     return jobs.start("resume_chat", services.resume_chat, _resume_data(request.data),
                       [m.model_dump() for m in request.history], request.target_job, request.graph, others,
-                      owner=str(user["_id"]))
+                      [f.model_dump() for f in request.files], owner=str(user["_id"]))
 
 
 class ResumeReview(BaseModel):

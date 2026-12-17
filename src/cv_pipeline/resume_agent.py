@@ -302,7 +302,7 @@ def apply(cv: dict, operations: list, source: Source, reserve_items: list | None
             refuse(op, "texte vide")
             return False
         if not source.supported(value, share):
-            refuse(op, "absent de ton CV et de ce que tu as dit")
+            refuse(op, "absent de ton CV, de tes documents et de ce que tu as dit")
             return False
         return True
 
@@ -340,7 +340,7 @@ def apply(cv: dict, operations: list, source: Source, reserve_items: list | None
                 source.mentions(value) if key in EXACT or key == "tag" else
                 source.supported(value, 0.0 if key in WORDED else 0.5))
             if value and not ok:
-                refuse(op, "absent de ton CV et de ce que tu as dit" if key not in FREE else "libellé trop long")
+                refuse(op, "absent de ton CV, de tes documents et de ce que tu as dit" if key not in FREE else "libellé trop long")
                 continue
             target[key] = value
             applied.append(_describe(op, before))
@@ -368,11 +368,11 @@ def apply(cv: dict, operations: list, source: Source, reserve_items: list | None
             op["_title"] = item.get("title") or item.get("role") or item.get("school") or item.get("label") or ""
             main = {"experience": "role", "projects": "title", "education": "school", "extras": "text"}[section]
             if not item[main]:
-                refuse(op, "absent de ton CV et de ce que tu as dit")
+                refuse(op, "absent de ton CV, de tes documents et de ce que tu as dit")
                 continue
             for x in bad:
                 rejected.append({"operation": f"Champ de « {op['_title']} »", "value": x,
-                                 "why": "absent de ton CV et de ce que tu as dit"})
+                                 "why": "absent de ton CV, de tes documents et de ce que tu as dit"})
             added.append((section, op.get("to"), item))
             applied.append(_describe(op, before))
             continue
@@ -440,7 +440,7 @@ def apply(cv: dict, operations: list, source: Source, reserve_items: list | None
             new = [x.strip() for x in str(value or "").split(",") if x.strip()]
             extra = [x for x in new if x.lower().replace("**", "") not in old and not source.mentions(x)]
             if extra:
-                refuse(op, f"ajouterait {', '.join(extra)}, absent de ton CV et de ce que tu as dit")
+                refuse(op, f"ajouterait {', '.join(extra)}, absent de ton CV, de tes documents et de ce que tu as dit")
             elif new:
                 out["skills"][i]["items"] = ", ".join(new)
                 applied.append(_describe(op, before))
@@ -520,7 +520,8 @@ def apply(cv: dict, operations: list, source: Source, reserve_items: list | None
 
 # -------------------------------------------------------------------- chat
 def propose(cv: dict, history: list[dict], reasoner, graph: dict | None = None,
-            target_job: str = "", encoder=None, reserve_items: list | None = None) -> dict:
+            target_job: str = "", encoder=None, reserve_items: list | None = None,
+            files: list | None = None) -> dict:
     """One turn: the student's last message (in `history`) -> a proposal.
 
     Returns {message, questions, applied, rejected, data}: `data` is the CV with
@@ -532,8 +533,11 @@ def propose(cv: dict, history: list[dict], reasoner, graph: dict | None = None,
     # skills of the reserve are the student's own: they may be listed once their item is in
     reserve_text = "\n".join(f"{r['item'].get('title') or r['item'].get('role')} {r['item'].get('tag', '')} "
                               f"{' '.join(r['item']['bullets'])} {r['about']}" for r in reserve_items or [])
-    source = Source(source.text + "\n" + reserve_text, encoder)
+    # the files the student attached (photo, slides, report...) are their own words too
+    attached = "\n\n".join(f"[{f.get('name', 'fichier')}]\n{f.get('text', '')}" for f in files or [] if f.get("text"))
+    source = Source(source.text + "\n" + reserve_text + "\n" + attached, encoder)
     user = (f"CV ACTUEL :\n{_for_model(cv)}{_graph_part(graph)}{_reserve_part(reserve_items)}"
+            f"{_files_part(attached)}"
             f"{BUILD_FROM_TALK if _is_empty(cv) else ''}\n\nCONVERSATION :\n{conversation}")
     reply = _ask_json(reasoner, SYSTEM, user, SCHEMA)
     if not isinstance(reply, dict):
@@ -542,6 +546,18 @@ def propose(cv: dict, history: list[dict], reasoner, graph: dict | None = None,
     questions = [q for q in (reply.get("questions") or []) if isinstance(q, str) and q.strip()][:4]
     return {"message": str(reply.get("message") or "").strip(), "questions": questions,
             "applied": applied, "rejected": rejected, "data": data}
+
+
+def _files_part(attached: str, limit: int = 12_000) -> str:
+    """The files the student attached, read as text: facts the CV may take from."""
+    if not attached.strip():
+        return ""
+    return ("\n\nDOCUMENTS FOURNIS PAR L'ÉTUDIANT (photos, présentations, rapports… lus en texte ; "
+            "ce sont ses propres documents : tu peux en reprendre les faits, sans rien y ajouter ; "
+            "pour les mettre dans le CV, utilise new_item, add_line, set_line ou set_field — jamais add_item, "
+            "qui ne sert qu'à la RÉSERVE ; reprends leurs mots, leurs chiffres et leurs noms tels quels ; "
+            "une certification ou une langue va dans extras) :\n"
+            + attached[:limit])
 
 
 __all__ = ["propose", "apply", "reserve", "cv_text", "SYSTEM"]

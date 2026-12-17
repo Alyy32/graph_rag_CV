@@ -142,9 +142,15 @@ export class Api {
   }
   deleteResume(id: string) { return this.http.delete<{ ok: boolean }>(`${API}/resumes/${encodeURIComponent(id)}`); }
   resumeChat(data: ResumeData, history: { role: 'user' | 'assistant'; content: string }[], targetJob: string,
-             graph: ResumeGraphContext | null, resumeId = '') {
+             graph: ResumeGraphContext | null, resumeId = '', files: { name: string; text: string }[] = []) {
     return this.poll(this.http.post<Job<ResumeProposal>>(`${API}/resumes/chat`,
-      { data, history, target_job: targetJob, graph, resume_id: resumeId }));
+      { data, history, target_job: targetJob, graph, resume_id: resumeId, files }));
+  }
+  /** A photo, PDF, presentation, Word or Excel file, read as text for the CV assistant. */
+  readResumeFile(file: File) {
+    const form = new FormData();
+    form.append('file', file);
+    return this.http.post<{ name: string; kind: string; text: string }>(`${API}/resumes/read-file`, form);
   }
   siteHelp(question: string, history: { role: 'user' | 'assistant'; content: string }[], page: string,
            hasCv: boolean, targetJob: string) {
