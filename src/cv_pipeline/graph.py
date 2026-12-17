@@ -24,6 +24,7 @@ import csv
 import logging
 import os
 import sys
+import time
 from pathlib import Path
 
 # Neo4j logs a warning for every query that names a label or property not yet
@@ -63,9 +64,14 @@ class EscoGraph:
         self._skill_labels = None
         self._occupation_titles = None
         self.neo4j_error = None
+        # Neo4j started after the server (or restarted): try again, at most every RETRY seconds
+        self._retry = (uri, user, password, database, min(timeout, 3.0)) if prefer_neo4j else None
+        self._retry_at = time.monotonic() + self.RETRY
 
         if prefer_neo4j:
             self._connect(uri, user, password, database, timeout)
+
+    RETRY = 30.0
 
     # -------------------------------------------------------------- lifecycle
     def _connect(self, uri, user, password, database, timeout) -> None:
@@ -83,6 +89,7 @@ class EscoGraph:
                 uri, auth=(user, password), connection_timeout=timeout)
             driver.verify_connectivity()
             self._driver = driver
+            self.neo4j_error = None
         except Exception as error:                       # database down, bad auth, no driver
             self.neo4j_error = f"{type(error).__name__}: {str(error).splitlines()[0][:120]}"
             self._driver = None
@@ -100,6 +107,11 @@ class EscoGraph:
 
     @property
     def backend(self) -> str:
+        """neo4j when connected; on the CSV fallback, Neo4j is tried again now and then, so
+        starting the database after the server is enough (no restart)."""
+        if self._driver is None and self._retry is not None and time.monotonic() >= self._retry_at:
+            self._retry_at = time.monotonic() + self.RETRY
+            self._connect(*self._retry)
         return "neo4j" if self._driver is not None else "csv"
 
     def _run(self, query: str, **params):

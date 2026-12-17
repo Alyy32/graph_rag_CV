@@ -75,3 +75,19 @@ mat-icon.tiny { font-size: 15px; width: 15px; height: 15px; vertical-align: -2px
 .views button.on { background: var(--mat-sys-surface); color: var(--mat-sys-primary); box-shadow: var(--mat-sys-level1); }
 .views mat-icon { font-size: 18px; width: 18px; height: 18px; }
 app-company-map + .companies, app-company-map ~ .companies { margin-top: 10px; }
+
+/* the launch pad: before the first search, the search is the page, in the middle of the screen;
+   once a search starts it glides up to its place and the list comes in under it */
+.launchpad { display: flex; flex-direction: column; justify-content: center; min-height: 0;
+  transition: min-height .7s cubic-bezier(.22, 1, .36, 1), max-width .7s cubic-bezier(.22, 1, .36, 1); }
+.launchpad:not(.landed) { min-height: calc(100vh - 230px); max-width: 860px; margin-inline: auto; }
+.launchpad:not(.landed) .page-head { justify-content: center; text-align: center; }
+.launchpad:not(.landed) .page-head p { margin-inline: auto; }
+.launchpad:not(.landed) .toolbar { padding: 20px; border-color: color-mix(in srgb, var(--signal) 55%, var(--rule));
+  box-shadow: 5px 5px 0 color-mix(in srgb, var(--signal) 35%, transparent); }
+.pad-hint { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 4px 0 0; color: var(--ink-soft);
+  text-align: center; animation: hint-in .6s .2s both; }
+.pad-hint mat-icon { color: var(--signal); flex: none; }
+@keyframes hint-in { from { opacity: 0; transform: translateY(6px); } }
+@media (max-width: 900px) { .launchpad:not(.landed) { min-height: calc(100vh - 320px); } }
+@media (prefers-reduced-motion: reduce) { .launchpad { transition: none; } .pad-hint { animation: none; } }

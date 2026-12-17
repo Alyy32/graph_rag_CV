@@ -1,4 +1,6 @@
 <div class="page">
+  <!-- before the first search the search sits in the middle of the screen; it glides up when the list comes -->
+  <div class="launchpad" [class.landed]="landed()">
   <header class="page-head">
     <div>
       <span class="step-label">Étape 3 sur 4</span>
@@ -25,6 +27,11 @@
       </mat-form-field>
     }
   </section>
+  @if (!landed()) {
+    <p class="pad-hint"><mat-icon>apartment</mat-icon>
+      Indique ton métier visé (et ton département si tu veux) : la liste apparaît aussitôt.</p>
+  }
+  </div>
 
   @if (loading()) { <mat-progress-bar mode="indeterminate" /> }
   @if (error()) { <div class="notice bad"><mat-icon>error</mat-icon>{{ error() }}</div> }
@@ -112,11 +119,9 @@
       <span class="small">Page {{ c.page }} / {{ c.pages }}</span>
       <button mat-icon-button (click)="load(c.page + 1)" [disabled]="c.page >= c.pages || loading()" aria-label="Page suivante"><mat-icon>chevron_right</mat-icon></button>
     </div>
-  } @else if (!loading() && !error()) {
-    <div class="panel empty"><mat-icon>apartment</mat-icon>
-      <p>Indique ton métier visé (et ton département si tu veux) : la liste apparaît aussitôt.</p></div>
   }
 
+  @if (landed()) {
   <details class="how small">
     <summary><mat-icon class="tiny">info</mat-icon> Comment cette liste est construite</summary>
     <p>Le métier visé est relié à ses secteurs d'activité par la table ESCO–NACE de la Commission européenne
@@ -130,6 +135,7 @@
         @if (f.last_error) { <span class="warn-text">Dernière mise à jour en échec.</span> }</p>
     }
   </details>
+  }
 
   @if (catalogue()) {
     <app-feedback tab="entreprises" question="Cette liste t'est-elle utile ?"

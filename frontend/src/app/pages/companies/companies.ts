@@ -54,6 +54,8 @@ export class CompaniesPage {
   protected readonly catalogue = signal<Catalogue | null>(null);
   protected readonly loading = signal(false);
   protected readonly error = signal('');
+  /** a search has started (or answered): the search bar leaves the middle of the screen for the top */
+  protected readonly landed = computed(() => !!this.catalogue() || this.loading() || !!this.error());
   protected readonly level = signal<0 | 1 | 2 | 3>(0);
   protected readonly query = signal('');
   protected readonly open = signal<string | null>(null);
