@@ -63,7 +63,7 @@ interface Guidance {
             </div>
           }
         </div>
-        <button class="close" (click)="hide()" aria-label="Masquer le copilote sur cette page"><mat-icon>close</mat-icon></button>
+        <button class="close" (click)="hide()" aria-label="Masquer ce conseil sur cette page"><mat-icon>close</mat-icon></button>
       </aside>
     }`,
   styles: `
@@ -71,6 +71,11 @@ interface Guidance {
     .bar { position: relative; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; max-width: 1180px; margin: 16px auto 0; box-sizing: border-box;
       padding: 10px 40px 10px 12px; border-radius: 8px; border: 1px solid var(--rule); border-left: 4px solid var(--signal);
       background: var(--card-bg); box-shadow: var(--card-shadow); animation: bar-in .5s cubic-bezier(.22, 1, .36, 1); }
+    /* tablet and phone: the language button sits over the banner's end, so the words keep clear of it */
+    @media (max-width: 900px) {
+      .bar { padding-inline-end: 64px; }
+      .close { top: auto; bottom: 8px; }
+    }
     @media (min-width: 721px) { .bar { margin-inline: 24px; } }
     @media (min-width: 1229px) { .bar { margin-inline: auto; } }
     @keyframes bar-in { from { opacity: 0; transform: translateY(-8px); } }

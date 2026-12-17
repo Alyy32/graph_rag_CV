@@ -63,6 +63,9 @@ interface HelpTurn { role: 'user' | 'assistant'; content: string; links?: HelpLi
   `,
   styles: `
     :host { position: fixed; right: 20px; bottom: 20px; z-index: 1000; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
+    /* on a tablet or a phone the steps bar runs along the bottom: the guide waits just above it */
+    @media (max-width: 900px) { :host { bottom: 94px; right: 12px; } }
+    @media (max-width: 560px) { :host { bottom: 80px; right: 10px; } }
     .help-panel { width: min(390px, calc(100vw - 32px)); max-height: min(580px, calc(100vh - 110px)); display: flex; flex-direction: column;
       background: var(--card-bg); color: var(--ink); border-radius: 10px; border: 1px solid var(--rule);
       box-shadow: 8px 8px 0 color-mix(in srgb, var(--signal) 35%, transparent); overflow: hidden;

@@ -75,7 +75,7 @@ h3 { font-family: var(--display); font-size: 16px; font-weight: 600; color: var(
 /* questions */
 .q-title { display: flex; align-items: center; gap: 8px; }
 .q-title mat-icon { color: var(--signal); }
-.questions { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.questions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px; }
 .question { padding: 14px; border-radius: 8px; border: 1px dashed var(--signal); background: color-mix(in srgb, var(--signal) 6%, transparent); }
 .question p { margin: 6px 0 10px; color: var(--ink); }
 .question.sent { border-style: solid; border-color: var(--rule); }

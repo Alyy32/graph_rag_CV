@@ -232,7 +232,7 @@ import { CV_TABS, SectionTabs } from '../../shared/section-tabs';
 .danger { color: var(--bad); }
 .import { margin-bottom: var(--gap); }
 .import .panel-title { display: flex; align-items: center; gap: 8px; }
-.source-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 10px; margin: 12px 0; }
+.source-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 10px; margin: 12px 0; }
 .source { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 12px;
   border: 1px dashed var(--mat-sys-outline-variant); }
 .source.on { border-style: solid; border-color: var(--mat-sys-primary); background: var(--mat-sys-surface-container-low); }
