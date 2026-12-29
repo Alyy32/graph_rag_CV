@@ -322,6 +322,9 @@ export class Cinema {
     s.fill(s.top, SCENES[this.scene].coverColor(s));
     for (const el of this.shaken) el.style.transform = '';
     const done = this.done; this.done = undefined; done?.();
+    // a second click during the shot: that navigation is already over, so no router event will
+    // come to uncover the screen. With nothing left to wait for, the page arrives now.
+    setTimeout(() => { if (this.phase === 'covered' && !this.router.getCurrentNavigation()) this.arrive(); }, 120);
   }
 
   private finish() {

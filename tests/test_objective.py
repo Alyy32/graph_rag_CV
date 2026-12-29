@@ -57,3 +57,12 @@ def test_the_name_line_is_not_part_of_the_quoted_sentence():
     objective = find_objective("YANIS MARTIN\nÉtudiant en génie énergétique, à la recherche d'un stage de 6 mois en génie énergétique.")
     assert objective.sentence.startswith("Étudiant en génie énergétique")
     assert objective.job == "génie énergétique"
+
+
+def test_the_side_column_of_a_pdf_is_not_quoted():
+    side = "CONTACT\nDijon (21)\nlina@test.localhost\nCOMPÉTENCES\nHTML, CSS, JavaScript\nTypeScript, Angular\nPython, FastAPI\nLANGUES\nFrançais : langue maternelle\nAnglais : B2\nLina Exemple\n"
+    seek = "À la recherche d'un stage de développeuse web de 4 mois à\npartir d'avril 2027."
+    with_studies = find_objective(side + "Étudiante en 4e année d'école d'ingénieurs, informatique\n" + seek)
+    assert with_studies.sentence.startswith("Étudiante en 4e année")
+    assert with_studies.sentence.endswith("avril 2027")
+    assert find_objective(side + seek).sentence.startswith("À la recherche d'un stage")

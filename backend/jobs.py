@@ -42,7 +42,8 @@ class Jobs:
                 job["status"] = "done"
             except Exception as problem:                 # noqa: BLE001 - returned to the client
                 logging.exception("job %s (%s) failed", job["id"], kind)
-                job["error"] = f"{type(problem).__name__}: {problem}"
+                # our own messages are written for the student; anything else keeps its type, for the report
+                job["error"] = str(problem) if type(problem) in (ValueError, RuntimeError) and str(problem) else f"{type(problem).__name__}: {problem}"
                 job["status"] = "error"
             finally:
                 job["finished"] = time.time()

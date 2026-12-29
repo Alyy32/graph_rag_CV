@@ -257,3 +257,20 @@ def test_a_subject_mentioned_in_advice_is_not_called_invented():
     agent = CareerAgent(FrenchExtractor(), graph=None, matcher=FakeMatcher(),
                         chat=scripted(say("Ajoute un projet : API, base de données PostgreSQL et tests.")))
     assert agent.run("cv", "question").invented == []
+
+
+# ------------------------------------------------------------ current address
+def test_a_company_that_moved_gets_its_current_address(monkeypatch):
+    from src.cv_pipeline import company_base
+
+    class Base:
+        def by_siren(self, siren):
+            return {"matching_etablissements": [
+                {"adresse": "1 RUE NEUVE 75001 PARIS", "code_postal": "75001", "libelle_commune": "PARIS"},
+                {"adresse": "20 RUE NEUVE 21000 DIJON", "code_postal": "21000", "libelle_commune": "DIJON"}]}
+
+    monkeypatch.setattr(company_base, "default_base", lambda: Base())
+    company = {"siren": "123456789", "departement": "21", "city": "DIJON", "address": "33 RUE ANCIENNE 21000 DIJON"}
+    assert CareerAgent._office_now(company) == ("20 RUE NEUVE 21000 DIJON", "DIJON")
+    elsewhere = {**company, "departement": "69", "city": "LYON", "address": "5 QUAI 69001 LYON"}
+    assert CareerAgent._office_now(elsewhere) == ("5 QUAI 69001 LYON", "LYON")

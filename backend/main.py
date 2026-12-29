@@ -606,7 +606,7 @@ def letters(request: LetterRequest, user: Me):
         raise HTTPException(422, "Cette entreprise n'a pas d'adresse publiée.")
     accounts.log("letter", user, company=_company_name(request.company), target_job=request.target_job)
     return jobs.start("letter", services.write_letter, request.company, request.path,
-                      request.target_job, request.cv_text, owner=str(user["_id"]))
+                      request.target_job, request.cv_text, user.get("name") or "", owner=str(user["_id"]))
 
 
 @app.get("/api/jobs/{job_id}")

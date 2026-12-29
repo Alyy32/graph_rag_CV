@@ -567,10 +567,18 @@ class SkillExtractor:
                     items.append(piece)
         return items
 
-    def _accept_bare_word(self, phrase: str, key: str, in_section: bool) -> bool:
-        """Whether a one-word lexicon hit is strong enough to count as a skill."""
-        if key in STOPWORDS or key in FUNCTION_WORDS or len(key) < 4:
+    def _accept_bare_word(self, phrase: str, key: str, in_section: bool,
+                          whole_item: bool = False) -> bool:
+        """Whether a one-word lexicon hit is strong enough to count as a skill.
+
+        Three letters are too few to trust in running text, but CSS, SQL, Git and
+        PHP are skills when a skills section lists them: as an item of their own,
+        or written in capitals.
+        """
+        if key in STOPWORDS or key in FUNCTION_WORDS:
             return False
+        if len(key) < 4:
+            return len(key) == 3 and in_section and (whole_item or phrase.isupper())
         if in_section:
             return True
         # outside a skills section: capitalised (Angular, Jenkins) or a long term
@@ -622,6 +630,7 @@ class SkillExtractor:
         name: it connects to the occupation requirements.
         """
         section_lines = {fold(line) for line in self.skill_section_lines(text)}
+        items = {fold(item) for item in self.listed_items(text)}
         found: dict[str, str] = {}
         tech: dict[str, str] = {}
         for raw_line in text.splitlines():
@@ -641,10 +650,15 @@ class SkillExtractor:
                     in_esco, in_tech = key in self.lexicon, key in self.tech_lexicon
                     if not (in_esco or in_tech):
                         continue
-                    if size == 1 and not self._accept_bare_word(phrase, key, in_section):
+                    if size == 1 and not self._accept_bare_word(phrase, key, in_section, key in items):
                         continue
                     if in_esco:
                         found.setdefault(self.lexicon[key], phrase)
+                        # ESCO names HTML twice: "HTML" is web programming, "use HTML"
+                        # is use markup languages. A listed skill holds both.
+                        usage = self.lexicon.get("use " + key) if in_section else None
+                        if usage:
+                            found.setdefault(usage, phrase)
                     else:
                         tech.setdefault(self.tech_lexicon[key], phrase)
                     hit = size

@@ -190,3 +190,82 @@ def test_the_batch_can_be_switched_off(server, monkeypatch):
     server.script = [reply('{"demontre": false}')] * 3
     Reasoner(model="m", url=server.url).deduce_pairs(PAIRS)
     assert len(server.requests) == 3
+
+
+DEGRADED = (400, {"status": 400, "title": "Bad Request",
+                  "detail": "Function id 'x': DEGRADED function cannot be invoked"})
+
+
+@pytest.fixture
+def no_down_models():
+    llm_http._down.clear()
+    yield
+    llm_http._down.clear()
+
+
+def test_a_degraded_model_hands_over_to_the_fallback(server, monkeypatch, no_down_models):
+    monkeypatch.setenv("REASONER_FALLBACK_MODELS", "backup-a, backup-b")
+    server.script = [DEGRADED, reply("ok from backup")]
+    out = llm_http.chat(server.url, "main", [{"role": "user", "content": "hi"}])
+    assert out["content"] == "ok from backup"
+    assert [r["body"]["model"] for r in server.requests] == ["main", "backup-a"]
+    assert llm_http.last_model == "backup-a"
+    # the degraded model is skipped on the next call instead of being asked again
+    server.requests.clear(); server.script = [reply("again")]
+    llm_http.chat(server.url, "main", [{"role": "user", "content": "hi"}])
+    assert [r["body"]["model"] for r in server.requests] == ["backup-a"]
+
+
+def test_every_model_down_gives_one_clear_error(server, monkeypatch, no_down_models):
+    monkeypatch.setenv("REASONER_FALLBACK_MODELS", "backup")
+    server.script = [DEGRADED, DEGRADED]
+    with pytest.raises(llm_http.ModelUnavailable, match="no model available"):
+        llm_http.chat(server.url, "main", [{"role": "user", "content": "hi"}])
+
+
+def test_an_ordinary_bad_request_does_not_switch_model(server, monkeypatch, no_down_models):
+    monkeypatch.setenv("REASONER_FALLBACK_MODELS", "backup")
+    server.script = [(400, {"detail": "messages: field required"})]
+    with pytest.raises(RuntimeError, match="field required") as caught:
+        llm_http.chat(server.url, "main", [{"role": "user", "content": "hi"}])
+    assert not isinstance(caught.value, llm_http.ModelUnavailable)
+    assert [r["body"]["model"] for r in server.requests] == ["main"]
+
+
+def test_a_fallback_at_another_address_gets_no_key(server, monkeypatch, no_down_models):
+    local = Server()
+    try:
+        monkeypatch.setenv("REASONER_FALLBACK_MODELS", f"qwen-local@{local.url}")
+        server.script = [DEGRADED]
+        local.script = [reply("local ok")]
+        out = llm_http.chat(server.url, "main", [{"role": "user", "content": "hi"}])
+        assert out["content"] == "local ok" and llm_http.last_model == "qwen-local"
+        assert server.requests[0]["auth"] == f"Bearer {KEY}"
+        assert local.requests[0]["auth"] is None                      # the key stays with its own host
+        assert local.requests[0]["body"]["model"] == "qwen-local"
+        assert local.requests[0]["body"]["reasoning_effort"] == "none"
+    finally:
+        local.httpd.shutdown()
+
+
+def test_a_stopped_local_server_is_skipped_at_once(server, monkeypatch, no_down_models):
+    import socket
+    with socket.socket() as s:                                        # a port where nothing listens
+        s.bind(("127.0.0.1", 0)); dead = s.getsockname()[1]
+    monkeypatch.setenv("REASONER_FALLBACK_MODELS", f"qwen@http://127.0.0.1:{dead}/v1/chat/completions,backup")
+    server.script = [DEGRADED, reply("backup ok")]
+    out = llm_http.chat(server.url, "main", [{"role": "user", "content": "hi"}])
+    assert out["content"] == "backup ok" and llm_http.last_model == "backup"
+
+
+@pytest.mark.parametrize("extra", ["\n}", '\n\n{"a": {"b": "}"}}', "\nVoilà !"])
+def test_what_follows_the_first_json_object_is_dropped(server, extra):
+    answer = '{"a": {"b": "}"}}'                       # Nemotron 3.5 Super: a brace too many, or the object twice
+    server.script = [(200, {"choices": [{"message": {"content": answer + extra}}]})]
+    reply = llm_http.chat(server.url, "m", [{"role": "user", "content": "x"}], schema={"type": "object"})
+    assert json.loads(reply["content"]) == {"a": {"b": "}"}}
+
+
+def test_a_plain_text_answer_and_a_cut_object_are_left_alone():
+    assert llm_http.first_json("Bonjour") == "Bonjour"
+    assert llm_http.first_json('{"a": [1, 2') == '{"a": [1, 2'

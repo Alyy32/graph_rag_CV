@@ -56,3 +56,13 @@ def test_a_career_question_is_sent_to_the_advisor():
 
 def test_the_mailbox_is_a_page_the_copilot_knows():
     assert "messagerie" in PAGES and "Outlook" in PAGES["messagerie"][2]
+
+
+def test_the_guide_names_buttons_that_exist():
+    """The guide sent students to « Rédiger ma lettre » after the button had been renamed."""
+    from pathlib import Path
+
+    from src.cv_pipeline.site_help import PAGES
+    page = (Path(__file__).parents[1] / "frontend/src/app/pages/companies/companies.html").read_text(encoding="utf-8")
+    for button in ("Écrire mon e-mail", "E-mail standard", "J'ai postulé", "Trouver plus d'adresses", "Ajouter une entreprise"):
+        assert button in PAGES["entreprises"][2] and button in page, button

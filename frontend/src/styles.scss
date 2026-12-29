@@ -147,6 +147,7 @@ h1, h2, h3 { margin: 0; }
 .panel { background: var(--mat-sys-surface); border: 1px solid var(--mat-sys-outline-variant);
   border-radius: var(--radius); padding: 20px; }
 .panel + .panel { margin-top: var(--gap); }
+.grid > .panel + .panel { margin-top: 0; }   /* side by side: the grid's gap already spaces them */
 .panel-title { font: var(--mat-sys-title-medium); margin-bottom: 12px; display: flex;
   align-items: center; gap: 8px; }
 .grid { display: grid; gap: var(--gap); }

@@ -543,9 +543,20 @@ def propose(cv: dict, history: list[dict], reasoner, graph: dict | None = None,
     if not isinstance(reply, dict):
         raise ValueError("Le modèle n'a pas renvoyé de proposition lisible ; reformule ta demande.")
     data, applied, rejected = apply(cv, reply.get("operations") or [], source, reserve_items)
+    if rejected and not applied:                   # everything refused: one more try, told why; same checks
+        again = _ask_json(reasoner, SYSTEM, user + RETRY + "\n".join(f"- {r['operation']} : {r['value']} ({r['why']})" for r in rejected), SCHEMA)
+        if isinstance(again, dict):
+            retried = apply(cv, again.get("operations") or [], source, reserve_items)
+            if retried[1]:
+                reply, (data, applied, rejected) = again, retried
     questions = [q for q in (reply.get("questions") or []) if isinstance(q, str) and q.strip()][:4]
     return {"message": str(reply.get("message") or "").strip(), "questions": questions,
             "applied": applied, "rejected": rejected, "data": data}
+
+
+RETRY = ("\n\nTA PROPOSITION PRÉCÉDENTE A ÉTÉ REFUSÉE par la vérification : elle contient des mots ou des faits absents du "
+         "CV et de la conversation. Refais-la en reprenant UNIQUEMENT les mots et les faits du CV, sans adjectif ni niveau "
+         "de maîtrise ajouté :\n")
 
 
 def _files_part(attached: str, limit: int = 12_000) -> str:

@@ -83,7 +83,12 @@ def find_objective(cv_text: str) -> Objective | None:
         job = " ".join(job.split()[:8])
     start_at = max(0, flat.rfind(".", 0, match.start()) + 1)
     end_at = flat.find(".", match.end())
-    sentence = flat[start_at: end_at if end_at != -1 else match.end()].strip()
+    # a two-column PDF puts the whole side column (contact, skills, languages) in front of it: the quote
+    # starts at « Étudiante en… » when that opens a sentence, or at the search itself when too much precedes
+    before = flat[start_at: match.start()]
+    opening = [m.start() for m in STUDY.finditer(before) if m.group(0)[0].isupper()]
+    quote_at = start_at + opening[-1] if opening else match.start() if len(before) > 120 else start_at
+    sentence = flat[quote_at: end_at if end_at != -1 else match.end()].strip()
     # the name line runs into the sentence once the lines are joined: « YANIS MARTIN Étudiant… »
     sentence = re.sub(r"^(?:[A-ZÀ-Ý][A-ZÀ-Ý'’-]+\s+){1,4}(?=[A-ZÀ-Ý][a-zà-ÿ])", "", sentence)
     tail = flat[match.start(): (end_at if end_at != -1 else match.end())]

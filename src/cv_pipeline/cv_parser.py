@@ -405,7 +405,7 @@ def parse_cv(path):
     if not titles:
         return [], (f"{len(text.splitlines())} lignes lues, mais aucun intitulé de poste "
                     f"reconnu. Saisis-les à la main, un par ligne.")
-    return titles, (f"{len(text.splitlines())} lignes lues, **{len(titles)} intitulés de "
-                    f"poste détectés** et analysés ci-dessous. Le repérage se fait par "
+    return titles, (f"{len(text.splitlines())} lignes lues, {len(titles)} intitulés de "
+                    f"poste détectés et analysés ci-dessous. Le repérage se fait par "
                     f"règles : vérifie la liste, corrige-la si besoin, puis relance "
                     f"l'analyse.")

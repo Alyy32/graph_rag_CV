@@ -39,10 +39,10 @@ PAGES = {
                    "cherche des entreprises dans le graphe ; l'audit sous chaque réponse montre ce qu'il a consulté."),
     "entreprises": ("/entreprises", "Étape 3 · Où postuler",
                     "Étape 3 du menu. La liste de toutes les entreprises du domaine du métier visé (registre SIRENE, "
-                    "6 salariés et plus), les plus proches du département d'abord, en trois niveaux : « par e-mail » "
+                    "6 salariés et plus), les plus proches du département d'abord, en deux niveaux : « par e-mail » "
                     "(adresse publiée sur leur site, jamais devinée), « sur leur site » (site vérifié, postuler sur leur "
-                    "page carrières), « du registre » (pas encore vérifiée). Cliquer une entreprise ouvre ses détails et "
-                    "les boutons : Rédiger ma lettre, Lettre standard, J'ai postulé. « Trouver plus d'adresses » vérifie "
+                    "page carrières). Cliquer une entreprise ouvre ses détails et "
+                    "les boutons : Écrire mon e-mail, E-mail standard, J'ai postulé. Le CV n'est joint tout seul que si la boîte est connectée dans la Messagerie ; sinon l'étudiant le joint lui-même et clique J'ai postulé. « Trouver plus d'adresses » vérifie "
                     "d'autres sites ; « Ajouter une entreprise » en ajoute une connue ; un menu Pays pour l'étranger."),
     "candidatures": ("/candidatures", "Étape 4 · Mes candidatures",
                      "Étape 4 du menu. Le suivi des candidatures envoyées depuis l'étape 3 : statut (envoyée, relancée, entretien, "
@@ -52,7 +52,7 @@ PAGES = {
                    "Lien sous les étapes dans le menu. L'étudiant connecte sa propre boîte mail sans quitter le site : "
                    "Gmail (connexion Google), Outlook / Hotmail / Office 365 (connexion Microsoft), ou « Une autre boîte » "
                    "(boîte de l'école, Yahoo, Orange, Free, iCloud) avec son adresse et un mot de passe d'application. Ensuite ses "
-                   "lettres partent de son adresse avec son CV en PDF, et la boîte ne montre que ses candidatures et les "
+                   "e-mails partent de son adresse avec son CV en PDF, et la boîte ne montre que ses candidatures et les "
                    "réponses des entreprises : dossiers (réponses reçues, sans réponse, à relancer, entretiens et offres), "
                    "recherche et période. L'assistant lit chaque réponse (ce qu'ils veulent, quoi faire, un brouillon), "
                    "propose la suite pendant qu'il écrit (touche Tab) et corrige l'e-mail (« Améliorer »). Déconnexion à tout moment."),
@@ -74,7 +74,7 @@ D'abord, classe la question dans "scope" :
 - "site" : comment utiliser la plateforme (pages, boutons, étapes, CV, compétences, entreprises, candidatures,
   messagerie, compte, confidentialité) ;
 - "carriere" : un conseil de carrière ou de candidature sur le fond (quel métier, comment réussir un entretien,
-  quoi mettre dans une lettre) : c'est le rôle du Conseiller, pas le tien ;
+  quoi mettre dans un e-mail de candidature) : c'est le rôle du Conseiller, pas le tien ;
 - "hors_sujet" : tout le reste (culture générale, devoirs, calculs, code, actualité, blagues, poèmes, santé...).
 Pour "carriere" et "hors_sujet", laisse "message" vide : la plateforme répond elle-même.
 

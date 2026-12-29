@@ -205,12 +205,22 @@ def skills_report(report, cv_text: str, target_job: str = "", target_uri: str | 
                 "because": item.get(key, [])[:3] if isinstance(item.get(key), list) else item.get(key),
                 "via": item.get("via"), "score": item.get("score")}
 
+    # why a requirement is met, in the student's words: the CV's own term when it names
+    # the competence, the French label of the CV's skill when the graph leads to it
+    written = {s.uri: s.evidence for s in found.skills}
+    french = {s.label: s.label_fr or s.label for s in found.skills}
+
+    def held(item):
+        reason = [written[item["uri"]]] if item.get("via") == "direct" and written.get(item.get("uri")) \
+            else [french.get(b, b) for b in item.get("because") or []]
+        return row({**item, "because": reason})
+
     out["gap"] = {
         "occupation": {"uri": top.uri, "title": top.display_title, "title_en": top.title},
         "coverage": gap["coverage"], "required": gap["required"],
         "coverage_with_plausible": gap.get("coverage_with_plausible", gap["coverage"]),
         "coverage_with_deduced": gap.get("coverage_with_deduced", gap["coverage"]),
-        "covered": [row(c) for c in gap["covered"]],
+        "covered": [held(c) for c in gap["covered"]],
         "plausible": [row(p) for p in gap.get("plausible", [])],
         "deduced": [row(d) for d in gap.get("deduced", [])],
         "missing": [s.get("label_fr") or s["label"] for s in gap["missing"]],
@@ -372,7 +382,7 @@ def reset_companies(user: dict | None = None) -> dict:
 
 
 # ------------------------------------------------------------------ letters
-def write_letter(report, company: dict, path: dict, target_job: str, cv_text: str) -> dict:
+def write_letter(report, company: dict, path: dict, target_job: str, cv_text: str, name: str = "") -> dict:
     from src.cv_pipeline.letter import MAILTO_SAFE_LENGTH, mailto_with, write_letter as write
     reasoner = runtime.reasoner()
     if reasoner is None:
@@ -382,6 +392,8 @@ def write_letter(report, company: dict, path: dict, target_job: str, cv_text: st
     with GPU:
         letter = write(reasoner, company, path, target_job, cv_text,
                        fetcher=runtime.recommender().finder.fetcher, skills=skills)
+    if name.strip():                       # signed by the code, never by the model
+        letter.text = f"{letter.text.rstrip()}\n{name.strip()}\n"
     link = mailto_with(company.get("email", ""), target_job, letter.text)
     return letter.as_dict() | {"mailto": link, "mailto_too_long": len(link) > MAILTO_SAFE_LENGTH}
 

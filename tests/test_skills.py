@@ -119,6 +119,24 @@ def test_technologies_carry_their_category_and_demand(extractor):
 
 
 @needs_data
+def test_three_letter_skills_count_in_a_skills_section(extractor):
+    """CSS, SQL, Git and PHP used to be dropped without a word."""
+    found = extractor.extract("COMPÉTENCES\nHTML, CSS, SQL, Git, PHP\n", False).skills
+    labels = {s.label for s in found}
+    assert {"CSS", "PHP", "database management systems",
+            "tools for software configuration management"} <= labels
+    assert {"web programming", "use markup languages"} <= labels      # HTML names both
+
+
+@needs_data
+def test_three_letter_words_in_prose_are_not_skills(extractor):
+    text = "EXPÉRIENCE\nMoniteur de ski, puis tri du SAP des pins et du GPS avec Git\n"
+    assert not extractor.extract(text, False).skills
+    listed = extractor.extract("COMPÉTENCES\nEntretien des pistes de ski\n", False).skills
+    assert "ski" not in {s.label for s in listed}
+
+
+@needs_data
 def test_truly_unknown_terms_still_surface(extractor):
     """Neither ESCO nor O*NET has RxJS. It must not be silently dropped."""
     unmatched = {item.lower() for item in extractor.extract(CV, False).unmatched}

@@ -209,6 +209,25 @@ class CareerAgent:
         run.deduced = payload["deduced"]
         return payload
 
+    @staticmethod
+    def _office_now(company: dict) -> tuple[str, str]:
+        """(address, city) from the SIRENE base, which is kept up to date, as the
+        Entreprises page shows them. The graph's own copy, written the day the company
+        was found, is used when the base has no office in that departement."""
+        from src.cv_pipeline.companies import departement_of
+        from src.cv_pipeline.company_base import default_base
+        stored = company.get("address") or "", company.get("city") or ""
+        try:
+            firm = default_base().by_siren(str(company.get("siren") or "")) or {}
+        except Exception:                            # noqa: BLE001 - no base on this machine
+            return stored
+        offices = [o for o in firm.get("matching_etablissements") or []
+                   if o["adresse"] and departement_of(o["code_postal"]) == company.get("departement")]
+        if not offices or any(o["adresse"].casefold() == stored[0].casefold() for o in offices):
+            return stored
+        office = next((o for o in offices if o["libelle_commune"].casefold() == stored[1].casefold()), offices[0])
+        return office["adresse"], office["libelle_commune"]
+
     def _find_companies(self, found, run, target_job, departement=None):
         """Companies already in the graph; reading only, so it answers in a second.
 
@@ -231,9 +250,10 @@ class CareerAgent:
         companies = []
         for row in rows:
             company, path = row["company"], row["path"]
+            address, city = self._office_now(company)
             companies.append({
-                "name": display_name(company.get("name") or ""), "city": company.get("city"),
-                "address": company.get("address") or "",
+                "name": display_name(company.get("name") or ""), "city": city,
+                "address": address,
                 "headcount": company.get("headcount") or "",
                 "website": company.get("website"), "email": company.get("email"),
                 "email_kind": company.get("email_kind"),

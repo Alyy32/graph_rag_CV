@@ -230,3 +230,25 @@ def test_skills_said_are_kept_even_when_others_in_the_same_value_are_not():
                                         "value": "Vidange, pneumatiques, plaquettes de frein"}], Source(said))
     assert cv["skills"] == [{"category": "Maintenance", "items": "Vidange, plaquettes de frein"}]
     assert [r["value"] for r in rejected] == ["pneumatiques"] and applied
+
+
+def test_a_proposal_refused_whole_gets_one_more_try_with_the_same_checks():
+    invented = {"message": "Voici.", "operations": [{"op": "set_profile", "value": "Expert Kubernetes avec 12 ans de pratique."}]}
+    honest = {"message": "Refait.", "operations": [{"op": "set_profile", "value": SAMPLE["experience"][0]["bullets"][0]}]}
+
+    class Model(FakeModel):
+        def __init__(self, *replies):
+            super().__init__(replies[0])
+            self.replies, self.asked = list(replies), []
+
+        def generate(self, system, user):
+            self.asked.append(user)
+            import json
+            return json.dumps(self.replies.pop(0))
+
+    model = Model(invented, honest)
+    out = propose(SAMPLE, [{"role": "user", "content": "Ajoute un profil"}], model)
+    assert out["applied"] and out["message"] == "Refait." and "Kubernetes" in model.asked[1]
+    model = Model(invented, invented)                  # it insists: refused again, and never a third call
+    out = propose(SAMPLE, [{"role": "user", "content": "Ajoute un profil"}], model)
+    assert not out["applied"] and out["rejected"] and len(model.asked) == 2
